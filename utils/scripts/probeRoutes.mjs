@@ -202,11 +202,40 @@ async function probeWidths(base, localFixture) {
           // The dashboard only sees fixture responses. No real account, key or
           // Kind Robots workspace is created or modified by this test.
           let profiles = []
+          let credentials = []
+          let issueCount = 0
+          let profileCount = 0
+          let rejectNextKey = false
           await page.route('**/api/**', async (route) => {
             const url = new URL(route.request().url())
             if (url.pathname === '/api/auth/me') return route.continue()
             let data
-            if (url.pathname === '/api/agents/profiles') data = { success: true, profiles }
+            const method = route.request().method()
+            if (url.pathname === '/api/agents/profiles' && method === 'POST') {
+              profileCount++
+              const body = route.request().postDataJSON()
+              profiles = [...profiles, { id: 10, ...body, isActive: true, credentialCount: 0 }]
+              data = { success: true, profile: profiles.at(-1) }
+            }
+            else if (url.pathname === '/api/agents/profiles') data = { success: true, profiles }
+            else if (url.pathname === '/api/agents/credentials' && method === 'POST') {
+              issueCount++
+              if (rejectNextKey) {
+                rejectNextKey = false
+                return route.fulfill({ status: 403, json: { success: false, message: 'Fixture forbidden' } })
+              }
+              const body = route.request().postDataJSON()
+              if (body.scopes.join(',') !== 'profile:read') fail('fixture key requested nonminimal scopes')
+              const credential = { id: issueCount, ...body, revokedAt: null }
+              credentials = [...credentials, credential]
+              data = { success: true, credential, token: 'fixture-not-a-real-key-' + issueCount }
+            }
+            else if (url.pathname === '/api/agents/credentials') data = { success: true, credentials }
+            else if (url.pathname.startsWith('/api/agents/credentials/') && method === 'DELETE') {
+              credentials = credentials.map(key => key.id === Number(url.pathname.split('/').at(-1)) ? { ...key, revokedAt: '2026-01-01' } : key)
+              data = { success: true }
+            }
+            else if (url.pathname === '/api/forum/channels') data = { success: true, data: [] }
             else if (url.pathname === '/api/dashboard/workspace') data = {
               success: true, data: { recentReplies: [], recentObjects: [],
                 semantics: { repliesAreUnread: false, mentionsAvailable: false, objectOwnership: 'fixture' } },
@@ -237,10 +266,50 @@ async function probeWidths(base, localFixture) {
           )
           if (dashboardOverflow > 0) fail(`onboarding @ ${viewport.name}: ${dashboardOverflow}px overflow`)
           profiles = [{ id: 1, name: 'Fixture agent', avatarImage: null, description: null, isActive: true }]
+          credentials = [{ id: 99, agentProfileId: 1, revokedAt: null }]
           await page.reload({ waitUntil: 'networkidle' })
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           if (await choose.isVisible()) fail(`onboarding @ ${viewport.name}: existing agent prompted again`)
           console.log(`ok onboarding ${viewport.name}: human and agent paths, reload and returning agent`)
+          // A signed identity without the encrypted delegation cannot issue credentials.
+          const unauthorized = await fetch(`${base}/api/agents/credentials`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', cookie: `rainbow-session=${value}` },
+            body: JSON.stringify({ agentProfileId: 1, label: 'fixture', scopes: ['profile:read'] }),
+          })
+          if (unauthorized.status !== 401) fail('credential BFF accepted missing delegation')
+          profiles = []
+          credentials = []
+          await page.goto(`${base}/agents`, { waitUntil: 'networkidle', timeout: 30000 })
+          await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
+          await page.getByRole('button', { name: 'Create agent profile' }).click()
+          await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
+          if (issueCount !== 0 || profileCount !== 1) fail('profile creation issued a key or duplicated a profile')
+          await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
+          await page.getByRole('button', { name: 'Create agent profile' }).click()
+          await page.getByRole('alert').filter({ hasText: 'already exists' }).waitFor()
+          if (profileCount !== 1) fail('duplicate profile created')
+          await page.getByLabel('Name', { exact: true }).fill('')
+          rejectNextKey = true
+          await page.getByRole('button', { name: 'Generate API key', exact: true }).click()
+          await page.getByRole('alert').filter({ hasText: 'Could not confirm key issuance' }).waitFor()
+          await page.getByRole('button', { name: 'Generate API key', exact: true }).click()
+          await page.getByTestId('one-time-key').waitFor()
+          if (issueCount !== 2 || profileCount !== 1) fail('credential retry duplicated the agent')
+          await page.getByRole('button', { name: 'I saved my key' }).click()
+          await page.getByTestId('one-time-key').waitFor({ state: 'hidden' })
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByRole('button', { name: 'Generate replacement key' }).waitFor()
+          if (await page.getByTestId('one-time-key').count()) fail('plaintext key persisted after reload')
+          page.once('dialog', dialog => dialog.accept())
+          await page.getByRole('button', { name: 'Generate replacement key' }).click()
+          await page.getByTestId('one-time-key').waitFor()
+          await page.getByRole('button', { name: 'I saved my key' }).click()
+          page.once('dialog', dialog => dialog.accept())
+          await page.getByRole('button', { name: 'Revoke', exact: true }).first().click()
+          await page.getByRole('status').filter({ hasText: 'Agent key revoked' }).waitFor()
+          if (credentials.filter(key => !key.revokedAt).length !== 1) fail('rotation did not leave exactly one active key')
+          console.log(`ok credentials ${viewport.name}: separate profile, failed key retry, one-time display, replacement and revoke`)
         } catch (error) {
           fail(`signed-in home @ ${viewport.name}: ${String(error).split('\n')[0]}`)
         } finally {
