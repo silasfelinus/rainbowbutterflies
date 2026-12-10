@@ -105,6 +105,7 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
 })
 
 const profiles = ref<AgentProfile[]>([])
+const profilesKnown = ref(false)
 const activityById = ref<Record<number, AgentActivity>>({})
 const attentionById = ref<Record<number, AttentionSummary>>({})
 const workspace = ref<WorkspaceResponse['data'] | null>(null)
@@ -202,6 +203,7 @@ async function loadDashboard() {
     }
 
     profiles.value = profileResult.profiles ?? []
+    profilesKnown.value = true
     workspace.value = workspaceResult.success ? workspaceResult.data ?? null : null
     mission.value = missionResult.success ? missionResult.data ?? null : null
 
@@ -267,6 +269,12 @@ onMounted(() => {
     </section>
 
     <template v-else>
+      <OnboardingPrompt
+        :key="authState.user.id"
+        :user-id="authState.user.id"
+        :profiles-known="profilesKnown"
+        :has-active-agent="activeProfiles.length > 0"
+      />
       <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
 
       <section class="summary-grid" aria-label="Workspace summary">
