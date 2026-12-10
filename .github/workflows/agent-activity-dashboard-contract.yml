@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'app/pages/dashboard.vue'
+      - 'app/pages/login.vue'
+      - 'app/components/onboarding-prompt.vue'
+      - 'utils/onboardingContract.ts'
       - 'app/pages/agents/**'
       - 'server/api/agents/profiles/**'
       - 'server/api/agents/credentials/index.post.ts'
@@ -16,6 +19,9 @@ on:
     branches: [main]
     paths:
       - 'app/pages/dashboard.vue'
+      - 'app/pages/login.vue'
+      - 'app/components/onboarding-prompt.vue'
+      - 'utils/onboardingContract.ts'
       - 'app/pages/agents/**'
       - 'server/api/agents/profiles/**'
       - 'server/api/agents/credentials/index.post.ts'

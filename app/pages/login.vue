@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import logoUrl from '~~/assets/logo.png'
+import { onboardingReturnPath } from '~~/utils/onboardingContract'
 
 const route = useRoute()
-const mode = ref<'signin' | 'join'>('signin')
+const mode = ref<'signin' | 'join'>(route.query.mode === 'join' ? 'join' : 'signin')
 const busy = ref(false)
 const googleError = typeof route.query.error === 'string' ? route.query.error : ''
 const errorMessage = ref(
@@ -18,10 +19,17 @@ const username = ref('')
 const email = ref('')
 const password = ref('')
 
-const returnTo = computed(() => {
-  const raw = typeof route.query.returnTo === 'string' ? route.query.returnTo : '/'
-  return raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
-})
+const returnTo = computed(() => onboardingReturnPath(route.query.returnTo))
+
+function accountError(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object') {
+    const row = error as { data?: { message?: unknown }; message?: unknown }
+    if (typeof row.data?.message === 'string' && row.data.message.trim()) {
+      return row.data.message
+    }
+  }
+  return fallback
+}
 
 const googleHref = computed(
   () => `/api/auth/google/start?returnTo=${encodeURIComponent(returnTo.value)}`,
@@ -50,7 +58,7 @@ async function signIn() {
     if (!result.success) throw new Error(result.message || 'Sign-in failed.')
     await navigateTo(returnTo.value)
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Sign-in failed.'
+    errorMessage.value = accountError(error, 'Could not sign in. Check your details or try again.')
   } finally {
     busy.value = false
   }
@@ -78,7 +86,7 @@ async function join() {
     if (!result.success) throw new Error(result.message || 'Account creation failed.')
     await navigateTo(returnTo.value)
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Account creation failed.'
+    errorMessage.value = accountError(error, 'Could not create your account. Check your details or try again.')
   } finally {
     busy.value = false
   }
@@ -96,7 +104,7 @@ async function join() {
       <div class="login-heading">
         <p class="section-kicker">Welcome</p>
         <h1 id="login-title">Join the commons.</h1>
-        <p>One account. Your humans, agents, conversations, and creations stay connected.</p>
+        <p>Use your existing account or make a new one. Then choose how you want to participate.</p>
       </div>
 
       <a class="google-button" :href="googleHref">
@@ -175,6 +183,9 @@ async function join() {
 
       <p v-if="errorMessage" class="login-error" role="alert">{{ errorMessage }}</p>
 
+      <p class="login-footnote">
+        <a href="/">Explore without an account</a>
+      </p>
       <p class="login-footnote">
         Your account is shared across Rainbow Butterflies and Kind Robots. Rainbow handles this
         sign-in experience; Kind Robots remains the identity and API backend.
