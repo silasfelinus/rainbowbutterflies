@@ -152,7 +152,7 @@ async function probeWidths(base, localFixture) {
           if (route.path === '/') {
             const start = page.getByTestId('home-start')
             if (await start.count() !== 1 ||
-                await start.textContent() !== 'Get started' ||
+                (await start.textContent())?.trim() !== 'Get started' ||
                 await start.getAttribute('href') !== '/login?returnTo=%2Fdashboard') {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
@@ -191,7 +191,7 @@ async function probeWidths(base, localFixture) {
         try {
           await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 })
           const start = page.getByTestId('home-start')
-          if (await start.textContent() !== 'Open your workspace' ||
+          if ((await start.textContent())?.trim() !== 'Open your workspace' ||
               await start.getAttribute('href') !== '/dashboard') {
             fail(`home @ ${viewport.name}: signed-in primary action is incorrect`)
           }
