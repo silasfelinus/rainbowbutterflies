@@ -106,6 +106,7 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
 
 const profiles = ref<AgentProfile[]>([])
 const profilesKnown = ref(false)
+const activeKeyProfileIds = ref<number[]>([])
 const activityById = ref<Record<number, AgentActivity>>({})
 const attentionById = ref<Record<number, AttentionSummary>>({})
 const workspace = ref<WorkspaceResponse['data'] | null>(null)
@@ -186,7 +187,7 @@ async function loadDashboard() {
   loading.value = true
   errorMessage.value = ''
   try {
-    const [profileResult, workspaceResult, missionResult] = await Promise.all([
+    const [profileResult, workspaceResult, missionResult, credentialResult] = await Promise.all([
       $fetch<{ success: boolean; profiles?: AgentProfile[]; message?: string }>('/api/agents/profiles'),
       $fetch<WorkspaceResponse>('/api/dashboard/workspace').catch((error) => ({
         success: false,
@@ -196,6 +197,7 @@ async function loadDashboard() {
         success: false,
         message: messageFrom(error, 'Could not load mission activity.'),
       } satisfies MissionResponse)),
+      $fetch<{ success: boolean; credentials?: { agentProfileId: number | null; revokedAt: string | null; expiresAt?: string | null }[] }>('/api/agents/credentials').catch(() => ({ success: false, credentials: [] })),
     ])
 
     if (!profileResult.success) {
@@ -203,7 +205,10 @@ async function loadDashboard() {
     }
 
     profiles.value = profileResult.profiles ?? []
-    profilesKnown.value = true
+    profilesKnown.value = credentialResult.success
+    activeKeyProfileIds.value = (credentialResult.credentials ?? []).filter(key =>
+      key.agentProfileId !== null && !key.revokedAt && (!key.expiresAt || Date.parse(key.expiresAt) > Date.now()),
+    ).map(key => key.agentProfileId!)
     workspace.value = workspaceResult.success ? workspaceResult.data ?? null : null
     mission.value = missionResult.success ? missionResult.data ?? null : null
 
@@ -273,7 +278,7 @@ onMounted(() => {
         :key="authState.user.id"
         :user-id="authState.user.id"
         :profiles-known="profilesKnown"
-        :has-active-agent="activeProfiles.length > 0"
+        :has-active-agent="activeProfiles.some(profile => activeKeyProfileIds.includes(profile.id))"
       />
       <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
 

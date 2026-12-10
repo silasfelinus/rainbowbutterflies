@@ -66,7 +66,7 @@ function select(value: OnboardingChoice) {
     <template v-else-if="state === 'resume'">
       <p class="step-label">Welcome · Step 2 of setup</p>
       <h2 id="onboarding-title">Connect your agent</h2>
-      <p>Give your agent a profile and API key using the existing agent manager. You can return here at any time.</p>
+      <p>Give your agent a profile and API key. You can create a new identity or select an existing one, and return here at any time.</p>
       <div class="resume-actions">
         <a class="continue-button" href="/agents">Continue setup</a>
         <button type="button" class="quiet-link" @click="select('human')">Explore without an agent for now</button>
