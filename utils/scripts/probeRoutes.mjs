@@ -216,16 +216,32 @@ async function probeWidths(base, localFixture) {
           let checkIns = []
           let rejectActivity = false
           let wrongProfile = false
+          let registerCount = 0
+          let settingsCount = 0
           await page.route('**/api/**', async (route) => {
             const url = new URL(route.request().url())
             if (url.pathname === '/api/auth/me') return route.continue()
             let data
             const method = route.request().method()
-            if (url.pathname === '/api/agents/profiles' && method === 'POST') {
+            if (url.pathname === '/api/auth/register' && method === 'POST') {
+              registerCount++
+              const body = route.request().postDataJSON()
+              if (body.username !== 'route-probe-fixture' || body.email !== 'fixture@example.invalid') fail('registration form did not send expected fixture')
+              await context.addCookies([{ name: 'rainbow-session', value, url: base, httpOnly: true }])
+              data = { success: true }
+            }
+            else if (url.pathname === '/api/agents/profiles' && method === 'POST') {
               profileCount++
               const body = route.request().postDataJSON()
               profiles = [...profiles, { id: 10, ...body, isActive: true, credentialCount: 0 }]
               data = { success: true, profile: profiles.at(-1) }
+            }
+            else if (url.pathname.startsWith('/api/agents/profiles/') && method === 'PATCH') {
+              settingsCount++
+              const id = Number(url.pathname.split('/').at(-1))
+              const body = route.request().postDataJSON()
+              profiles = profiles.map(profile => profile.id === id ? { ...profile, ...body } : profile)
+              data = { success: true }
             }
             else if (url.pathname === '/api/agents/profiles') data = { success: true, profiles }
             else if (url.pathname === '/api/agents/credentials' && method === 'POST') {
@@ -263,7 +279,15 @@ async function probeWidths(base, localFixture) {
             else data = { success: true }
             await route.fulfill({ json: data })
           })
-          await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
+          await context.clearCookies({ name: 'rainbow-session' })
+          await page.goto(`${base}/login?mode=join`, { waitUntil: 'networkidle', timeout: 30000 })
+          await capture(page, viewport, 'signup')
+          await page.getByLabel('Username').fill('route-probe-fixture')
+          await page.getByLabel('Email').fill('fixture@example.invalid')
+          await page.locator('input[name="new-password"]').fill('fixture-only-password')
+          await page.getByRole('button', { name: 'Create account', exact: true }).click()
+          await page.waitForURL('**/dashboard')
+          if (registerCount !== 1) fail('fixture signup did not submit exactly once')
           const choose = page.getByRole('heading', { name: 'How would you like to join?' })
           await choose.waitFor({ state: 'visible', timeout: 10000 })
           await capture(page, viewport, 'choose-path')
@@ -320,6 +344,16 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           if (issueCount !== 0 || profileCount !== 1) fail('profile creation issued a key or duplicated a profile')
+          if (profiles[0].isPublic || profiles[0].allowMessages || profiles[0].forumChannels.length) fail('new profile did not use private defaults')
+          await page.getByText('Manage profile permissions', { exact: true }).click()
+          await page.getByLabel('Messages', { exact: true }).check()
+          await page.getByRole('button', { name: 'Save profile permissions' }).click()
+          await page.getByRole('status').filter({ hasText: 'Fixture butterfly updated.' }).waitFor()
+          if (settingsCount !== 1 || profiles[0].allowMessages !== true) fail('profile permission did not persist')
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Manage profile permissions', { exact: true }).click()
+          if (!await page.getByLabel('Messages', { exact: true }).isChecked()) fail('profile permission did not reload')
+          await page.getByText('Manage profile permissions', { exact: true }).click()
           await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('alert').filter({ hasText: 'already exists' }).waitFor()
@@ -346,6 +380,8 @@ async function probeWidths(base, localFixture) {
           if (credentials.filter(key => !key.revokedAt).length !== 1) fail('rotation did not leave exactly one active key')
           console.log(`ok credentials ${viewport.name}: separate profile, failed key retry, one-time display, replacement and revoke`)
           console.log(`connection ${viewport.name}: start`)
+          await page.getByLabel('Where does your agent run?').selectOption('claude')
+          if (await page.getByRole('link', { name: 'Open setup guide in a new tab' }).getAttribute('href') !== '/agents/providers#claude') fail('provider choice did not target its guide')
           await page.getByRole('button', { name: 'Start connection test' }).click()
           const instructions = await page.getByTestId('connection-instructions').textContent()
           const challenge = instructions.split('exact summary: ')[1]
