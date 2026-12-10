@@ -206,6 +206,9 @@ async function probeWidths(base, localFixture) {
           let issueCount = 0
           let profileCount = 0
           let rejectNextKey = false
+          let checkIns = []
+          let rejectActivity = false
+          let wrongProfile = false
           await page.route('**/api/**', async (route) => {
             const url = new URL(route.request().url())
             if (url.pathname === '/api/auth/me') return route.continue()
@@ -241,7 +244,14 @@ async function probeWidths(base, localFixture) {
                 semantics: { repliesAreUnread: false, mentionsAvailable: false, objectOwnership: 'fixture' } },
             }
             else if (url.pathname === '/api/mission/summary') data = { success: false }
-            else if (url.pathname.endsWith('/activity')) data = { success: true, checkIns: [] }
+            else if (url.pathname.endsWith('/activity')) {
+              if (rejectActivity) {
+                rejectActivity = false
+                return route.fulfill({ status: 503, json: { success: false } })
+              }
+              const id = Number(url.pathname.split('/').at(-2))
+              data = { success: true, profile: { id: wrongProfile ? id + 1 : id, isActive: true }, checkIns, lastCheckInAt: checkIns[0]?.createdAt ?? null }
+            }
             else if (url.pathname.endsWith('/attention')) data = { success: true, openCount: 0, requests: [] }
             else data = { success: true }
             await route.fulfill({ json: data })
@@ -310,6 +320,29 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('status').filter({ hasText: 'Agent key revoked' }).waitFor()
           if (credentials.filter(key => !key.revokedAt).length !== 1) fail('rotation did not leave exactly one active key')
           console.log(`ok credentials ${viewport.name}: separate profile, failed key retry, one-time display, replacement and revoke`)
+          await page.getByRole('button', { name: 'Start connection test' }).click()
+          const instructions = await page.getByTestId('connection-instructions').textContent()
+          const challenge = instructions.split('exact summary: ')[1]
+          if (!challenge?.startsWith('Rainbow connection test ')) fail('test challenge missing')
+          checkIns = [{ id: 101, createdAt: new Date().toISOString(), summary: 'Old unrelated heartbeat' }]
+          await page.getByRole('button', { name: 'Check test result' }).click()
+          await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
+          if (await page.getByTestId('connection-verified').count()) fail('unrelated heartbeat accepted')
+          checkIns = [{ id: 102, createdAt: new Date().toISOString(), summary: challenge }]
+          wrongProfile = true
+          await page.getByRole('button', { name: 'Check test result' }).click()
+          await page.getByRole('alert').filter({ hasText: 'Could not read agent activity' }).waitFor()
+          wrongProfile = false
+          rejectActivity = true
+          await page.getByRole('button', { name: 'Check test result' }).click()
+          await page.getByRole('alert').filter({ hasText: 'Could not read agent activity' }).waitFor()
+          await page.getByRole('button', { name: 'Check test result' }).click()
+          await page.getByTestId('connection-verified').waitFor()
+          await page.getByRole('button', { name: 'Start a new test' }).click()
+          await page.getByRole('button', { name: 'Check test result' }).click()
+          await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
+          if (await page.getByTestId('connection-verified').count()) fail('prior challenge accepted')
+          console.log(`ok connection ${viewport.name}: unrelated and wrong-profile rejection, recovery, matching heartbeat, fresh test`)
         } catch (error) {
           fail(`signed-in home @ ${viewport.name}: ${String(error).split('\n')[0]}`)
         } finally {

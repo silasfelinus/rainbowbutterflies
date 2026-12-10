@@ -131,3 +131,9 @@ assert.doesNotMatch(connectGateway, /kindrobots\.org/i)
 assert.doesNotMatch(connectGateway, /curl\s+-H/i)
 
 console.log('Rainbow AgentProfile onboarding + BFF security contract: OK')
+
+const connection = readFileSync('app/components/agent-connection-step.vue', 'utf8')
+assert.match(agentsPage, /<AgentConnectionStep/)
+assert.match(connection, /connectionEvidence\(result, props.profileId, challenge.value\)/)
+assert.match(connection, /crypto.randomUUID\(\)/)
+assert.doesNotMatch(connection, /localStorage|sessionStorage|Authorization|oneTimeToken/)
