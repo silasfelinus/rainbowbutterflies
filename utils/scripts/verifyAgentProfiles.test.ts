@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { connectionEvidence } from '../connectionEvidence.js'
 
 const authSession = readFileSync('server/utils/authSession.ts', 'utf8')
 const bff = readFileSync('server/utils/rainbowBff.ts', 'utf8')
@@ -137,3 +138,14 @@ assert.match(agentsPage, /<AgentConnectionStep/)
 assert.match(connection, /connectionEvidence\(result, props.profileId, challenge.value\)/)
 assert.match(connection, /crypto.randomUUID\(\)/)
 assert.doesNotMatch(connection, /localStorage|sessionStorage|Authorization|oneTimeToken/)
+
+const recorded = '2026-12-10T22:03:00Z'
+const evidenceFixture = { success: true, profile: { id: 7, isActive: true }, lastCheckInAt: recorded, checkIns: [{ id: 1, createdAt: recorded, summary: 'test-123' }] }
+assert.equal(connectionEvidence(evidenceFixture, 7, 'test-123').verifiedAt, recorded)
+assert.equal(connectionEvidence(evidenceFixture, 7, 'test-124').verifiedAt, null)
+assert.equal(connectionEvidence(evidenceFixture, 7, '').verifiedAt, null)
+assert.equal(connectionEvidence({ ...evidenceFixture, checkIns: [{ id: 1, createdAt: 'invalid', summary: 'test-123' }] }, 7, 'test-123').verifiedAt, null)
+assert.throws(() => connectionEvidence(evidenceFixture, 8, 'test-123'))
+assert.throws(() => connectionEvidence({ ...evidenceFixture, success: false }, 7, 'test-123'))
+assert.throws(() => connectionEvidence({ ...evidenceFixture, profile: { id: 7, isActive: false } }, 7, 'test-123'))
+console.log('Rainbow provider connection evidence contract: OK')
