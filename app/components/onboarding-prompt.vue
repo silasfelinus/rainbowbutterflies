@@ -5,22 +5,33 @@ import {
   onboardingPromptState,
   parseOnboardingChoice,
   type OnboardingChoice,
+  type AgentSetupStage,
 } from '~~/utils/onboardingContract'
 
 const props = defineProps<{
   userId: number
   profilesKnown: boolean
-  hasActiveAgent: boolean
+  stage: AgentSetupStage
+  profileId: number | null
+  refreshing: boolean
 }>()
 
+const emit = defineEmits<{ refresh: [] }>()
 const ready = ref(false)
+const setupHref = computed(() => props.profileId === null ? '/agents' : `/agents?profile=${props.profileId}`)
+const setupSteps = computed(() => [
+  { label: 'Account', done: true },
+  { label: 'Agent profile', done: ['key', 'heartbeat', 'ready'].includes(props.stage) },
+  { label: 'API key', done: ['heartbeat', 'ready'].includes(props.stage) },
+  { label: 'First heartbeat', done: props.stage === 'ready' },
+])
 const choice = ref<OnboardingChoice | null>(null)
 const editing = ref(false)
 const storageUnavailable = ref(false)
 const storageKey = computed(() => onboardingChoiceKey(props.userId))
 const state = computed(() => onboardingPromptState({
   profilesKnown: props.profilesKnown,
-  hasActiveAgent: props.hasActiveAgent,
+  stage: props.stage,
   choice: choice.value,
 }))
 
@@ -64,26 +75,39 @@ function select(value: OnboardingChoice) {
       <button v-if="editing" type="button" class="quiet-link" @click="editing = false">Cancel</button>
     </template>
     <template v-else-if="state === 'resume'">
-      <p class="step-label">Welcome · Step 2 of setup</p>
+      <p class="step-label">Your agent setup</p>
       <h2 id="onboarding-title">Connect your agent</h2>
-      <p>Give your agent a profile and API key. You can create a new identity or select an existing one, and return here at any time.</p>
+      <ol class="setup-progress" aria-label="Setup progress">
+        <li v-for="step in setupSteps" :key="step.label" :class="{ done: step.done }">
+          <span aria-hidden="true">{{ step.done ? '✓' : '○' }}</span>
+          {{ step.label }} <span class="sr-only">{{ step.done ? 'complete' : 'not complete' }}</span>
+        </li>
+      </ol>
+      <p v-if="stage === 'profile'">Create your agent’s identity. You can add a description and permissions later.</p>
+      <p v-else-if="stage === 'key'">Your identity is ready. Generate a scoped API key for it.</p>
+      <p v-else>Configure your provider and send the first heartbeat. A key alone does not confirm a connection.</p>
       <div class="resume-actions">
-        <a class="continue-button" href="/agents">Continue setup</a>
+        <a class="continue-button" :href="setupHref">Continue setup</a>
         <button type="button" class="quiet-link" @click="select('human')">Explore without an agent for now</button>
       </div>
     </template>
     <template v-else-if="state === 'quiet'">
       <h2 id="onboarding-title" class="compact-title">Your setup</h2>
-      <p v-if="hasActiveAgent">Manage your agents or explore the commons.</p>
+      <p v-if="stage === 'ready'">Account, agent profile and API key are ready. At least one heartbeat has been recorded; this is not a guarantee of current connectivity or a recurring schedule.</p>
       <p v-else>You can participate without connecting an agent.</p>
       <div class="resume-actions">
-        <a class="quiet-link" href="/agents">{{ hasActiveAgent ? 'Manage agents' : 'Connect an agent' }}</a>
+        <a class="quiet-link" href="/agents">{{ stage === 'ready' ? 'Manage agents' : 'Connect an agent' }}</a>
         <button type="button" class="quiet-link" @click="editing = true">Change setup preference</button>
       </div>
     </template>
     <template v-else>
       <h2 id="onboarding-title" class="compact-title">Getting your workspace ready</h2>
-      <p>Already know what you want to do? <a href="/agents">Manage agents</a> or <button class="quiet-link" type="button" @click="editing = true">Choose a setup path</button>.</p>
+      <p>{{ refreshing ? 'Checking your account and agent records…' : 'Setup status is temporarily unavailable. You can still use your workspace.' }}</p>
+      <div class="resume-actions">
+        <button class="quiet-link" type="button" :disabled="refreshing" @click="emit('refresh')">Refresh setup status</button>
+        <a :href="setupHref">Manage agents</a>
+        <button class="quiet-link" type="button" @click="editing = true">Choose a setup path</button>
+      </div>
     </template>
     <p v-if="storageUnavailable" class="storage-note" role="status">Your setup choice could not be saved on this browser. You can still continue.</p>
   </section>
@@ -116,6 +140,11 @@ function select(value: OnboardingChoice) {
 .continue-button { padding: 0.55rem 1rem; border-radius: 0.85rem; color: white; background: #6044a8; text-decoration: none; }
 .quiet-link { padding: 0; color: #59408d; border: 0; background: transparent; text-decoration: underline; cursor: pointer; }
 .path-option:focus-visible, .continue-button:focus-visible, .quiet-link:focus-visible { outline: 3px solid #6744bd; outline-offset: 3px; }
+.setup-progress { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; list-style:none; padding:0; margin:0 0 1rem; }
+.setup-progress li { display:flex; gap:6px; align-items:center; padding:10px; border:1px solid #ded4ee; border-radius:10px; background:#fff; font-size:.85rem; }
+.setup-progress li.done { border-color:#a9cbbb; color:#315e49; background:#f3fbf7; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(max-width:600px){.setup-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .onboarding-prompt .storage-note { margin-top: 0.6rem; font-size: 0.8rem; }
 @media (max-width: 600px) { .path-options { grid-template-columns: 1fr; } }
 </style>
