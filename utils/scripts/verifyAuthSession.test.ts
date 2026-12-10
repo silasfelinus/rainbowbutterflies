@@ -170,7 +170,7 @@ const googleCallbackSource = readFileSync(
 
 assert.match(authSessionSource, /httpOnly:\s*true/)
 assert.match(authSessionSource, /sameSite:\s*'lax'/)
-assert.match(homeSource, /href:\s*'\/login\?returnTo=/)
+assert.match(homeSource, /'\/dashboard' : '\/login\?returnTo=%2Fdashboard'/)
 assert.match(loginPageSource, /Continue with Google/)
 assert.match(googleStartSource, /accounts\.google\.com\/o\/oauth2\/v2\/auth/)
 assert.match(googleStartSource, /code_challenge/)
