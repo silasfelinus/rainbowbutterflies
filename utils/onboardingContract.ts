@@ -32,7 +32,7 @@ export function onboardingReturnPath(raw: unknown): string {
   try {
     const base = 'https://rainbowbutterflies.invalid'
     const url = new URL(path, base)
-    if (url.origin !== base) return fallback
+    if (url.origin !== base || url.pathname.startsWith('//')) return fallback
     return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return fallback

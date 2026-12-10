@@ -28,7 +28,7 @@ function accountError(error: unknown, fallback: string): string {
       return row.data.message
     }
   }
-  return fallback
+  return error instanceof Error && error.message ? error.message : fallback
 }
 
 const googleHref = computed(

@@ -111,3 +111,5 @@ assert.equal(onboardingReturnPath('//evil.example'), '/dashboard')
 assert.equal(onboardingReturnPath('/\\evil.example'), '/dashboard')
 assert.equal(onboardingReturnPath('https://evil.example'), '/dashboard')
 console.log('Rainbow onboarding preference and local return path contract: OK')
+
+assert.equal(onboardingReturnPath('/a/..//evil.example'), '/dashboard')

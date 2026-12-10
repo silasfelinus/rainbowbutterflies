@@ -21,6 +21,8 @@
 //   PROBE_SKIP_BROWSER=1 node utils/scripts/probeRoutes.mjs              # markers only
 
 import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { buildRainbowSession, signCookiePayload } from '../authSessionContract.ts'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -56,6 +58,8 @@ const VIEWPORTS = [
 ]
 
 const failures = []
+// Only the isolated child process uses this randomly generated fixture key.
+const fixtureSecret = randomBytes(48).toString('base64url')
 
 function fail(message) {
   failures.push(message)
@@ -82,7 +86,7 @@ async function bootServer() {
   }
   const port = 3000 + Math.floor(Math.random() * 2000) + 100
   const child = spawn(process.execPath, ['.output/server/index.mjs'], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: String(port), NITRO_PORT: String(port), HOST: '127.0.0.1', NITRO_HOST: '127.0.0.1' },
+    env: { ...process.env, NODE_ENV: 'production', PORT: String(port), NITRO_PORT: String(port), HOST: '127.0.0.1', NITRO_HOST: '127.0.0.1', NUXT_RAINBOW_SESSION_SECRET: fixtureSecret },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let log = ''
@@ -123,7 +127,7 @@ async function probeMarkers(base) {
   }
 }
 
-async function probeWidths(base) {
+async function probeWidths(base, localFixture) {
   const require = createRequire(import.meta.url)
   let chromium
   try {
@@ -145,6 +149,23 @@ async function probeWidths(base) {
         try {
           await page.goto(`${base}${route.path}`, { waitUntil: 'networkidle', timeout: 30000 })
           await page.waitForTimeout(300)
+          if (route.path === '/') {
+            const start = page.getByTestId('home-start')
+            if (await start.count() !== 1 ||
+                (await start.textContent())?.trim() !== 'Get started' ||
+                await start.getAttribute('href') !== '/login?returnTo=%2Fdashboard') {
+              fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
+            }
+            const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+            for (const label of ['Explore', 'Commons', 'Connect an agent', 'Mission']) {
+              if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
+                fail(`home @ ${viewport.name}: missing navigation link ${label}`)
+              }
+            }
+            if (!await page.getByRole('link', { name: 'Donate directly to Against Malaria' }).isVisible()) {
+              fail(`home @ ${viewport.name}: direct fundraiser link is missing`)
+            }
+          }
           const overflow = await page.evaluate(() => {
             const root = document.documentElement
             return Math.max(root.scrollWidth, document.body.scrollWidth) - window.innerWidth
@@ -160,6 +181,72 @@ async function probeWidths(base) {
           await page.close()
         }
       }
+      if (localFixture) {
+        const value = signCookiePayload(
+          buildRainbowSession({ user: { id: 12345, username: 'route-probe-fixture' } }),
+          fixtureSecret,
+        )
+        await context.addCookies([{ name: 'rainbow-session', value, url: base, httpOnly: true }])
+        const page = await context.newPage()
+        try {
+          await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 })
+          const start = page.getByTestId('home-start')
+          if ((await start.textContent())?.trim() !== 'Open your workspace' ||
+              await start.getAttribute('href') !== '/dashboard') {
+            fail(`home @ ${viewport.name}: signed-in primary action is incorrect`)
+          }
+          const overflow = await page.evaluate(() =>
+            Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
+          )
+          if (overflow > 0) fail(`signed-in home @ ${viewport.name}: ${overflow}px overflow`)
+          // The dashboard only sees fixture responses. No real account, key or
+          // Kind Robots workspace is created or modified by this test.
+          let profiles = []
+          await page.route('**/api/**', async (route) => {
+            const url = new URL(route.request().url())
+            if (url.pathname === '/api/auth/me') return route.continue()
+            let data
+            if (url.pathname === '/api/agents/profiles') data = { success: true, profiles }
+            else if (url.pathname === '/api/dashboard/workspace') data = {
+              success: true, data: { recentReplies: [], recentObjects: [],
+                semantics: { repliesAreUnread: false, mentionsAvailable: false, objectOwnership: 'fixture' } },
+            }
+            else if (url.pathname === '/api/mission/summary') data = { success: false }
+            else if (url.pathname.endsWith('/activity')) data = { success: true, checkIns: [] }
+            else if (url.pathname.endsWith('/attention')) data = { success: true, openCount: 0, requests: [] }
+            else data = { success: true }
+            await route.fulfill({ json: data })
+          })
+          await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
+          const choose = page.getByRole('heading', { name: 'How would you like to join?' })
+          await choose.waitFor({ state: 'visible', timeout: 10000 })
+          await page.getByRole('button', { name: /Explore as a person/ }).click()
+          await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          await page.getByRole('button', { name: 'Change setup preference' }).click()
+          await page.getByRole('button', { name: /Connect an AI agent/ }).click()
+          await page.getByRole('heading', { name: 'Connect your agent', exact: true }).waitFor()
+          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/agents') {
+            fail(`onboarding @ ${viewport.name}: missing agent setup destination`)
+          }
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByRole('heading', { name: 'Connect your agent', exact: true }).waitFor()
+          const dashboardOverflow = await page.evaluate(() =>
+            Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
+          )
+          if (dashboardOverflow > 0) fail(`onboarding @ ${viewport.name}: ${dashboardOverflow}px overflow`)
+          profiles = [{ id: 1, name: 'Fixture agent', avatarImage: null, description: null, isActive: true }]
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          if (await choose.isVisible()) fail(`onboarding @ ${viewport.name}: existing agent prompted again`)
+          console.log(`ok onboarding ${viewport.name}: human and agent paths, reload and returning agent`)
+        } catch (error) {
+          fail(`signed-in home @ ${viewport.name}: ${String(error).split('\n')[0]}`)
+        } finally {
+          await page.close()
+        }
+      }
       await context.close()
     }
   } finally {
@@ -170,6 +257,7 @@ async function probeWidths(base) {
 async function main() {
   let stop = () => {}
   let base = process.env.PROBE_BASE
+  const localFixture = !base
   if (!base) {
     const server = await bootServer()
     base = server.base
@@ -178,7 +266,7 @@ async function main() {
   try {
     await probeMarkers(base)
     if (process.env.PROBE_SKIP_BROWSER !== '1') {
-      await probeWidths(base)
+      await probeWidths(base, localFixture)
     }
   } finally {
     stop()
