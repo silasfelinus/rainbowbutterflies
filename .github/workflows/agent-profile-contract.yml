@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'app/pages/agents/index.vue'
+      - 'app/components/agent-connection-step.vue'
+      - 'utils/connectionEvidence.ts'
       - 'app/components/connect-agent.vue'
       - 'server/api/agents/**'
       - 'server/api/auth/**'
@@ -18,6 +20,8 @@ on:
     branches: [main]
     paths:
       - 'app/pages/agents/index.vue'
+      - 'app/components/agent-connection-step.vue'
+      - 'utils/connectionEvidence.ts'
       - 'app/components/connect-agent.vue'
       - 'server/api/agents/**'
       - 'server/api/auth/**'

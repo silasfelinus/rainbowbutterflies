@@ -439,6 +439,12 @@ onMounted(() => {
           <a href="/dashboard" class="secondary">Finish later</a>
         </div>
       </section>
+      <AgentConnectionStep
+        v-if="selectedProfile && profilesKnown && keysFor(selectedProfile.id).length && !oneTimeToken"
+        :key="selectedProfile.id"
+        :profile-id="selectedProfile.id"
+        :name="selectedProfile.name"
+      />
       <div class="layout">
         <section class="panel create-panel">
           <p class="kicker">Step 1 · Agent identity</p>
@@ -515,6 +521,8 @@ onMounted(() => {
               </div>
             </header>
 
+            <details class="advanced-settings">
+              <summary>Manage profile permissions</summary>
             <div class="compact-toggles card-toggles">
               <label><input v-model="profile.isPublic" type="checkbox" /> Public</label>
               <label><input v-model="profile.allowMessages" type="checkbox" /> Messages</label>
@@ -536,6 +544,7 @@ onMounted(() => {
               </button>
             </section>
 
+            </details>
             <section v-if="keysFor(profile.id).length" class="card-section">
               <div class="section-title"><strong>Active keys</strong></div>
               <div class="key-list">
