@@ -320,6 +320,7 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('status').filter({ hasText: 'Agent key revoked' }).waitFor()
           if (credentials.filter(key => !key.revokedAt).length !== 1) fail('rotation did not leave exactly one active key')
           console.log(`ok credentials ${viewport.name}: separate profile, failed key retry, one-time display, replacement and revoke`)
+          console.log(`connection ${viewport.name}: start`)
           await page.getByRole('button', { name: 'Start connection test' }).click()
           const instructions = await page.getByTestId('connection-instructions').textContent()
           const challenge = instructions.split('exact summary: ')[1]
@@ -329,22 +330,25 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
           if (await page.getByTestId('connection-verified').count()) fail('unrelated heartbeat accepted')
           checkIns = [{ id: 102, createdAt: new Date().toISOString(), summary: challenge }]
+          console.log(`connection ${viewport.name}: unrelated rejected`)
           wrongProfile = true
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('alert').filter({ hasText: 'Could not read agent activity' }).waitFor()
+          console.log(`connection ${viewport.name}: wrong profile rejected`)
           wrongProfile = false
           rejectActivity = true
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('alert').filter({ hasText: 'Could not read agent activity' }).waitFor()
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByTestId('connection-verified').waitFor()
+          console.log(`connection ${viewport.name}: retry verified`)
           await page.getByRole('button', { name: 'Start a new test' }).click()
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
           if (await page.getByTestId('connection-verified').count()) fail('prior challenge accepted')
           console.log(`ok connection ${viewport.name}: unrelated and wrong-profile rejection, recovery, matching heartbeat, fresh test`)
         } catch (error) {
-          fail(`signed-in home @ ${viewport.name}: ${String(error).split('\n')[0]}`)
+          fail(`signed-in flow @ ${viewport.name}: ${String(error).slice(0, 1200)}`)
         } finally {
           await page.close()
         }

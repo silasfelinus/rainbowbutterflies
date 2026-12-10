@@ -28,13 +28,16 @@ async function refreshEvidence() {
   if (busy.value) return
   busy.value = true
   error.value = ''
+  checked.value = false
+  verifiedAt.value = null
   try {
-    const result = await $fetch<ConnectionActivity>(`/api/agents/profiles/${props.profileId}/activity`)
+    const result = await $fetch<ConnectionActivity>(`/api/agents/profiles/${props.profileId}/activity`, { retry: 0 })
     const evidence = connectionEvidence(result, props.profileId, challenge.value)
     lastCheckIn.value = evidence.lastCheckInAt
     verifiedAt.value = evidence.verifiedAt
     checked.value = true
   } catch {
+    lastCheckIn.value = null
     error.value = 'Could not read agent activity. Check your sign-in or connection and retry.'
     verifiedAt.value = null
     checked.value = false
