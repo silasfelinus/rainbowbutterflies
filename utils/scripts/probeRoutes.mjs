@@ -271,6 +271,13 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           if (await choose.isVisible()) fail(`onboarding @ ${viewport.name}: existing agent prompted again`)
           console.log(`ok onboarding ${viewport.name}: human and agent paths, reload and returning agent`)
+          // A signed identity without the encrypted delegation cannot issue credentials.
+          const unauthorized = await fetch(`${base}/api/agents/credentials`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', cookie: `rainbow-session=${value}` },
+            body: JSON.stringify({ agentProfileId: 1, label: 'fixture', scopes: ['profile:read'] }),
+          })
+          if (unauthorized.status !== 401) fail('credential BFF accepted missing delegation')
           profiles = []
           credentials = []
           await page.goto(`${base}/agents`, { waitUntil: 'networkidle', timeout: 30000 })
@@ -278,6 +285,11 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           if (issueCount !== 0 || profileCount !== 1) fail('profile creation issued a key or duplicated a profile')
+          await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
+          await page.getByRole('button', { name: 'Create agent profile' }).click()
+          await page.getByRole('alert').filter({ hasText: 'already exists' }).waitFor()
+          if (profileCount !== 1) fail('duplicate profile created')
+          await page.getByLabel('Name', { exact: true }).fill('')
           rejectNextKey = true
           await page.getByRole('button', { name: 'Generate API key', exact: true }).click()
           await page.getByRole('alert').filter({ hasText: 'Could not confirm key issuance' }).waitFor()

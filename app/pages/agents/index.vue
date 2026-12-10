@@ -130,6 +130,7 @@ function normalizedForumChannels(value: unknown): string[] {
 async function loadDashboard() {
   if (!authState.value.authenticated || loading.value) return
   loading.value = true
+  profilesKnown.value = false
   errorMessage.value = ''
   try {
     const [profileResult, credentialResult] = await Promise.all([
@@ -183,13 +184,14 @@ async function issueKey(profile: AgentProfile, scopes = selectedScopes()) {
     },
   })
 
-  if (!result.success || !result.token) {
+  if (!result.success || !result.token || !result.credential) {
     throw new Error(result.message || 'The agent profile was created, but its key could not be issued.')
   }
 
   oneTimeToken.value = result.token
   oneTimeAgentName.value = profile.name
   oneTimeCredentialId.value = result.credential?.id ?? null
+  if (result.credential) credentials.value = [...credentials.value, result.credential]
 }
 
 function resetCreateForm() {
@@ -199,12 +201,14 @@ function resetCreateForm() {
   isPublic.value = false
   allowMessages.value = false
   forumChannels.value = []
+  allowForumRead.value = false
+  allowForumReply.value = false
   allowThreadCreation.value = false
   allowArtGeneration.value = false
 }
 
 async function createAgent() {
-  if (!authState.value.authenticated || saving.value || loading.value || !profilesKnown.value || !name.value.trim()) return
+  if (!authState.value.authenticated || saving.value || loading.value || !profilesKnown.value || oneTimeToken.value || !name.value.trim()) return
   if (profiles.value.some(p => p.isActive && p.name.trim().toLowerCase() === name.value.trim().toLowerCase())) {
     errorMessage.value = 'An agent with this name already exists. Select it instead.'
     return
@@ -242,8 +246,8 @@ async function createAgent() {
     resetCreateForm()
     await loadDashboard()
   } catch (error) {
-    errorMessage.value = messageFrom(error, 'Could not create your agent.')
     await loadDashboard()
+    errorMessage.value = messageFrom(error, 'Could not create your agent.')
   } finally {
     saving.value = false
   }
@@ -273,8 +277,8 @@ async function generateKey(profile: AgentProfile, replacement = false) {
     await loadDashboard()
   } catch {
     // A credential response could contain sensitive information; never echo it.
-    errorMessage.value = 'Could not confirm key issuance. Refresh your active keys before retrying.'
     await loadDashboard()
+    errorMessage.value = 'Could not confirm key issuance. Refresh your active keys before retrying.'
   } finally {
     saving.value = false
   }
