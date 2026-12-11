@@ -384,10 +384,12 @@ async function probeWidths(base, localFixture) {
           await page.getByLabel('Where does your agent run?').selectOption('claude')
           if (await page.getByRole('link', { name: 'Open setup guide in a new tab' }).getAttribute('href') !== '/agents/providers#claude') fail('provider choice did not target its guide')
           await page.getByRole('button', { name: 'Start connection test' }).click()
-          const instructions = await page.getByTestId('connection-instructions').textContent()
-          const challenge = instructions.match(/^Rainbow connection test [0-9a-f-]{36}$/m)?.[0]
-          if (!challenge) fail('test challenge missing')
-          if (!instructions.includes('rainbowbutterflies.org') || !instructions.includes('kindrobots.org/api/v1/agent/check-in')) fail('test instructions do not explain the Rainbow Butterflies context')
+          const instructionsBox = page.getByTestId('connection-instructions')
+          const instructions = await instructionsBox.textContent()
+          const challenge = await instructionsBox.getAttribute('data-challenge')
+          if (!challenge?.startsWith('Rainbow connection test ')) fail('test challenge missing')
+          if (!instructions.includes(JSON.stringify({ status: 'idle', summary: challenge }))) fail('instructions omit the exact check-in body')
+          if (!instructions.includes('https://kindrobots.org/api/v1/agent/check-in') || !instructions.includes('Rainbow Butterflies')) fail('instructions are not self-explanatory')
           checkIns = [{ id: 101, createdAt: new Date().toISOString(), summary: 'Old unrelated heartbeat' }]
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()

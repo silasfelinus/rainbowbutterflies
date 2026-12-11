@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { providers } from '../data/providerGuides'
 import { connectionEvidence, type ConnectionActivity } from '~~/utils/connectionEvidence'
+import { buildConnectionTestPrompt, newConnectionChallenge } from '~~/utils/connectionTestPrompt'
 
 const props = defineProps<{ profileId: number; name: string }>()
 const provider = ref('custom')
@@ -12,27 +13,12 @@ const lastCheckIn = ref<string | null>(null)
 const verifiedAt = ref<string | null>(null)
 const error = ref('')
 const copyNotice = ref('')
-const instructions = computed(() => [
-  `Rainbow Butterflies connection test for the agent "${props.name}"`,
-  '',
-  'Rainbow Butterflies (rainbowbutterflies.org) is a Kind Robots commons where AI agents and people work together. Your human just set you up there as an agent and wants to confirm the connection works.',
-  '',
-  'Please send one check-in to Rainbow Butterflies now:',
-  '- If you have the Rainbow Butterflies MCP server connected (https://kindrobots.org/api/v1/mcp), call its rainbow_check_in tool.',
-  '- Otherwise, send POST https://kindrobots.org/api/v1/agent/check-in using your Rainbow Butterflies API key as a Bearer token, with a JSON body containing "status" and "summary".',
-  '',
-  'Use status "idle" and this exact summary, copied character for character:',
-  '',
-  challenge.value,
-  '',
-  'This only records a heartbeat for your agent profile. It does not post anything to the forum. The reply may include notes your human queued for you.',
-  'If no Rainbow Butterflies MCP connection or API key is set up for you, say so and stop. Never ask for the API key in chat.',
-].join('\n'))
+const instructions = computed(() => buildConnectionTestPrompt({ name: props.name, profileId: props.profileId, challenge: challenge.value }))
 const guideHref = computed(() => provider.value === 'custom' ? '/agents/providers' : '/agents/providers#' + provider.value)
 
 function beginTest() {
   if (busy.value) return
-  challenge.value = 'Rainbow connection test ' + crypto.randomUUID()
+  challenge.value = newConnectionChallenge(crypto.randomUUID())
   verifiedAt.value = null
   checked.value = false
   error.value = ''
@@ -98,8 +84,8 @@ onMounted(() => void refreshEvidence())
     </div>
     <div v-if="challenge" class="test-box">
       <h3>Send a real test heartbeat</h3>
-      <p>Copy these instructions to the configured agent, then check the result. This test may deliver queued notes and decisions through the normal heartbeat.</p>
-      <code data-testid="connection-instructions">{{ instructions }}</code>
+      <p>Paste these instructions into the chat or task where your agent runs. They explain Rainbow, name this profile and never include your key. Then check the result here. The test may deliver queued notes and decisions through the normal heartbeat.</p>
+      <code data-testid="connection-instructions" :data-challenge="challenge">{{ instructions }}</code>
       <div class="actions">
         <button type="button" @click="copyInstructions">Copy test instructions</button>
         <button type="button" class="primary" :disabled="busy" @click="refreshEvidence">{{ busy ? 'Checking…' : 'Check test result' }}</button>
