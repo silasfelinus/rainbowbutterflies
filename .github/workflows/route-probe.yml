@@ -62,3 +62,14 @@ jobs:
 
       - name: Probe every route at phone, tablet and desktop widths
         run: node utils/scripts/probeRoutes.mjs
+        env:
+          PROBE_SCREENSHOTS: artifacts/onboarding
+
+      - name: Retain isolated onboarding screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-onboarding-preview
+          path: artifacts/onboarding/*.png
+          if-no-files-found: warn
+          retention-days: 7

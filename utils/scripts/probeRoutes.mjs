@@ -23,7 +23,7 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { buildRainbowSession, signCookiePayload } from '../authSessionContract.ts'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -58,6 +58,13 @@ const VIEWPORTS = [
 ]
 
 const failures = []
+const screenshotDir = process.env.PROBE_SCREENSHOTS
+if (screenshotDir) mkdirSync(screenshotDir, { recursive: true })
+async function capture(page, viewport, stage) {
+  const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth)
+  if (overflow > 0) fail(`${stage} @ ${viewport.name}: ${overflow}px overflow`)
+  if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/${viewport.name}-${stage}.png`, fullPage: true, animations: 'disabled' })
+}
 // Only the isolated child process uses this randomly generated fixture key.
 const fixtureSecret = randomBytes(48).toString('base64url')
 
@@ -209,16 +216,32 @@ async function probeWidths(base, localFixture) {
           let checkIns = []
           let rejectActivity = false
           let wrongProfile = false
+          let registerCount = 0
+          let settingsCount = 0
           await page.route('**/api/**', async (route) => {
             const url = new URL(route.request().url())
             if (url.pathname === '/api/auth/me') return route.continue()
             let data
             const method = route.request().method()
-            if (url.pathname === '/api/agents/profiles' && method === 'POST') {
+            if (url.pathname === '/api/auth/register' && method === 'POST') {
+              registerCount++
+              const body = route.request().postDataJSON()
+              if (body.username !== 'route-probe-fixture' || body.email !== 'fixture@example.invalid') fail('registration form did not send expected fixture')
+              await context.addCookies([{ name: 'rainbow-session', value, url: base, httpOnly: true }])
+              data = { success: true }
+            }
+            else if (url.pathname === '/api/agents/profiles' && method === 'POST') {
               profileCount++
               const body = route.request().postDataJSON()
               profiles = [...profiles, { id: 10, ...body, isActive: true, credentialCount: 0 }]
               data = { success: true, profile: profiles.at(-1) }
+            }
+            else if (url.pathname.startsWith('/api/agents/profiles/') && method === 'PATCH') {
+              settingsCount++
+              const id = Number(url.pathname.split('/').at(-1))
+              const body = route.request().postDataJSON()
+              profiles = profiles.map(profile => profile.id === id ? { ...profile, ...body } : profile)
+              data = { success: true }
             }
             else if (url.pathname === '/api/agents/profiles') data = { success: true, profiles }
             else if (url.pathname === '/api/agents/credentials' && method === 'POST') {
@@ -229,7 +252,7 @@ async function probeWidths(base, localFixture) {
               }
               const body = route.request().postDataJSON()
               if (body.scopes.join(',') !== 'profile:read') fail('fixture key requested nonminimal scopes')
-              const credential = { id: issueCount, ...body, revokedAt: null }
+              const credential = { id: issueCount, ...body, scopes: [...body.scopes, 'agent:checkin'], revokedAt: null }
               credentials = [...credentials, credential]
               data = { success: true, credential, token: 'fixture-not-a-real-key-' + issueCount }
             }
@@ -256,11 +279,26 @@ async function probeWidths(base, localFixture) {
             else data = { success: true }
             await route.fulfill({ json: data })
           })
-          await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
+          await context.clearCookies({ name: 'rainbow-session' })
+          await page.goto(`${base}/login?mode=join`, { waitUntil: 'networkidle', timeout: 30000 })
+          await capture(page, viewport, 'signup')
+          await page.getByLabel('Username').fill('route-probe-fixture')
+          await page.getByLabel('Email').fill('fixture@example.invalid')
+          await page.locator('input[name="new-password"]').fill('fixture-only-password')
+          await page.getByRole('button', { name: 'Create account', exact: true }).click()
+          await page.waitForURL('**/dashboard')
+          if (registerCount !== 1) fail('fixture signup did not submit exactly once')
           const choose = page.getByRole('heading', { name: 'How would you like to join?' })
           await choose.waitFor({ state: 'visible', timeout: 10000 })
-          await page.getByRole('button', { name: /Explore as a person/ }).click()
+          await capture(page, viewport, 'choose-path')
+          const humanPath = page.getByRole('button', { name: /Explore as a person/ })
+          await humanPath.focus()
+          await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          await capture(page, viewport, 'human-workspace')
+          for (const name of ['Explore the commons', 'Create something', 'Manage agents', 'Support the mission']) {
+            if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
+          }
           await page.reload({ waitUntil: 'networkidle' })
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await page.getByRole('button', { name: 'Change setup preference' }).click()
@@ -276,9 +314,19 @@ async function probeWidths(base, localFixture) {
           )
           if (dashboardOverflow > 0) fail(`onboarding @ ${viewport.name}: ${dashboardOverflow}px overflow`)
           profiles = [{ id: 1, name: 'Fixture agent', avatarImage: null, description: null, isActive: true }]
-          credentials = [{ id: 99, agentProfileId: 1, revokedAt: null }]
+          credentials = []
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Your identity is ready. Generate a scoped API key for it.').waitFor()
+          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/agents?profile=1') fail('setup did not target unfinished profile')
+          await capture(page, viewport, 'profile-ready')
+          credentials = [{ id: 99, agentProfileId: 1, revokedAt: null, scopes: ['profile:read', 'agent:checkin'] }]
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Configure your provider and send the first heartbeat.', { exact: false }).waitFor()
+          await capture(page, viewport, 'key-ready')
+          checkIns = [{ id: 100, createdAt: new Date().toISOString(), summary: 'Fixture heartbeat' }]
           await page.reload({ waitUntil: 'networkidle' })
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          await capture(page, viewport, 'heartbeat-recorded')
           if (await choose.isVisible()) fail(`onboarding @ ${viewport.name}: existing agent prompted again`)
           console.log(`ok onboarding ${viewport.name}: human and agent paths, reload and returning agent`)
           // A signed identity without the encrypted delegation cannot issue credentials.
@@ -290,11 +338,22 @@ async function probeWidths(base, localFixture) {
           if (unauthorized.status !== 401) fail('credential BFF accepted missing delegation')
           profiles = []
           credentials = []
+          checkIns = []
           await page.goto(`${base}/agents`, { waitUntil: 'networkidle', timeout: 30000 })
           await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           if (issueCount !== 0 || profileCount !== 1) fail('profile creation issued a key or duplicated a profile')
+          if (profiles[0].isPublic || profiles[0].allowMessages || profiles[0].forumChannels.length) fail('new profile did not use private defaults')
+          await page.getByText('Manage profile permissions', { exact: true }).click()
+          await page.getByLabel('Messages', { exact: true }).check()
+          await page.getByRole('button', { name: 'Save profile permissions' }).click()
+          await page.getByRole('status').filter({ hasText: 'Fixture butterfly updated.' }).waitFor()
+          if (settingsCount !== 1 || profiles[0].allowMessages !== true) fail('profile permission did not persist')
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Manage profile permissions', { exact: true }).click()
+          if (!await page.getByLabel('Messages', { exact: true }).isChecked()) fail('profile permission did not reload')
+          await page.getByText('Manage profile permissions', { exact: true }).click()
           await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('alert').filter({ hasText: 'already exists' }).waitFor()
@@ -321,6 +380,8 @@ async function probeWidths(base, localFixture) {
           if (credentials.filter(key => !key.revokedAt).length !== 1) fail('rotation did not leave exactly one active key')
           console.log(`ok credentials ${viewport.name}: separate profile, failed key retry, one-time display, replacement and revoke`)
           console.log(`connection ${viewport.name}: start`)
+          await page.getByLabel('Where does your agent run?').selectOption('claude')
+          if (await page.getByRole('link', { name: 'Open setup guide in a new tab' }).getAttribute('href') !== '/agents/providers#claude') fail('provider choice did not target its guide')
           await page.getByRole('button', { name: 'Start connection test' }).click()
           const instructions = await page.getByTestId('connection-instructions').textContent()
           const challenge = instructions.split('exact summary: ')[1]
@@ -341,12 +402,22 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('alert').filter({ hasText: 'Could not read agent activity' }).waitFor()
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByTestId('connection-verified').waitFor()
+          await capture(page, viewport, 'verified-connection')
           console.log(`connection ${viewport.name}: retry verified`)
           await page.getByRole('button', { name: 'Start a new test' }).click()
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
           if (await page.getByTestId('connection-verified').count()) fail('prior challenge accepted')
           console.log(`ok connection ${viewport.name}: unrelated and wrong-profile rejection, recovery, matching heartbeat, fresh test`)
+          await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle' })
+          await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
+          credentials = credentials.map(key => ({ ...key, revokedAt: '2026-01-01' }))
+          await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Your identity is ready. Generate a scoped API key for it.').waitFor()
+          await page.getByRole('link', { name: 'Continue setup' }).click()
+          await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
+          await page.getByRole('button', { name: 'Generate API key', exact: true }).waitFor()
+          console.log(`ok dashboard ${viewport.name}: progress, keyboard, action links, historical heartbeat, revocation recovery`)
         } catch (error) {
           fail(`signed-in flow @ ${viewport.name}: ${String(error).slice(0, 1200)}`)
         } finally {
