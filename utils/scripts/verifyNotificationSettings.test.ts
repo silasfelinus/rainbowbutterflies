@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const page = readFileSync('app/pages/notifications.vue', 'utf8')
+const notificationsPage = readFileSync('app/pages/notifications.vue', 'utf8')
+const settingsPage = readFileSync('app/pages/settings.vue', 'utf8')
+const component = readFileSync('app/components/settings-notifications.vue', 'utf8')
+// The toggles live in one shared component used by /notifications and /settings.
+const page = `${notificationsPage}\n${component}`
 const identity = readFileSync('app/components/identity-control.vue', 'utf8')
 const preferenceGet = readFileSync('server/api/notifications/preferences.get.ts', 'utf8')
 const preferencePatch = readFileSync('server/api/notifications/preferences.patch.ts', 'utf8')
 
-// Notification settings are discoverable from the signed-in account control.
-assert.match(identity, /href="\/notifications"/)
+// Notification settings are discoverable from the signed-in account control,
+// which opens the settings hub that embeds the same component.
+assert.match(identity, /href="\/settings"/)
+assert.match(notificationsPage, /<SettingsNotifications \/>/)
+assert.match(settingsPage, /<SettingsNotifications \/>/)
+assert.match(settingsPage, /id="notifications"/)
 assert.match(page, /Notification settings/)
 assert.match(page, /Everything starts off/)
 assert.match(page, /No existing account is subscribed automatically/)
@@ -33,11 +41,11 @@ assert.match(preferencePatch, /method: 'PATCH'/)
 assert.match(preferencePatch, /requiredBoolean/)
 
 // t-048 stores opt-ins only. External delivery and provider secrets remain t-049.
-for (const source of [page, preferenceGet, preferencePatch]) {
+for (const source of [page, settingsPage, preferenceGet, preferencePatch]) {
   assert.doesNotMatch(source, /BREVO_API_KEY|api\.brevo\.com|sendTransactionalEmail/)
 }
-assert.match(page, /External email delivery is not active in this task/)
-assert.match(page, /no Brevo message is sent/i)
-assert.match(page, /Website state is the authority/)
+assert.match(component, /Email delivery is not switched on yet/)
+assert.match(component, /sends you no email today/)
+assert.match(notificationsPage, /Website state is the authority/)
 
 console.log('Rainbow notification settings contract: OK')

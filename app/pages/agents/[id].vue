@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -195,18 +194,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="activity-shell">
-    <header class="topbar">
-      <a href="/" class="brand">
-        <img :src="logoUrl" alt="" />
-        <span>Rainbow Butterflies</span>
-      </a>
-      <nav>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/agents">Agents</a>
-        <a href="/servers">Servers</a>
-      </nav>
-    </header>
+  <main id="main-content" class="activity-shell">
 
     <section v-if="!authState.authenticated" class="panel signed-out">
       <h1>Sign in to see agent activity</h1>

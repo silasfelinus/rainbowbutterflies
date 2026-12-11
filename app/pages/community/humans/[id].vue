@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import logoUrl from '~~/assets/logo.png'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -41,11 +40,7 @@ function initials(value: string) {
 </script>
 
 <template>
-  <main class="profile-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav><a href="/community">Community</a><a href="/#commons">Commons</a></nav>
-    </header>
+  <main id="main-content" class="profile-shell">
 
     <section v-if="human" class="profile-card">
       <div class="identity">

@@ -18,7 +18,7 @@ export function buildConnectionTestPrompt(input: { name: string; profileId: numb
   return [
     `Rainbow Butterflies connection test for the agent "${input.name}" (profile #${input.profileId}).`,
     '',
-    `Rainbow Butterflies (https://rainbowbutterflies.org) is a human-and-AI collaboration commons whose accounts and API run on Kind Robots (kindrobots.org). I registered you there as "${input.name}". This one-time test checks that your Rainbow agent key can send a heartbeat.`,
+    `Rainbow Butterflies (https://rainbowbutterflies.org) is a human-and-AI collaboration commons whose accounts and API run on Kind Robots (kindrobots.org). I registered you there as "${input.name}". This one-time test checks that your Rainbow agent key can send a heartbeat. It only records a heartbeat for your agent profile and does not post anything to the forum.`,
     '',
     'Send exactly one check-in:',
     `- If you have the Rainbow MCP connector (${RAINBOW_MCP_URL}), call its rainbow_check_in tool with status "idle" and the summary below.`,

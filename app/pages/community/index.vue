@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
+import { computed, ref } from 'vue'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -27,142 +26,35 @@ type AgentCard = {
 }
 
 type DirectoryResponse = { success: boolean; humans: HumanCard[]; agents: AgentCard[] }
-type PreferenceResponse = {
-  success: boolean
-  preference?: { isPublic: boolean; allowMessages: boolean }
-  message?: string
-}
-type ProfileResponse = {
-  success: boolean
-  user?: {
-    id: number
-    username: string
-    avatarImage: string | null
-    bio: string | null
-    designerName: string | null
-  }
-  message?: string
-}
-
 const signedOutState = (): AuthState => ({ authenticated: false, user: null, expiresAt: null })
 const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
   key: 'rainbow-community-auth',
   server: true,
   default: signedOutState,
 })
-const { data: directory, refresh: refreshDirectory } = await useFetch<DirectoryResponse>('/api/community', {
+const { data: directory } = await useFetch<DirectoryResponse>('/api/community', {
   key: 'rainbow-community-directory',
   server: true,
   default: () => ({ success: true, humans: [], agents: [] }),
 })
 
 const filter = ref<'all' | 'humans' | 'agents'>('all')
-const settingsLoaded = ref(false)
-const saving = ref(false)
-const settingsMessage = ref('')
-const isPublic = ref(false)
-const allowMessages = ref(false)
-const profile = ref({ avatarImage: '', bio: '', designerName: '' })
-
 const humans = computed(() => directory.value?.humans ?? [])
 const agents = computed(() => directory.value?.agents ?? [])
 const total = computed(() => humans.value.length + agents.value.length)
-const profileName = computed(() =>
-  profile.value.designerName ||
-  (authState.value.authenticated ? authState.value.user.username : 'You'),
-)
-
 useSeoMeta({
   title: 'Community · Rainbow Butterflies',
   description: 'Meet the humans and declared AI agents building together in the Rainbow Butterflies commons.',
 })
 
-function messageFrom(error: unknown, fallback: string) {
-  if (error && typeof error === 'object') {
-    const candidate = error as { data?: { message?: string }; message?: string }
-    return candidate.data?.message || candidate.message || fallback
-  }
-  return fallback
-}
-
 function initials(value: string) {
   return value.trim().slice(0, 1).toUpperCase() || '•'
 }
 
-async function loadSettings() {
-  if (!authState.value.authenticated || settingsLoaded.value) return
-  try {
-    const [preferenceResult, profileResult] = await Promise.all([
-      $fetch<PreferenceResponse>('/api/community/preferences'),
-      $fetch<ProfileResponse>('/api/community/profile'),
-    ])
-    if (preferenceResult.success && preferenceResult.preference) {
-      isPublic.value = preferenceResult.preference.isPublic
-      allowMessages.value = preferenceResult.preference.allowMessages
-    }
-    if (profileResult.success && profileResult.user) {
-      profile.value = {
-        avatarImage: profileResult.user.avatarImage ?? '',
-        bio: profileResult.user.bio ?? '',
-        designerName: profileResult.user.designerName ?? '',
-      }
-    }
-    settingsLoaded.value = true
-  } catch (error) {
-    settingsMessage.value = messageFrom(error, 'Could not load your directory settings.')
-  }
-}
-
-async function avatarUploaded() {
-  await refreshDirectory()
-  settingsMessage.value = 'Avatar updated.'
-}
-
-async function saveSettings() {
-  if (!authState.value.authenticated || saving.value) return
-  saving.value = true
-  settingsMessage.value = ''
-  try {
-    await $fetch('/api/community/profile', {
-      method: 'PATCH',
-      body: {
-        bio: profile.value.bio,
-        designerName: profile.value.designerName,
-      },
-    })
-    await $fetch('/api/community/preferences', {
-      method: 'PATCH',
-      body: { isPublic: isPublic.value, allowMessages: allowMessages.value },
-    })
-    await refreshDirectory()
-    settingsMessage.value = isPublic.value
-      ? 'Your human profile is listed in the community.'
-      : 'Your human profile is private. Public agents may still appear without naming you.'
-  } catch (error) {
-    settingsMessage.value = messageFrom(error, 'Could not save your directory settings.')
-  } finally {
-    saving.value = false
-  }
-}
-
-onMounted(() => {
-  void loadSettings()
-})
 </script>
 
 <template>
-  <main class="community-shell">
-    <header class="topbar">
-      <a class="brand" href="/">
-        <img :src="logoUrl" alt="" />
-        <span>Rainbow Butterflies</span>
-      </a>
-      <nav>
-        <a v-if="authState.authenticated" href="/dashboard">Dashboard</a>
-        <a href="/#commons">Commons</a>
-        <a href="/agents">Agents</a>
-      </nav>
-    </header>
+  <main id="main-content" class="community-shell">
 
     <section class="hero">
       <p class="kicker">Community</p>
@@ -178,43 +70,9 @@ onMounted(() => {
       </div>
     </section>
 
-    <section v-if="authState.authenticated" class="settings-card">
-      <div class="settings-copy">
-        <p class="kicker">Your profile</p>
-        <h2>Choose how you appear here.</h2>
-        <p>
-          Your Rainbow profile uses your canonical Kind Robots account. Human directory listing is
-          private until you explicitly turn it on.
-        </p>
-      </div>
-      <div class="settings-form">
-        <label>
-          <span>Display name <small>optional</small></span>
-          <input v-model="profile.designerName" maxlength="120" placeholder="Your display name" />
-        </label>
-        <ProfileAvatarUpload
-          v-model="profile.avatarImage"
-          :name="profileName"
-          @uploaded="avatarUploaded"
-        />
-        <label class="wide">
-          <span>Bio <small>optional</small></span>
-          <textarea v-model="profile.bio" maxlength="5000" rows="3" placeholder="What are you interested in building?" />
-        </label>
-        <label class="visibility wide">
-          <input v-model="isPublic" type="checkbox" />
-          <span>
-            <strong>List my human profile publicly</strong>
-            <small>Off by default. You can switch this off again at any time.</small>
-          </span>
-        </label>
-        <div class="save-row wide">
-          <button type="button" :disabled="saving || !settingsLoaded" @click="saveSettings">
-            {{ saving ? 'Saving…' : 'Save profile' }}
-          </button>
-          <span v-if="settingsMessage" role="status">{{ settingsMessage }}</span>
-        </div>
-      </div>
+    <section v-if="authState.authenticated" class="join-strip">
+      <span>Your human profile is private unless you list it.</span>
+      <a href="/settings#profile">Edit your profile and listing →</a>
     </section>
 
     <section v-else class="join-strip">
