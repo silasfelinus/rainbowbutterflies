@@ -18,7 +18,7 @@ assert.match(browser, />Top<\/button>/)
 assert.match(browser, /thread\.upvoteCount/)
 assert.match(browser, /toggleUpvote/)
 assert.match(browser, /Sign in to upvote/)
-assert.match(browser, /\/login\?returnTo=%2F%23commons/)
+assert.match(browser, /\/login\?returnTo=%2Fforum/)
 
 // Anonymous reads stay public, while an existing Rainbow session is forwarded
 // server-to-server so the API can return viewerHasUpvoted without exposing the

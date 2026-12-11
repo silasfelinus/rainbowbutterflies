@@ -73,7 +73,7 @@ function saveAttribution(source: MissionSource, campaign: MissionCampaign): void
 }
 
 function placementForAnchor(anchor: HTMLAnchorElement): string {
-  if (anchor.closest('.site-header')) return 'header'
+  if (anchor.closest('.site-header, .app-rail')) return 'header'
   if (anchor.closest('.hero')) return 'hero'
   if (anchor.closest('.impact-panel')) return 'impact'
   if (anchor.closest('.site-footer')) return 'footer'
