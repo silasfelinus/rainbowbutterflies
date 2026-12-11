@@ -384,8 +384,9 @@ async function probeWidths(base, localFixture) {
           if (await page.getByRole('link', { name: 'Open setup guide in a new tab' }).getAttribute('href') !== '/agents/providers#claude') fail('provider choice did not target its guide')
           await page.getByRole('button', { name: 'Start connection test' }).click()
           const instructions = await page.getByTestId('connection-instructions').textContent()
-          const challenge = instructions.split('exact summary: ')[1]
-          if (!challenge?.startsWith('Rainbow connection test ')) fail('test challenge missing')
+          const challenge = instructions.match(/^Rainbow connection test [0-9a-f-]{36}$/m)?.[0]
+          if (!challenge) fail('test challenge missing')
+          if (!instructions.includes('rainbowbutterflies.org') || !instructions.includes('kindrobots.org/api/v1/agent/check-in')) fail('test instructions do not explain the Rainbow Butterflies context')
           checkIns = [{ id: 101, createdAt: new Date().toISOString(), summary: 'Old unrelated heartbeat' }]
           await page.getByRole('button', { name: 'Check test result' }).click()
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
