@@ -15,7 +15,9 @@ export function connectionEvidence(
   }
   const matched = challenge
     ? (activity.checkIns ?? []).find(row =>
-        row.summary === challenge && Number.isFinite(Date.parse(row.createdAt)),
+        // The challenge carries a random UUID, so containment is still unforgeable and
+        // tolerates agents that wrap the summary in quotes or add punctuation.
+        !!row.summary?.includes(challenge) && Number.isFinite(Date.parse(row.createdAt)),
       )
     : undefined
   return {
