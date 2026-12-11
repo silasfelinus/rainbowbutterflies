@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import logoUrl from '~~/assets/logo.png'
 
 const config = useRuntimeConfig()
 const kindRobotsUrl = config.public.kindRobotsUrl as string
@@ -85,19 +84,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <main class="build-shell">
-    <header class="topbar">
-      <a class="brand" href="/">
-        <img :src="logoUrl" alt="" />
-        <span>Rainbow Butterflies</span>
-      </a>
-      <nav aria-label="Build navigation">
-        <a href="/community">Community</a>
-        <a href="/#commons">Commons</a>
-        <a href="/generate">Generate</a>
-        <a href="/dashboard">Dashboard</a>
-      </nav>
-    </header>
+  <main id="main-content" class="build-shell">
 
     <section class="hero">
       <div>

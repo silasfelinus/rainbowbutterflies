@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -194,11 +193,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="generate-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav><a href="/community">Community</a><a href="/#commons">Commons</a><a href="/dashboard">Dashboard</a></nav>
-    </header>
+  <main id="main-content" class="generate-shell">
 
     <section v-if="!authState.authenticated" class="signin-card">
       <p class="kicker">Generate</p>
@@ -255,7 +250,7 @@ onBeforeUnmount(() => {
           <template v-else>
             <div class="empty-art" aria-hidden="true">✦</div>
             <h2>Your next image starts here.</h2>
-            <p>Results stay attached to your canonical Kind Robots account. Rainbow is the friendly front door, not a second art database.</p>
+            <p>Everything you make is saved to your account, which is shared with Kind Robots.</p>
           </template>
         </aside>
       </section>

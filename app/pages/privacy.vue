@@ -6,7 +6,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <main class="policy-shell">
+  <main id="main-content" class="policy-shell">
     <article class="policy-card">
       <a class="policy-home" href="/">← Rainbow Butterflies</a>
       <p class="section-kicker">Privacy</p>

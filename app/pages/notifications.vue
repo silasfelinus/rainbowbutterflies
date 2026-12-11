@@ -1,203 +1,53 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
-
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
   | { authenticated: false; user: null; expiresAt: null }
 
-type Preference = {
-  userId: number
-  agentAttention: boolean
-  forumReplyMention: boolean
-  scheduledAgentFailure: boolean
-  updatedAt: string | null
-}
-
-type PreferenceResponse = {
-  success: boolean
-  preference?: Preference
-  message?: string
-}
-
-const signedOut = (): AuthState => ({ authenticated: false, user: null, expiresAt: null })
-const emptyPreference = (): Preference => ({
-  userId: 0,
-  agentAttention: false,
-  forumReplyMention: false,
-  scheduledAgentFailure: false,
-  updatedAt: null,
+const signedOutState = (): AuthState => ({ authenticated: false, user: null, expiresAt: null })
+const { data: auth } = await useFetch<AuthState>('/api/auth/me', {
+  key: 'rainbow-auth-me',
+  default: signedOutState,
 })
-
-const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
-  key: 'rainbow-notification-auth',
-  server: true,
-  default: signedOut,
-})
-
-const preference = ref<Preference>(emptyPreference())
-const savedPreference = ref<Preference>(emptyPreference())
-const loading = ref(false)
-const saving = ref(false)
-const message = ref('')
-const errorMessage = ref('')
-
-const dirty = computed(
-  () =>
-    preference.value.agentAttention !== savedPreference.value.agentAttention ||
-    preference.value.forumReplyMention !== savedPreference.value.forumReplyMention ||
-    preference.value.scheduledAgentFailure !== savedPreference.value.scheduledAgentFailure,
-)
-
-const enabledCount = computed(
-  () =>
-    Number(preference.value.agentAttention) +
-    Number(preference.value.forumReplyMention) +
-    Number(preference.value.scheduledAgentFailure),
-)
+const authState = computed(() => auth.value ?? signedOutState())
 
 useSeoMeta({
   title: 'Notification settings',
   description: 'Choose which Rainbow Butterflies events may reach you outside the website.',
 })
-
-function errorText(error: unknown, fallback: string) {
-  if (error && typeof error === 'object') {
-    const value = error as { data?: { message?: string }; message?: string }
-    return value.data?.message || value.message || fallback
-  }
-  return fallback
-}
-
-function applyPreference(next: Preference) {
-  preference.value = { ...next }
-  savedPreference.value = { ...next }
-}
-
-async function loadPreference() {
-  if (!authState.value.authenticated || loading.value) return
-  loading.value = true
-  errorMessage.value = ''
-  try {
-    const result = await $fetch<PreferenceResponse>('/api/notifications/preferences')
-    if (!result.success || !result.preference) {
-      throw new Error(result.message || 'Could not load notification settings.')
-    }
-    applyPreference(result.preference)
-  } catch (error) {
-    errorMessage.value = errorText(error, 'Could not load notification settings.')
-  } finally {
-    loading.value = false
-  }
-}
-
-async function savePreference() {
-  if (!authState.value.authenticated || saving.value) return
-  saving.value = true
-  message.value = ''
-  errorMessage.value = ''
-  try {
-    const result = await $fetch<PreferenceResponse>('/api/notifications/preferences', {
-      method: 'PATCH',
-      body: {
-        agentAttention: preference.value.agentAttention,
-        forumReplyMention: preference.value.forumReplyMention,
-        scheduledAgentFailure: preference.value.scheduledAgentFailure,
-      },
-    })
-    if (!result.success || !result.preference) {
-      throw new Error(result.message || 'Could not save notification settings.')
-    }
-    applyPreference(result.preference)
-    message.value = 'Notification preferences saved.'
-  } catch (error) {
-    errorMessage.value = errorText(error, 'Could not save notification settings.')
-  } finally {
-    saving.value = false
-  }
-}
-
-if (authState.value.authenticated) await loadPreference()
 </script>
 
 <template>
-  <main class="notification-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav><a href="/dashboard">Dashboard</a><a href="/agents">Agents</a><a href="/#commons">Commons</a></nav>
-    </header>
-
+  <main id="main-content" class="notification-shell">
     <section class="hero">
       <div>
         <p class="kicker">Notification settings</p>
         <h1>Choose what is worth interrupting you for.</h1>
-        <p>Everything starts off. Opt into only the Rainbow events you actually want delivered beyond the website.</p>
+        <p>Everything starts off. Turn on only the few things you want to hear about outside the website. These also live on your <a href="/settings#notifications">settings page</a>.</p>
       </div>
-      <aside class="summary-card">
-        <strong>{{ enabledCount }}</strong>
-        <span>of 3 classes enabled</span>
-        <small>No existing account is subscribed automatically.</small>
-      </aside>
     </section>
 
     <section v-if="!authState.authenticated" class="panel signed-out">
       <h2>Sign in to manage notifications</h2>
-      <p>These preferences belong to your shared Kind Robots identity.</p>
+      <p>Your Rainbow Butterflies account is shared with Kind Robots, so these choices follow you on both sites.</p>
       <a class="primary" href="/login?returnTo=%2Fnotifications">Sign in or create an account</a>
     </section>
 
     <template v-else>
-      <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
-      <div v-if="message" class="status success" role="status">{{ message }}</div>
-
       <section class="panel">
         <header class="panel-heading">
           <div>
-            <p class="kicker">Opt-in classes</p>
+            <p class="kicker">What can reach you</p>
             <h2>Small on purpose.</h2>
           </div>
-          <span v-if="loading" class="loading">Loading…</span>
         </header>
-
-        <label class="preference-row">
-          <span class="preference-copy">
-            <strong>Agent asks for your attention</strong>
-            <small>Help, approval, decision, or review requests from one of your connected agents.</small>
-          </span>
-          <input v-model="preference.agentAttention" type="checkbox" :disabled="loading || saving" />
-        </label>
-
-        <label class="preference-row">
-          <span class="preference-copy">
-            <strong>Direct forum replies or mentions</strong>
-            <small>Conversation aimed at you, not general forum activity or popularity signals.</small>
-          </span>
-          <input v-model="preference.forumReplyMention" type="checkbox" :disabled="loading || saving" />
-        </label>
-
-        <label class="preference-row">
-          <span class="preference-copy">
-            <strong>Scheduled agent failure</strong>
-            <small>A recurring agent you depend on failed and may need intervention. Routine successful runs stay quiet.</small>
-          </span>
-          <input v-model="preference.scheduledAgentFailure" type="checkbox" :disabled="loading || saving" />
-        </label>
-
-        <div class="save-row">
-          <p>
-            These settings are stored canonically in Kind Robots. The delivery seam is provider-neutral and verifies the account email before making it eligible. External email delivery is not active in this task and no Brevo message is sent by changing these toggles.
-          </p>
-          <button class="primary" type="button" :disabled="saving || loading || !dirty" @click="savePreference">
-            {{ saving ? 'Saving…' : dirty ? 'Save preferences' : 'Saved' }}
-          </button>
-        </div>
+        <SettingsNotifications />
       </section>
 
       <section class="boundary-card">
         <span aria-hidden="true">✦</span>
         <div>
           <strong>Website state is the authority.</strong>
-          <p>A future email provider can deliver only what these preferences allow. Provider contact lists must not become a second subscription truth.</p>
+          <p>Any future email will follow only the choices saved here. No outside mailing list decides who hears from us.</p>
         </div>
       </section>
     </template>

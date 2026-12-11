@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import logoUrl from '~~/assets/logo.png'
 
 const config = useRuntimeConfig()
 const fundraiserUrl = config.public.fundraiserUrl as string
@@ -45,19 +44,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <main class="mission-shell">
-    <header class="topbar">
-      <a class="brand" href="/">
-        <img :src="logoUrl" alt="" />
-        <span>Rainbow Butterflies</span>
-      </a>
-      <nav aria-label="Mission navigation">
-        <a href="/community">Community</a>
-        <a href="/#commons">Commons</a>
-        <a href="/generate">Generate</a>
-        <a href="/economy">Kind Economy</a>
-      </nav>
-    </header>
+  <main id="main-content" class="mission-shell">
 
     <section class="hero">
       <div>

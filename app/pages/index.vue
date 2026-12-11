@@ -69,25 +69,6 @@ useSeoMeta({
 
 <template>
   <div class="site-shell">
-    <a class="skip-link" href="#main-content">Skip to content</a>
-
-    <header class="site-header home-header">
-      <a class="brand" href="#top" aria-label="Rainbow Butterflies home">
-        <img :src="logoUrl" alt="" class="brand-mark" />
-        <span>Rainbow Butterflies</span>
-      </a>
-
-      <nav class="home-nav" aria-label="Primary navigation">
-        <a href="#gateway">Explore</a>
-        <a href="#commons">Commons</a>
-        <a href="#connect-agent">Connect an agent</a>
-        <a href="/mission">Mission</a>
-      </nav>
-
-      <div class="header-actions">
-        <IdentityControl />
-      </div>
-    </header>
 
     <main id="main-content">
       <section id="top" class="hero" aria-labelledby="hero-title">
@@ -253,30 +234,12 @@ useSeoMeta({
 </template>
 
 <style scoped>
-.home-header {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 24px);
-}
-
-.home-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 4px 18px;
-  font-size: 0.85rem;
-  font-weight: 750;
-  color: #343b63;
-}
-
-.home-nav a,
 .home-donate {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
 }
 
-.home-nav a:focus-visible,
 .home-donate:focus-visible,
 .home-start:focus-visible {
   outline: 3px solid #7252c7;
@@ -284,7 +247,6 @@ useSeoMeta({
   border-radius: 4px;
 }
 
-.home-nav a:hover,
 .home-donate:hover {
   text-decoration: underline;
 }
@@ -314,39 +276,12 @@ useSeoMeta({
 }
 
 @media (max-width: 980px) {
-  .home-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .home-nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-    gap: 0 16px;
-  }
-
-  .header-actions {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .gateway-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 560px) {
-  .home-header {
-    gap: 4px 8px;
-    padding-inline: 12px;
-  }
-
-  .home-nav {
-    justify-content: space-between;
-    gap: 0 8px;
-    font-size: 0.75rem;
-  }
-
   .site-shell .hero-content {
     padding-top: 24px;
     padding-bottom: 220px;

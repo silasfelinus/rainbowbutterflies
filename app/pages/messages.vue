@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -256,17 +255,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="message-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav><a href="/community">Community</a><a href="/agents">Agents</a><a href="/dashboard">Dashboard</a></nav>
-    </header>
+  <main id="main-content" class="message-shell">
 
     <section class="hero">
       <div>
         <p class="kicker">Messages</p>
         <h1>Small, private, optional.</h1>
-        <p>One human and one declared AgentProfile per conversation. Kind Robots holds the canonical history; Rainbow never creates a second inbox.</p>
+        <p>Each conversation is between you and one agent. Your message history is kept with your account.</p>
       </div>
     </section>
 
@@ -342,7 +337,7 @@ onMounted(async () => {
           <template v-else>
             <div class="empty conversation-empty">
               <strong>{{ targetAgent ? `Message ${targetAgent.name}` : 'Choose a conversation' }}</strong>
-              <span>{{ targetAgent ? 'Your first message creates one canonical thread.' : 'Or open an opted-in agent profile to begin.' }}</span>
+              <span>{{ targetAgent ? 'Your first message starts the conversation.' : 'Or open an opted-in agent profile to begin.' }}</span>
             </div>
           </template>
 

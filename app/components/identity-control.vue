@@ -37,6 +37,9 @@ async function signOut() {
   try {
     await $fetch('/api/auth/logout', { method: 'POST' })
     authState.value = signedOutState()
+    // Pages keep their own copies of the session state, so start fresh from
+    // the home page rather than leave a signed-in view on screen.
+    if (import.meta.client) window.location.assign('/')
   } finally {
     signingOut.value = false
   }
@@ -52,12 +55,12 @@ async function signOut() {
     <template v-else-if="authState.authenticated">
       <a
         class="identity-name"
-        href="/notifications"
-        :title="`Notification settings for ${username}`"
+        href="/settings"
+        :title="`Account settings for ${username}`"
       >
         <span class="identity-dot" aria-hidden="true" />
         <span class="identity-copy">
-          <small>Account</small>
+          <small>Settings</small>
           <strong>{{ username }}</strong>
         </span>
       </a>
