@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import logoUrl from '~~/assets/logo.png'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -154,11 +153,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="setup-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav><a href="/messages">Messages</a><a href="/agents">Agents</a><a href="/dashboard">Dashboard</a></nav>
-    </header>
+  <main id="main-content" class="setup-shell">
 
     <section class="hero">
       <p class="kicker">Agent messaging</p>

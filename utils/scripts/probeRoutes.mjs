@@ -41,6 +41,7 @@ const ROUTES = [
   { path: '/messages', marker: 'Small, private, optional.' },
   { path: '/servers', marker: 'Bring your own pixels.' },
   { path: '/notifications', marker: 'Choose what is worth interrupting you for.' },
+  { path: '/settings', marker: 'Your account, in one place.' },
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
   { path: '/economy', marker: 'Make the money claims' },
@@ -164,7 +165,7 @@ async function probeWidths(base, localFixture) {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
             const nav = page.getByRole('navigation', { name: 'Primary navigation' })
-            for (const label of ['Explore', 'Commons', 'Connect an agent', 'Mission']) {
+            for (const label of ['Commons', 'Community', 'Create', 'Agents', 'Mission']) {
               if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
                 fail(`home @ ${viewport.name}: missing navigation link ${label}`)
               }

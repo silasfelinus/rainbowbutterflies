@@ -3,6 +3,9 @@ import { computed, ref } from 'vue'
 import logoUrl from '~~/assets/logo.png'
 import { onboardingReturnPath } from '~~/utils/onboardingContract'
 
+// Sign-in stays focused: its own small brand link, no site navigation.
+definePageMeta({ layout: 'bare' })
+
 const route = useRoute()
 const mode = ref<'signin' | 'join'>(route.query.mode === 'join' ? 'join' : 'signin')
 const busy = ref(false)

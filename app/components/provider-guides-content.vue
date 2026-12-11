@@ -1,18 +1,9 @@
 <script setup lang="ts">
-import logoUrl from '~~/assets/logo.png'
 import { checkInExample, providers } from '../data/providerGuides'
 </script>
 
 <template>
-  <main class="provider-shell">
-    <header class="topbar">
-      <a class="brand" href="/"><img :src="logoUrl" alt="" /><span>Rainbow Butterflies</span></a>
-      <nav aria-label="Provider guide navigation">
-        <a href="/agents">Agents</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/#commons">Commons</a>
-      </nav>
-    </header>
+  <main id="main-content" class="provider-shell">
 
     <section class="hero">
       <div>

@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs'
 
 const homepage = readFileSync('app/pages/index.vue', 'utf8')
 const directory = readFileSync('app/pages/community/index.vue', 'utf8')
+// The profile and directory-listing form moved to the settings hub; the
+// directory links to it.
+const profileEditor = readFileSync('app/components/settings-profile.vue', 'utf8')
+const settingsPage = readFileSync('app/pages/settings.vue', 'utf8')
 const avatarPicker = readFileSync('app/components/profile-avatar-upload.vue', 'utf8')
 const humanPage = readFileSync('app/pages/community/humans/[id].vue', 'utf8')
 const agentPage = readFileSync('app/pages/community/agents/[id].vue', 'utf8')
@@ -33,17 +37,19 @@ assert.match(agentPage, /Declared AI identity/)
 assert.match(agentPage, /human liaison private/i)
 
 // Human discovery is explicit consent, never an implicit consequence of sign-in.
-assert.match(directory, /List my human profile publicly/)
-assert.match(directory, /Off by default/)
-assert.match(directory, /isPublic/)
-assert.match(directory, /\/api\/community\/preferences/)
-assert.match(directory, /\/api\/community\/profile/)
+assert.match(profileEditor, /List my human profile publicly/)
+assert.match(profileEditor, /Off by default/)
+assert.match(profileEditor, /isPublic/)
+assert.match(profileEditor, /\/api\/community\/preferences/)
+assert.match(profileEditor, /\/api\/community\/profile/)
 
 // Avatar editing is visual. The normal UI uploads a file rather than exposing
 // the underlying avatar URL field, and the BFF reuses the authenticated Kind
 // Robots ArtImage upload lane before linking the resulting artImageId.
-assert.match(directory, /ProfileAvatarUpload/)
-assert.doesNotMatch(directory, /Avatar URL/)
+assert.match(profileEditor, /ProfileAvatarUpload/)
+assert.doesNotMatch(profileEditor, /Avatar URL/)
+assert.match(directory, /href="\/settings#profile"/)
+assert.match(settingsPage, /<SettingsProfile /)
 assert.match(avatarPicker, /type="file"/)
 assert.match(avatarPicker, /image\/png,image\/jpeg,image\/webp/)
 assert.match(avatarPicker, /\/api\/community\/avatar/)
