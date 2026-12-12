@@ -174,6 +174,11 @@ expect('space', 'public', 'mission-control')
 expect('car', null)
 expect('a recipe for soup', null)
 expect('', null)
+expect('new age chanting', null)
+expect('healthy eating', null)
+expect('biking', null)
+expect('radio drama', null)
+expect('in the form of a poem', null)
 
 // Every built secret can be found by its own slug words and first alias.
 for (const spec of secretVibes) {

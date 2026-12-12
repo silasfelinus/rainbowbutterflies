@@ -28,8 +28,11 @@ type Alias = {
   joined: string
 }
 
+// Words whose final s is not a plural, so "news" never becomes "new".
+const KEEP_S = new Set(['news', 'bus', 'yes', 'gas', 'this', 'plus', 'atlas', 'chaos', 'lens', 'asmr'])
+
 function stem(token: string): string {
-  if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) {
+  if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss') && !token.endsWith('us') && !KEEP_S.has(token)) {
     return token.slice(0, -1)
   }
   return token
@@ -68,15 +71,16 @@ export function editDistance(a: string, b: string, limit = 3): number {
 
 // Short words must be exact, or "cat" would find "car".
 export function allowedEdits(length: number): number {
-  if (length >= 9) return 2
-  if (length >= 6) return 1
+  if (length >= 10) return 2
+  if (length >= 7) return 1
   return 0
 }
 
 function close(given: string, wanted: string): 'exact' | 'near' | null {
   if (given === wanted) return 'exact'
   const allowance = allowedEdits(wanted.length)
-  if (!allowance) return null
+  // Typos keep the first letter, so "eating" never finds "dating".
+  if (!allowance || given[0] !== wanted[0]) return null
   return editDistance(given, wanted, allowance) <= allowance ? 'near' : null
 }
 
