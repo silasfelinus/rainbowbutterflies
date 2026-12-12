@@ -37,6 +37,11 @@ let ctx: CanvasRenderingContext2D | null = null
 let drawing = false
 let last: { x: number, y: number } | null = null
 let raf = 0
+// What the visitor (or the artist) actually used, so the placard can describe it.
+const brushUse: Record<Brush, number> = { blot: 0, mesh: 0, dots: 0 }
+const colorUse = new Map<string, number>()
+let artistMade = false
+let visitorAdded = false
 
 function rand(min: number, max: number) { return min + Math.random() * (max - min) }
 function pick<T>(list: readonly T[]): T { return list[Math.floor(Math.random() * list.length)]! }
@@ -47,10 +52,20 @@ function clearCanvas() {
   ctx.fillStyle = PAPER
   ctx.fillRect(0, 0, W, H)
   strokes.value = 0
+  brushUse.blot = 0; brushUse.mesh = 0; brushUse.dots = 0
+  colorUse.clear()
+  artistMade = false
+  visitorAdded = false
+}
+
+function track(s: Stamp) {
+  brushUse[s.brush]++
+  colorUse.set(s.color, (colorUse.get(s.color) ?? 0) + 1)
 }
 
 function stamp(s: Stamp) {
   if (!ctx) return
+  track(s)
   ctx.fillStyle = s.color
   ctx.strokeStyle = s.color
   if (s.brush === 'blot') {
@@ -91,7 +106,9 @@ function toCanvas(e: PointerEvent) {
 }
 
 function down(e: PointerEvent) {
+  if (painting.value) return
   drawing = true
+  visitorAdded = true
   canvas.value?.setPointerCapture(e.pointerId)
   last = toCanvas(e)
   stamp({ brush: brush.value, color: color.value, ...last })
@@ -130,6 +147,7 @@ function composition(): Stamp[] {
 function letArtistPaint() {
   if (painting.value) return
   clearCanvas()
+  artistMade = true
   const plan = composition()
   if (reducedMotion.value) {
     plan.forEach(stamp)
@@ -147,18 +165,47 @@ function letArtistPaint() {
   raf = requestAnimationFrame(tick)
 }
 
+function colorName(value: string) {
+  if (value === PAPER) return 'Gallery paper'
+  return colors.find(c => c.value === value)?.name ?? 'An unnamed hue'
+}
+
+// The placard is written from the painting itself: its main colour, its
+// main brush, how many colours and how many marks.
+function placardFor(): Placard {
+  const used = [...colorUse.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const marks = brushUse.blot + brushUse.mesh + brushUse.dots
+  const mainColor = colorName(used[0]?.[0] ?? colors[0]!.value)
+  const second = used[1] ? colorName(used[1][0]) : null
+  const mainBrush = (Object.entries(brushUse) as [Brush, number][]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'blot'
+  const meshShare = marks ? brushUse.mesh / marks : 0
+  const who = artistMade ? 'the artist' : 'the visitor'
+
+  const titleByBrush: Record<Brush, string[]> = {
+    blot: [`${mainColor}, Weeping`, `Study in ${mainColor}`, `Dusk, Interrupted (${mainColor})`],
+    mesh: [`Canopy in ${mainColor}`, 'Mesh as Gesture', 'The Sleeper Is Not Bitten'],
+    dots: [`Nocturne in ${mainColor}`, 'Constellation of Sleepers', 'Restless Night, Resolved'],
+  }
+  const title = used.length === 1 && marks < 6 ? `Minimal Gesture in ${mainColor}` : pick(titleByBrush[mainBrush])
+
+  const palette = used.slice(0, 3).map(([c]) => colorName(c).toLowerCase())
+  const paletteText = palette.length > 1 ? `${palette.slice(0, -1).join(', ')} and ${palette.at(-1)}` : (palette[0] ?? 'gallery paper')
+  const medium = `${paletteText} on paper, ${marks} ${marks === 1 ? 'mark' : 'marks'}${artistMade ? (visitorAdded ? ', by a fictional artist, with bold additions by the visitor' : ', by a fictional artist of great seriousness') : ', by the visitor'}`
+
+  const brushLine: Record<Brush, string> = {
+    blot: `Soft ${mainColor.toLowerCase()} blots pool like the hour after dusk, when Anopheles mosquitoes begin biting. The softness is deliberate. The next layer, critics agree, should be a net.`,
+    mesh: `${who === 'the visitor' ? 'The visitor' : 'The artist'} reached again and again for the net-mesh brush (${Math.round(meshShare * 100)} percent of all marks). Some call it obvious. We call it correct: one real net costs ${facts.netCostLabel} and covers about ${facts.peoplePerNet} sleepers.`,
+    dots: `Restless ${mainColor.toLowerCase()} dots scatter like a night sky over a village. Each could be a sleeper. A single net, at ${facts.netCostLabel}, covers about ${facts.peoplePerNet} of them.`,
+  }
+  const contrast = second ? ` The tension between ${mainColor.toLowerCase()} and ${second.toLowerCase()} is, the curators insist, "the whole conversation."` : ' The single colour is a refusal of distraction.'
+  const meshNudge = meshShare === 0 ? ' Notably, the work contains no mesh. The gallery gently suggests that real sleepers deserve some.' : ''
+  return { title, medium, statement: brushLine[mainBrush] + contrast + meshNudge }
+}
+
 function hangIt() {
   const el = canvas.value
   if (!el) return
-  const titles = ['Untitled (Canopy)', 'Study for a Quiet Night', 'Dusk, Interrupted', 'Mesh as Gesture', 'The Sleeper Is Not Bitten', 'Composition with Two Dollars']
-  const media = ['digital pigment and insecticide-treated polyester', 'pointer on canvas, longing', 'watercolour, mesh, and a strongly worded hope', 'pixels on the idea of a bed']
-  const statements = [
-    `The work dwells in the liminal hour between dusk and dawn, when Anopheles mosquitoes do most of their biting. The mesh is not decoration. It is the point.`,
-    `Here the artist interrogates scale: a net costs ${facts.netCostLabel} and shelters about ${facts.peoplePerNet} people. The brushwork asks, gently but firmly, why not more?`,
-    `A meditation on the ${facts.casesPerYear} malaria cases estimated in ${facts.deathsYear} (${facts.whoSource}), rendered in a palette the curators describe as "urgent, but tasteful".`,
-    `The negative space recalls the ${facts.livesSavedByTools} deaths that tools like nets prevented in ${facts.deathsYear}, according to WHO. The positive space recalls that we could do this more.`,
-  ]
-  hung.value = { src: el.toDataURL('image/png'), placard: { title: pick(titles), medium: pick(media), statement: pick(statements) } }
+  hung.value = { src: el.toDataURL('image/png'), placard: placardFor() }
 }
 
 onMounted(() => {
