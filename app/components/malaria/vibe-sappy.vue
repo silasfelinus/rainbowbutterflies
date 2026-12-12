@@ -36,6 +36,40 @@ const hugNote = computed(() => {
   return 'You are a professional hugger now. A net is the biggest hug of all, you know. It hugs a whole bed.'
 })
 
+// A net can be dedicated to someone. The name stays on this page only.
+const dedicatee = ref('')
+const copied = ref('')
+const cleanName = computed(() => dedicatee.value.replace(/\s+/g, ' ').trim().slice(0, 40))
+const dedication = computed(() => cleanName.value
+  ? `I gave a mosquito net in honor of ${cleanName.value}, because everyone deserves sweet dreams. 💕`
+  : '')
+
+async function copyDedication() {
+  if (!dedication.value) return
+  try {
+    await navigator.clipboard.writeText(dedication.value)
+    copied.value = 'Copied! Now go make them blush.'
+  } catch {
+    copied.value = 'Your browser would not let us copy. Select the words above and copy them by hand, sweetheart.'
+  }
+  tone(1047, 0.2, 'sine', 0.04)
+}
+
+// A little music box: an original lullaby, played only when the reader winds it.
+const lullaby = [659, 784, 1047, 988, 880, 784, 659, 698, 784, 659, 587, 523]
+const playing = ref(false)
+function windMusicBox() {
+  if (playing.value) return
+  playing.value = true
+  const beat = 0.34
+  lullaby.forEach((freq, i) => {
+    tone(freq, 0.6, 'sine', 0.045, i * beat)
+    tone(freq * 2, 0.25, 'triangle', 0.012, i * beat + 0.02)
+  })
+  tone(523, 1.2, 'sine', 0.03, lullaby.length * beat)
+  timers.push(setTimeout(() => { playing.value = false }, (lullaby.length * beat + 1.2) * 1000))
+}
+
 function openCard() {
   open.value = true
   tone(784, 0.25, 'sine', 0.05)
@@ -124,6 +158,34 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
             {{ facts.deathsPerYear }} deaths in {{ facts.deathsYear }}, most of them little ones. A net over the bed helps keep them safe.
           </p>
 
+          <div class="dedicate">
+            <label for="sappy-dedicate" class="script">Who is this net for?</label>
+            <input
+              id="sappy-dedicate"
+              v-model="dedicatee"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="Grandma, my best friend, the barista who knows my order"
+            />
+            <div v-if="cleanName" class="tag" aria-live="polite">
+              <p class="tag-for">In honor of</p>
+              <p class="tag-name script">{{ cleanName }}</p>
+              <p class="tag-line">{{ dedication }}</p>
+              <button type="button" class="copy" @click="copyDedication">Copy these sweet words</button>
+              <p class="copied" aria-live="polite">{{ copied }}</p>
+            </div>
+            <p v-else class="tag-empty">Type a name and we will make them a little tag. It never leaves this page.</p>
+          </div>
+
+          <div class="music">
+            <button type="button" class="wind" :class="{ playing }" :disabled="playing" @click="windMusicBox">
+              <span class="crank" aria-hidden="true">🎠</span>
+              {{ playing ? 'playing a lullaby…' : 'Wind the music box' }}
+            </button>
+            <p class="music-note">For everyone who will sleep a little sounder tonight.</p>
+          </div>
+
           <div class="hug-box">
             <button class="hug" type="button" @click="sendHug">🤗 Send a hug</button>
             <p class="count" aria-live="polite"><strong>{{ hugs }}</strong> {{ hugs === 1 ? 'hug' : 'hugs' }} sent</p>
@@ -197,6 +259,26 @@ h1{margin:8px 0 0;font-family:'Brush Script MT','Segoe Script','Lucida Handwriti
 .reclose{display:block;margin:12px auto 0;border:0;background:none;font:inherit;font-size:.8rem;font-style:italic;color:#b35d7c;text-decoration:underline;cursor:pointer}
 .float-heart{position:absolute;z-index:5;pointer-events:none;font-size:1.6rem;transform:translate(-50%,-50%);animation:float-up 1.8s ease-out forwards}
 @keyframes float-up{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--drift)),-260px) scale(1.4) rotate(18deg)}}
+.dedicate{margin-top:18px;text-align:center}
+.dedicate label{display:block;font-size:clamp(1.5rem,5vw,1.9rem);color:#c2366c}
+.dedicate input{width:100%;max-width:360px;margin-top:6px;padding:10px 14px;border:2px solid #ffb6c8;border-radius:999px;font:inherit;color:#7a2d4a;background:#fff;text-align:center}
+.dedicate input:focus-visible,.copy:focus-visible,.wind:focus-visible{outline:3px dashed #c2366c;outline-offset:3px}
+.tag{position:relative;margin:14px auto 0;max-width:340px;padding:16px 18px 14px;border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(194,54,108,.18),0 0 0 2px #ffd0dd;animation:tag-in .5s cubic-bezier(.3,1.4,.5,1)}
+.tag::before{content:'';position:absolute;top:-9px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fffafc;box-shadow:inset 0 0 0 3px #ffb6c8}
+@keyframes tag-in{from{transform:rotate(-6deg) scale(.8);opacity:0}to{transform:none;opacity:1}}
+.tag-for{margin:0;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:#b35d7c}
+.tag-name{margin:2px 0 0;font-size:clamp(1.8rem,7vw,2.4rem);color:#c2366c;word-break:break-word}
+.tag-line{margin:8px 0 0;font-size:.85rem;font-style:italic;line-height:1.5}
+.copy{margin-top:10px;padding:8px 16px;border:0;border-radius:999px;font:inherit;font-size:.85rem;font-weight:700;color:#c2366c;background:#ffe3ec;cursor:pointer}
+.copied{margin:6px 0 0;min-height:1.3em;font-size:.78rem;color:#a24a6c}
+.tag-empty{margin:8px 0 0;font-size:.8rem;font-style:italic;color:#a7647f}
+.music{margin-top:18px;text-align:center}
+.wind{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:2px solid #ffb6c8;border-radius:999px;font:inherit;font-size:1rem;color:#7a2d4a;background:#fff;cursor:pointer}
+.wind:disabled{cursor:default;background:#fff2f6}
+.crank{display:inline-block}
+.wind.playing .crank{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.music-note{margin:6px 0 0;font-size:.8rem;font-style:italic;color:#a7647f}
 @media(prefers-reduced-motion:reduce){
   .sappy *{animation:none!important;transition:none!important}
   .sprinkles{display:none}
