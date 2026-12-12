@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 // Really really old school: the pitch arrives by carrier pigeon. Write a
 // note, tie it to the leg, release the bird. It flies over the hills, stops
 // for one (1) breadcrumb, lands on your sill, and AMI's reply unrolls.
 type Phase = 'write' | 'tied' | 'flying' | 'landed'
 
-const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
+const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor, peopleFor } = useMalariaPitch()
 const synth = useTinySynth()
 
 const presets = ['How can I help stop malaria?', 'Is it true a net costs about two dollars?', 'Coo. (I do not speak pigeon.)']
@@ -19,6 +19,21 @@ const coos = ref(true)
 const caption = ref('The pigeon waits on its perch. It has the calm eyes of a seasoned professional.')
 let raf = 0
 let started = 0
+
+// AMI answers the note itself first, picked by what the reader wrote.
+const tailored = computed(() => {
+  const n = note.value.toLowerCase()
+  const has = (...words: string[]) => words.some(w => new RegExp(`\\b${w}`).test(n))
+  if (has('coo', 'pigeon', 'bird')) return 'The pigeon has read your note aloud to the flock. They cooed in agreement. We have translated the coos into the facts below.'
+  if (has('cost', 'price', 'dollar', 'cheap', 'expensive', 'how much', 'usd')) return `Yes. A long-lasting insecticide-treated net costs ${facts.netCostLabel}. Twenty dollars buys ${netsFor(20)} nets, enough for about ${peopleFor(20)} people.`
+  if (has('scam', 'trust', 'real', 'true', 'legit', 'sure', 'proof')) return `A fair question to send by pigeon. Gifts go straight to the Against Malaria Foundation, which publishes where its nets go, and ${facts.publicDonationsToNets} of public donations buy nets. Rainbow Butterflies never handles the money.`
+  if (has('child', 'kid', 'baby', 'babies', 'famil')) return 'Young children are most at risk from malaria. A net over the bed where they sleep keeps the night-biting mosquitoes away from them.'
+  if (has('why', 'how', 'work', 'net')) return 'The mosquitoes that carry malaria mostly bite between dusk and dawn, while people sleep. A treated net over the bed keeps them out, and the insecticide on it helps too.'
+  if (has('help', 'do', 'give', 'donate', 'can i')) return 'The most direct help is a gift to the Against Malaria Foundation through the seal below. The second most direct help is showing this page to one friend. The pigeon is available for referrals.'
+  if (has('hello', 'hi', 'hey', 'greetings', 'dear')) return 'And a very good day to you too. The pigeon sends her regards. She was not asked to, she simply does.'
+  if (has('thank', 'love', 'kind')) return 'Your kindness has been received and filed under "very nice". The pigeon is blushing, which is hard to see on a pigeon.'
+  return 'Your note was read carefully, twice, by the pigeon and then by AMI. Here is what AMI would like you to know.'
+})
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
@@ -168,6 +183,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     <article v-if="phase === 'landed'" class="reply" aria-labelledby="pg-reply">
       <h2 id="pg-reply">A reply, by return pigeon</h2>
       <p class="quote">You wrote: “{{ note }}”</p>
+      <p class="answer">{{ tailored }}</p>
       <p>Dear correspondent. This reply comes from AMI, The Anti-Malaria Intelligence. AMI is an AI and has never been a pigeon, though it holds the profession in the highest regard.</p>
       <ul>
         <li>Malaria is caused by a parasite spread by the bites of infected Anopheles mosquitoes, mostly between dusk and dawn.</li>
@@ -223,6 +239,7 @@ h1{margin:6px 0 4px;font-size:clamp(1.8rem,6.5vw,3.4rem);font-weight:400;font-st
 .reply{margin-top:22px;padding:clamp(18px,4vw,34px);background:linear-gradient(#e6d2a6,#f8efd8 6%,#f8efd8 94%,#e6d2a6);border-left:10px solid #c9a873;border-right:10px solid #c9a873;box-shadow:0 14px 30px rgba(90,60,20,.25);transform-origin:top;animation:unroll 1.1s ease-out}
 @keyframes unroll{from{transform:scaleY(.04);opacity:.4}to{transform:scaleY(1);opacity:1}}
 .reply h2{margin:0 0 8px;font-weight:400;font-style:italic;font-size:clamp(1.4rem,4.5vw,2rem)}
+.answer{margin:.4rem 0 .8rem;padding:.6rem .8rem;border-left:3px solid #c49a5c;background:rgba(196,154,92,.12);color:#3d2c17}
 .quote{font:1.2rem 'Brush Script MT','Segoe Script',cursive;color:#5b4326;overflow-wrap:anywhere}
 .reply ul{padding-left:1.2em;line-height:1.55}
 .seal{display:inline-flex;align-items:center;gap:10px;margin-top:6px;padding:12px 18px;border-radius:999px;background:radial-gradient(circle at 30% 30%,#d4423a,#8e1c18);color:#fff3e0;font-weight:700;text-decoration:none;box-shadow:0 6px 0 #5e100d;max-width:100%}
