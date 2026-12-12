@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 // British punk zine: photocopied, ransom-note letters, safety pins, a wall
 // you can slap stickers and spray tags on, and a POGO button with a riff.
-const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
+const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor, peopleFor } = useMalariaPitch()
 const { tone, stop } = useTinySynth()
 
 const TITLE = 'NO FUTURE FOR MOSQUITOES'
@@ -79,10 +79,22 @@ function onClick(event: MouseEvent) {
   if (mode.value === 'sticker') slap(x, y)
   else tagAt(x, y)
 }
+// Fill the wall and it turns into a gig flyer: the payoff.
+const coverage = computed(() => Math.min(100, Math.round(stickers.value.length * 7 + tags.value.length * 5 + dots.value.length * 0.12)))
+const marks = computed(() => stickers.value.length + tags.value.length)
+const gig = ref(false)
+watch(coverage, (now) => {
+  if (now < 100 || gig.value) return
+  gig.value = true
+  ;[82.41, 110, 123.47, 164.81].forEach((f, i) => tone(f, 0.5, 'sawtooth', 0.06, i * 0.16))
+  tone(659, 0.8, 'square', 0.025, 0.7)
+})
+const gigNets = computed(() => Math.max(1, marks.value))
 function scrub() {
   stickers.value = []
   dots.value = []
   tags.value = []
+  gig.value = false
 }
 
 // POGO: three chords, two bars, everybody jump.
@@ -157,6 +169,8 @@ onBeforeUnmount(clearTimers)
           <button type="button" :aria-pressed="mode === 'spray'" @click="mode = 'spray'">SPRAY CAN</button>
           <button type="button" @click="scrub">SCRUB IT (grass)</button>
         </div>
+        <div class="cover" aria-hidden="true"><span :style="{ width: `${coverage}%` }" /></div>
+        <p class="cover-label">WALL COVERED: {{ coverage }}%<span v-if="coverage < 100"> · fill it and see what happens</span></p>
         <button
           ref="wall" type="button" class="wall" :class="mode"
           :aria-label="mode === 'sticker' ? 'Brick wall: slap a sticker on it' : 'Brick wall: spray a tag on it'"
@@ -168,7 +182,18 @@ onBeforeUnmount(clearTimers)
           <span v-if="!stickers.length && !dots.length && !tags.length" class="hint" aria-hidden="true">TAP THE WALL. GO ON.</span>
           <span v-for="t in tags" :key="t.id" class="tag" aria-hidden="true" :style="{ left: `${t.x}%`, top: `${t.y}%`, transform: `translate(-50%,-50%) rotate(${t.rot}deg)` }">{{ t.text }}</span>
           <span v-for="s in stickers" :key="s.id" :class="['sticker', `s${s.style}`]" aria-hidden="true" :style="{ left: `${s.x}%`, top: `${s.y}%`, transform: `translate(-50%,-50%) rotate(${s.rot}deg)` }">{{ s.text }}</span>
+          <span v-if="gig" class="flyer" aria-hidden="true">
+            <span class="flyer-top">TONITE · DUSK TILL DAWN</span>
+            <span class="flyer-band">THE BED NETS</span>
+            <span class="flyer-sub">+ SUPPORT: YOU</span>
+            <span class="flyer-foot">NO MOSQUITOES ADMITTED</span>
+          </span>
         </button>
+        <p v-if="gig" class="gig-note" aria-live="polite">
+          WALL'S FULL. You made {{ marks }} marks on a wall nobody sleeps under. Put {{ gigNets }} nets over beds instead:
+          about US${{ gigNets * facts.netCostUsd }}, roughly {{ peopleFor(gigNets * facts.netCostUsd) }} people kipping safe.
+          ({{ netsFor(gigNets * facts.netCostUsd) }} nets, we did the maths so you don't have to.)
+        </p>
       </section>
 
       <section class="pogo-box">
@@ -230,5 +255,14 @@ mark{background:#e10600;color:#fff;padding:0 4px}
 .url{margin:12px 0 0;font-weight:700;word-break:break-all}
 .small{margin:10px 0 0;font-size:.72rem;line-height:1.5}
 @keyframes slap{from{scale:1.6;opacity:0}to{scale:1;opacity:1}}
+.cover{height:12px;margin:10px 0 2px;border:3px solid #111;background:#f2f2f2}
+.cover span{display:block;height:100%;background:repeating-linear-gradient(45deg,#e10600 0 8px,#111 8px 16px);transition:width .3s}
+.cover-label{margin:0 0 8px;font-family:'Courier New',monospace;font-size:.8rem;font-weight:700}
+.flyer{position:absolute;left:50%;top:50%;z-index:3;display:grid;gap:4px;width:min(78%,340px);padding:16px 14px;background:#ffeb3b;color:#111;border:4px solid #111;box-shadow:8px 8px 0 #111;text-align:center;transform:translate(-50%,-50%) rotate(-4deg);animation:slap .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slap{from{transform:translate(-50%,-50%) rotate(-14deg) scale(1.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-4deg) scale(1);opacity:1}}
+.flyer-top,.flyer-foot{font-family:'Courier New',monospace;font-size:.75rem;font-weight:700;letter-spacing:.08em}
+.flyer-band{font-family:Impact,sans-serif;font-size:clamp(1.8rem,8vw,2.8rem);line-height:1;background:#111;color:#ffeb3b;padding:4px 6px}
+.flyer-sub{font-family:Impact,sans-serif;font-size:1.1rem;color:#e10600}
+.gig-note{margin:10px 0 0;padding:10px 12px;background:#111;color:#fff;font-family:'Courier New',monospace;font-size:.88rem;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.zine.up{transform:none}}
 </style>
