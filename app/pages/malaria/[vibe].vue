@@ -74,6 +74,8 @@ useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
   <div v-if="vibe" class="vibe-page" :data-vibe="vibe.slug">
     <component :is="view" />
 
+    <MalariaVoteStrip :slug="vibe.slug" :name="vibe.name" />
+
     <nav class="vibe-dock" aria-label="Vibe controls">
       <span class="dock-name">Vibe: {{ vibe.name }}</span>
       <a class="dock-btn" href="/malaria" title="Pick another vibe"><span aria-hidden="true">🦋</span><span class="dock-label">All vibes</span></a>
@@ -83,7 +85,7 @@ useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
       <a class="dock-btn dock-give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🛡️</span><span class="dock-label">Donate</span></a>
     </nav>
 
-    <MalariaShareSheet v-if="sharing" :url="shareUrl" :text="shareText" :title="`Against Malaria, the ${vibe.name} way`" @close="sharing = false" />
+    <MalariaShareSheet v-if="sharing" :url="shareUrl" :text="shareText" :title="`Against Malaria, the ${vibe.name} way`" :pitch="vibe.slug" @close="sharing = false" />
   </div>
 </template>
 

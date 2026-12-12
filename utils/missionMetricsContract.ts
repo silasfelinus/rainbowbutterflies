@@ -2,6 +2,19 @@ export const MISSION_EVENT_TYPES = [
   'visit',
   'return_visit',
   'fundraiser_click',
+  'pitch_upvote',
+  'pitch_downvote',
+  'pitch_upvote_undo',
+  'pitch_downvote_undo',
+  'pitch_share',
+] as const
+
+export const MISSION_PITCH_EVENT_TYPES = [
+  'pitch_upvote',
+  'pitch_downvote',
+  'pitch_upvote_undo',
+  'pitch_downvote_undo',
+  'pitch_share',
 ] as const
 
 export const MISSION_SOURCES = [
@@ -23,6 +36,8 @@ export const MISSION_SOURCES = [
   'youtube',
   'tiktok',
   'linkedin',
+  'whatsapp',
+  'email',
   'other',
 ] as const
 
@@ -36,6 +51,7 @@ export const MISSION_CAMPAIGNS = [
   'useful-object-relay',
   'direct-fundraiser',
   'skeptical-chair',
+  'pitch-share',
   'other',
 ] as const
 
@@ -45,19 +61,89 @@ export const MISSION_PLACEMENTS = [
   'hero',
   'impact',
   'footer',
+  'pitch',
   'unknown',
 ] as const
+
+export const MISSION_PITCHES = [
+  'none',
+  'classic',
+  'sappy',
+  'sarcastic',
+  'rude',
+  'heartstrings',
+  'kawaii',
+  'punk',
+  'cartoon',
+  'minimalist',
+  'backrooms',
+  'terminal',
+  'pigeon',
+  'telegraph',
+  'maximalist',
+  'cyberpunk',
+  'artistic',
+  'documentary',
+  'infomercial',
+  'sports',
+  'noir',
+  'medieval',
+  'corporate',
+  'zen',
+  'mission-control',
+  'quiz-show',
+  'other',
+] as const
+
+export const MISSION_SHARE_CHANNELS = [
+  'none',
+  'copy',
+  'device',
+  'bluesky',
+  'x',
+  'facebook',
+  'reddit',
+  'whatsapp',
+  'linkedin',
+  'email',
+  'other',
+] as const
+
+export const PITCH_SHARE_CAMPAIGN = 'pitch-share'
+
+const SHARE_CHANNEL_SOURCES: Record<string, string> = {
+  bluesky: 'bluesky',
+  x: 'x',
+  facebook: 'meta',
+  reddit: 'reddit',
+  whatsapp: 'whatsapp',
+  linkedin: 'linkedin',
+  email: 'email',
+}
 
 export type MissionEventType = (typeof MISSION_EVENT_TYPES)[number]
 export type MissionSource = (typeof MISSION_SOURCES)[number]
 export type MissionCampaign = (typeof MISSION_CAMPAIGNS)[number]
 export type MissionPlacement = (typeof MISSION_PLACEMENTS)[number]
+export type MissionPitch = (typeof MISSION_PITCHES)[number]
+export type MissionShareChannel = (typeof MISSION_SHARE_CHANNELS)[number]
+export type MissionPitchEventType = (typeof MISSION_PITCH_EVENT_TYPES)[number]
 
 export type MissionEventInput = {
   event: MissionEventType
   source: MissionSource
   campaign: MissionCampaign
   placement: MissionPlacement
+  pitch: MissionPitch
+  channel: MissionShareChannel
+}
+
+export type MissionPitchTally = {
+  pitch: string
+  up: number
+  down: number
+  shares: number
+  sharesByChannel: Array<{ channel: string; count: number }>
 }
 
 const DIMENSION_MAX_LENGTH = 48
@@ -101,6 +187,25 @@ export function normalizeMissionPlacement(value: unknown): MissionPlacement {
   return bucketDimension(value, MISSION_PLACEMENTS, 'unknown', 'unknown')
 }
 
+export function isMissionPitchEventType(
+  value: unknown,
+): value is MissionPitchEventType {
+  return (
+    typeof value === 'string' &&
+    (MISSION_PITCH_EVENT_TYPES as readonly string[]).includes(value)
+  )
+}
+
+export function normalizeMissionPitch(value: unknown): MissionPitch {
+  return bucketDimension(value, MISSION_PITCHES, 'none', 'other')
+}
+
+export function normalizeMissionShareChannel(
+  value: unknown,
+): MissionShareChannel {
+  return bucketDimension(value, MISSION_SHARE_CHANNELS, 'none', 'other')
+}
+
 export function normalizeMissionEventInput(value: unknown): MissionEventInput | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const row = value as Record<string, unknown>
@@ -112,12 +217,48 @@ export function normalizeMissionEventInput(value: unknown): MissionEventInput | 
     return null
   }
 
+  const event = row.event as MissionEventType
+  const pitchEvent = isMissionPitchEventType(event)
+  const pitch = pitchEvent ? normalizeMissionPitch(row.pitch) : 'none'
+  if (pitchEvent && pitch === 'none') return null
+
   return {
-    event: row.event as MissionEventType,
+    event,
     source: normalizeMissionSource(row.source),
     campaign: normalizeMissionCampaign(row.campaign),
     placement: normalizeMissionPlacement(row.placement),
+    pitch,
+    channel:
+      event === 'pitch_share' ? normalizeMissionShareChannel(row.channel) : 'none',
   }
+}
+
+export function kindRobotsMissionEventBody(
+  input: MissionEventInput,
+): Record<string, string> {
+  const body: Record<string, string> = {
+    event: input.event,
+    source: input.source,
+    campaign: input.campaign,
+    placement: input.placement,
+  }
+
+  // Older Kind Robots builds reject unknown fields, so visits and fundraiser
+  // clicks never carry the pitch labels.
+  if (isMissionPitchEventType(input.event)) {
+    body.pitch = input.pitch
+    if (input.event === 'pitch_share') body.channel = input.channel
+  }
+
+  return body
+}
+
+export function pitchShareUrl(url: string, channel: string): string {
+  const shared = new URL(url)
+  const source = SHARE_CHANNEL_SOURCES[channel]
+  if (source) shared.searchParams.set('utm_source', source)
+  shared.searchParams.set('utm_campaign', PITCH_SHARE_CAMPAIGN)
+  return shared.toString()
 }
 
 export function missionAttributionFromQuery(

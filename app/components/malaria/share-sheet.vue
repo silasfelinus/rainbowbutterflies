@@ -1,22 +1,38 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useNuxtApp } from '#imports'
 import { malariaShareLinks } from '~/data/malariaVibes'
+import { pitchShareUrl } from '~~/utils/missionMetricsContract'
 
-const props = defineProps<{ url: string; text: string; title?: string }>()
+const props = defineProps<{ url: string; text: string; title?: string; pitch?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const copied = ref(false)
 const canNativeShare = ref(false)
 if (import.meta.client) canNativeShare.value = typeof navigator.share === 'function'
 
-const links = computed(() => malariaShareLinks(props.url, props.text))
+const nuxtApp = useNuxtApp()
+
+function urlFor(channel: string) {
+  return props.pitch ? pitchShareUrl(props.url, channel) : props.url
+}
+
+const copyUrl = computed(() => urlFor('copy'))
+const links = computed(() => malariaShareLinks(props.url, props.text, urlFor))
+
+// Counts which share button was used for this pitch. Nothing about the
+// visitor or the person they share with is sent.
+function track(channel: string) {
+  if (props.pitch) nuxtApp.$missionPitchEvent?.('pitch_share', props.pitch, channel)
+}
 
 async function copyLink() {
+  track('copy')
   try {
-    await navigator.clipboard.writeText(props.url)
+    await navigator.clipboard.writeText(copyUrl.value)
   } catch {
     const field = document.createElement('textarea')
-    field.value = props.url
+    field.value = copyUrl.value
     document.body.appendChild(field)
     field.select()
     document.execCommand('copy')
@@ -28,7 +44,8 @@ async function copyLink() {
 
 async function nativeShare() {
   try {
-    await navigator.share({ title: props.title ?? props.text, text: props.text, url: props.url })
+    await navigator.share({ title: props.title ?? props.text, text: props.text, url: urlFor('device') })
+    track('device')
   } catch {
     // The visitor closed the share sheet; nothing to do.
   }
@@ -43,7 +60,7 @@ async function nativeShare() {
         <button type="button" class="close" aria-label="Close sharing" @click="emit('close')">✕</button>
       </header>
       <div class="link-row">
-        <input :value="url" readonly aria-label="Link to this vibe" @focus="($event.target as HTMLInputElement).select()" />
+        <input :value="copyUrl" readonly aria-label="Link to this vibe" @focus="($event.target as HTMLInputElement).select()" />
         <button type="button" class="copy" data-testid="malaria-copy-link" @click="copyLink">{{ copied ? 'Copied!' : 'Copy link' }}</button>
       </div>
       <button v-if="canNativeShare" type="button" class="native" @click="nativeShare">Share from this device…</button>
@@ -55,9 +72,10 @@ async function nativeShare() {
           :href="link.href"
           target="_blank"
           rel="noopener noreferrer"
+          @click="track(link.id)"
         >{{ link.label }}</a>
       </nav>
-      <p class="fine">Each link opens that site's own share page. Nothing is posted until you post it.</p>
+      <p class="fine">Each link opens that site's own share page. Nothing is posted until you post it.<template v-if="pitch"> We count which button you used for this vibe, and nothing about you.</template></p>
     </section>
   </div>
 </template>
