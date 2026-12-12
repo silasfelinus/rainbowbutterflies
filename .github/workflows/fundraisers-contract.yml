@@ -1,0 +1,39 @@
+name: Rainbow Community Fundraisers Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/pages/fundraisers/**'
+      - 'app/components/fundraiser-*.vue'
+      - 'app/composables/useFundraisers.ts'
+      - 'app/components/app-nav.vue'
+      - 'server/api/fundraisers/**'
+      - 'server/utils/fundraisers.ts'
+      - 'utils/fundraisersContract.ts'
+      - 'utils/scripts/verifyFundraisers.test.ts'
+      - '.github/workflows/fundraisers-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/pages/fundraisers/**'
+      - 'server/api/fundraisers/**'
+      - 'utils/fundraisersContract.ts'
+      - 'utils/scripts/verifyFundraisers.test.ts'
+      - '.github/workflows/fundraisers-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --include=optional
+      - run: npx tsx utils/scripts/verifyFundraisers.test.ts
