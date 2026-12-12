@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 // Kawaii anime explosion: Netto-chan (a round bed net with a bow) versus
 // Buzz-kun (a tiny grumpy mosquito). Every tap sparkles. POWER UP transforms.
-const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
+const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor } = useMalariaPitch()
 const { tone } = useTinySynth()
 
 type Particle = { id: number; x: number; y: number; char: string; color: string; dx: number; dy: number; rot: number; born: number }
@@ -87,10 +87,33 @@ function powerUp() {
   }, delay)
 }
 
+// ULTRA form mini-game: Buzz-kun's cousins hover over six sleepy friends.
+// Tap a star over each one to bonk the mosquito away and tuck the friend in.
+const FRIENDS = ['Momo', 'Kiki', 'Pip', 'Nana', 'Taro', 'Lulu']
+const tucked = ref<boolean[]>(FRIENDS.map(() => false))
+const tuckedCount = computed(() => tucked.value.filter(Boolean).length)
+const allTucked = computed(() => tuckedCount.value === FRIENDS.length)
+const dollarsForAll = FRIENDS.length * facts.netCostUsd
+
+function starTap(i: number, event: MouseEvent) {
+  if (tucked.value[i]) return
+  tucked.value = tucked.value.map((v, j) => (j === i ? true : v))
+  tone(1047 + tuckedCount.value * 110, 0.12, 'triangle', 0.05)
+  tone(1568, 0.1, 'sine', 0.03, 0.08)
+  const box = root.value?.getBoundingClientRect()
+  const target = event.currentTarget as HTMLElement | null
+  if (box && target) {
+    const b = target.getBoundingClientRect()
+    burst(b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top, 8)
+  }
+  if (allTucked.value) [784, 988, 1175, 1568].forEach((f, k) => tone(f, 0.3, 'sine', 0.045, 0.2 + k * 0.14))
+}
+
 function reset() {
   power.value = 0
   phase.value = 'idle'
   lineIndex.value = 0
+  tucked.value = FRIENDS.map(() => false)
 }
 
 const sparkles = Array.from({ length: 14 }, (_, i) => ({ left: `${(i * 37) % 96}%`, top: `${(i * 53) % 90}%`, delay: `${(i % 7) * 0.4}s`, char: CHARS[i % 4] ?? '✦' }))
@@ -160,6 +183,25 @@ onBeforeUnmount(() => {
         {{ phase === 'transforming' ? 'TRANSFORMING... ✧✧✧' : 'Power up! ♡' }}
       </button>
       <button v-else class="pow again" type="button" @click="reset">Again again!! ♪</button>
+    </section>
+
+    <section v-if="phase === 'ultra'" class="tuck" aria-labelledby="kw-tuck">
+      <h2 id="kw-tuck">✧ Star Tap Bedtime! ✧</h2>
+      <p class="tuck-help">Buzz-kun's cousins are hovering! Tap the star over each sleepy friend to bonk the mosquito away and tuck them in. ♡</p>
+      <ul class="beds">
+        <li v-for="(name, i) in FRIENDS" :key="name" :class="{ safe: tucked[i] }">
+          <button type="button" class="star" :disabled="tucked[i]" :aria-label="tucked[i] ? `${name} is tucked in` : `Tap the star to protect ${name}`" @click="starTap(i, $event)">
+            <span aria-hidden="true">{{ tucked[i] ? '💤' : '⭐' }}</span>
+          </button>
+          <span v-if="!tucked[i]" class="skeeter" aria-hidden="true">🦟</span>
+          <span class="friend" aria-hidden="true">{{ tucked[i] ? '😴' : '😟' }}</span>
+          <span class="name">{{ name }}</span>
+        </li>
+      </ul>
+      <p class="tuck-count" aria-live="polite">
+        <template v-if="allTucked">All {{ FRIENDS.length }} friends tucked in! In real life that is {{ netsFor(dollarsForAll) }} nets for about US${{ dollarsForAll }}. Sugoi!! ✧</template>
+        <template v-else>{{ tuckedCount }} of {{ FRIENDS.length }} friends tucked in</template>
+      </p>
     </section>
 
     <section class="give" :class="{ glow: phase === 'ultra' }">
@@ -232,6 +274,20 @@ h1 b{display:inline-block;font-size:1.5em;color:#ffe066;-webkit-text-stroke:3px 
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes flash{0%,30%,60%{opacity:0}10%,40%{opacity:.9}100%{opacity:0}}
 @keyframes fly{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(var(--rot))}}
+.tuck{position:relative;max-width:760px;margin:18px auto 0;padding:16px;border-radius:26px;background:rgba(255,255,255,.85);border:4px solid #ffe066;text-align:center}
+.tuck h2{margin:0;font-size:1.2rem;color:#ff3fa4;letter-spacing:.06em}
+.tuck-help{margin:6px 0 10px;font-size:.92rem;color:#5b3a78}
+.beds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0;padding:0;list-style:none}
+.beds li{position:relative;display:grid;justify-items:center;gap:2px;padding:10px 4px 8px;border-radius:18px;background:#fff0fa;border:3px dashed #ffb3e6;transition:background .3s}
+.beds li.safe{background:#e9f8ff;border-style:solid;border-color:#7fd0ff}
+.star{width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #ffe066;font-size:1.5rem;cursor:pointer}
+.star:disabled{cursor:default;box-shadow:0 0 0 3px #7fd0ff}
+.star:focus-visible{outline:4px dashed #ff3fa4;outline-offset:3px}
+.skeeter{position:absolute;top:6px;right:10px;font-size:1.2rem;animation:hover-bob 1s ease-in-out infinite alternate}
+@keyframes hover-bob{from{transform:translate(0,0)}to{transform:translate(-6px,4px)}}
+.friend{font-size:1.8rem}
+.name{font-size:.8rem;font-weight:900;color:#9b4fd1}
+.tuck-count{margin:10px 0 0;font-weight:900;color:#5b3a78}
 @media(max-width:480px){.stage{grid-template-columns:1fr}.netto{grid-row:auto}.buzz{position:absolute;right:4px;top:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.particle{opacity:.9;transform:translate(-50%,-50%)}}
 </style>
