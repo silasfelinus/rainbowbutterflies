@@ -19,6 +19,9 @@ const zoneStart = ref(40)
 const zoneWidth = ref(22)
 const misses = ref(0)
 const alarm = ref(false)
+const traced = ref(false)
+const lostShards = ref(0)
+const traceLevel = computed(() => (traced.value ? 100 : Math.min(99, misses.value * 33)))
 const status = ref('> standing by. press HACK (or Space) when the cursor is inside the zone.')
 const revealed = ref<string[]>(['', '', ''])
 const unlocked = computed(() => breaches.value >= 3)
@@ -46,7 +49,7 @@ function frame(now: number) {
   raf = requestAnimationFrame(frame)
 }
 function startLoop() {
-  if (reducedMotion.value || unlocked.value || raf) return
+  if (reducedMotion.value || unlocked.value || traced.value || raf) return
   last = 0
   raf = requestAnimationFrame(frame)
 }
@@ -81,7 +84,7 @@ function decrypt(index: number) {
 }
 
 function hack() {
-  if (unlocked.value) return
+  if (unlocked.value || traced.value) return
   const inside = cursor.value >= zoneStart.value && cursor.value <= zoneStart.value + zoneWidth.value
   if (inside) {
     const index = breaches.value
@@ -99,8 +102,11 @@ function hack() {
     }
   } else {
     misses.value++
-    status.value = `> ICE DETECTED. trace at ${Math.min(99, misses.value * 33)}%. stay calm and retry.`
-    if (misses.value >= 3) misses.value = 0
+    if (misses.value >= 3) {
+      flatline()
+      return
+    }
+    status.value = `> ICE DETECTED. trace at ${traceLevel.value}%. one more slip and they find you.`
     tone(110, 0.35, 'sawtooth', 0.07)
     if (!reducedMotion.value) {
       alarm.value = true
@@ -108,7 +114,35 @@ function hack() {
     }
   }
 }
+// Real failure state: three misses and Mosquito Corp traces you. The deck
+// locks, the shards re-encrypt, and you jack back in from zero. Nobody is
+// hurt; the runner just sulks briefly and tries again.
+function flatline() {
+  traced.value = true
+  lostShards.value = breaches.value
+  stopLoop()
+  if (scramble) clearInterval(scramble)
+  scramble = null
+  breaches.value = 0
+  revealed.value = ['', '', '']
+  status.value = '> TRACE COMPLETE. connection severed. Mosquito Corp re-encrypted everything.'
+  ;[220, 165, 110, 82].forEach((f, i) => tone(f, 0.22, 'sawtooth', 0.06, i * 0.18))
+  if (!reducedMotion.value) {
+    alarm.value = true
+    timers.push(setTimeout(() => (alarm.value = false), 900))
+  }
+}
+function jackIn() {
+  traced.value = false
+  misses.value = 0
+  status.value = '> new identity loaded. trace cleared. the ICE remembers you, but so do the sleepers.'
+  newZone()
+  startLoop()
+  tone(440, 0.06, 'square', 0.04)
+  tone(660, 0.08, 'square', 0.04, 0.07)
+}
 function reboot() {
+  traced.value = false
   breaches.value = 0
   misses.value = 0
   revealed.value = ['', '', '']
@@ -162,11 +196,20 @@ onBeforeUnmount(() => {
         <div class="cur" :style="{ left: `${cursor}%` }" />
       </div>
       <div class="keys">
-        <button type="button" class="hack" :disabled="unlocked" @click="hack">HACK <kbd>Space</kbd></button>
-        <button v-if="reducedMotion && !unlocked" type="button" class="ghost" @click="step">STEP CURSOR ›</button>
+        <button type="button" class="hack" :disabled="unlocked || traced" @click="hack">HACK <kbd>Space</kbd></button>
+        <button v-if="reducedMotion && !unlocked && !traced" type="button" class="ghost" @click="step">STEP CURSOR ›</button>
         <button v-if="unlocked" type="button" class="ghost" @click="reboot">REBOOT DECK</button>
       </div>
+      <div class="trace" role="img" :aria-label="`Trace ${traceLevel} percent`">
+        <span>TRACE</span><i v-for="n in 3" :key="n" :class="{ hot: misses >= n || traced }" /><b>{{ traceLevel }}%</b>
+      </div>
       <p class="status" aria-live="polite">{{ status }}</p>
+      <div v-if="traced" class="flatline" role="alert">
+        <p class="fl-head">// TRACED</p>
+        <p>Mosquito Corp found your deck and kicked you off the grid.<span v-if="lostShards"> You lose {{ lostShards }} decrypted {{ lostShards === 1 ? 'shard' : 'shards' }}.</span> Out here, failing is just the price of the next try.</p>
+        <p class="fl-fact">While you reroute: outside this game, a net doesn't need you to win anything. It costs {{ facts.netCostLabel }} and just works, every night.</p>
+        <button type="button" class="hack small" @click="jackIn">JACK BACK IN</button>
+      </div>
       <p v-if="reducedMotion" class="note">Low-motion mode: the cursor moves only when you press STEP.</p>
     </section>
 
@@ -217,6 +260,15 @@ h2 span{color:#ff2bd6}
 .hack kbd{font-size:.6em;letter-spacing:0;opacity:.7}
 .ghost{padding:10px 16px;border:1px solid #00f0ff;background:transparent;color:#00f0ff;font:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px #ff2bd6}
+.trace{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:.75rem;letter-spacing:.14em;color:#8d9bc0}
+.trace i{width:34px;height:10px;border:1px solid #ff003c88;background:#1a0010}
+.trace i.hot{background:#ff003c;box-shadow:0 0 10px #ff003c}
+.trace b{color:#ff6b8b;font-weight:900}
+.flatline{margin-top:12px;padding:14px;border:2px solid #ff003c;background:#2a0010cc;color:#ffd6de;font-size:.88rem;line-height:1.5;box-shadow:0 0 24px #ff003c55}
+.flatline p{margin:0 0 8px}
+.fl-head{color:#ff3d6b;font-weight:900;letter-spacing:.2em}
+.fl-fact{color:#7dffb0}
+.hack.small{padding:10px 20px;font-size:1rem}
 .status{min-height:2.6em;margin:12px 0 0;color:#7dffb0;font-size:.85rem}
 .note{margin:4px 0 0;font-size:.72rem;opacity:.7}
 .shards ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
