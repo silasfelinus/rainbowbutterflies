@@ -125,6 +125,15 @@ useSeoMeta({
       </div>
     </section>
 
+    <a class="play-strip" data-testid="home-play" href="/play">
+      <span class="play-strip-icon" aria-hidden="true">🎮</span>
+      <span class="play-strip-copy">
+        <strong>Play today’s quests</strong>
+        <small>A daily maze, the Kind Arcade, badges and three new quests every day.</small>
+      </span>
+      <b>Play →</b>
+    </a>
+
     <nav class="tile-grid" aria-label="Places to go">
       <a
         v-for="tile in tiles"
@@ -148,6 +157,8 @@ useSeoMeta({
       <a href="/build">Build with Kind Robots</a>
       <a href="/mission">Mission & values</a>
       <a href="/malaria">Against Malaria, {{ malariaVibes.length }} ways</a>
+      <a href="/play">Play</a>
+      <a href="/play/arcade">Kind Arcade</a>
       <a href="/economy">Kind Economy</a>
       <a :href="kindRobotsUrl" target="_blank" rel="noopener noreferrer">Kind Robots</a>
       <a href="/privacy">Privacy</a>
@@ -276,6 +287,63 @@ h1 {
 .more-links a:focus-visible {
   outline: 3px solid #ffd23f;
   outline-offset: 3px;
+}
+
+.play-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #0f766e, #3ddc97 60%, #ffd23f);
+  color: #fff;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12), 0 12px 24px rgba(15, 118, 110, 0.18);
+  transition: transform 0.15s ease;
+}
+
+.play-strip:hover {
+  transform: translateY(-3px);
+}
+
+.play-strip-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.play-strip-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.play-strip-copy strong {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.play-strip-copy small {
+  font-size: 0.85rem;
+  opacity: 0.95;
+}
+
+.play-strip b {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f766e;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-strip {
+    transition: none;
+  }
+
+  .play-strip:hover {
+    transform: none;
+  }
 }
 
 .tile-grid {
