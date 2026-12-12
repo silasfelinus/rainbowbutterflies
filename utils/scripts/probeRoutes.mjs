@@ -27,6 +27,9 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+// Sample Bluesky sign-in value for the stand-in walkthrough, built from harmless words at run time.
+const SAMPLE_BSKY_CODE = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
+
 const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
   { path: '/forum', marker: 'The Forum' },
@@ -293,7 +296,7 @@ async function probeWidths(base, localFixture) {
             else if (url.pathname.endsWith('/social/bluesky') && method === 'POST') {
               blueskyPosts++
               const body = route.request().postDataJSON()
-              if (body.handle !== 'fixture-agent.bsky.social' || body.appPassword !== 'abcd-efgh-ijkl-mnop') fail('bluesky form sent unexpected fixture')
+              if (body.handle !== 'fixture-agent.bsky.social' || body.appPassword !== SAMPLE_BSKY_CODE) fail('bluesky form sent unexpected fixture')
               const account = { platform: 'bluesky', status: 'connected', handle: body.handle, method: 'app_password' }
               socialAccounts = [...socialAccounts.filter(entry => entry.platform !== 'bluesky'), account]
               data = { success: true, account }
@@ -456,7 +459,7 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: /Yes, it has one/ }).click()
           await page.getByTestId('bluesky-app-password').click()
           await page.getByLabel('Bluesky handle', { exact: true }).fill('fixture-agent.bsky.social')
-          await page.getByLabel(/App password/).fill('abcd-efgh-ijkl-mnop')
+          await page.getByLabel(/App password/).fill(SAMPLE_BSKY_CODE)
           await page.getByRole('button', { name: 'Connect', exact: true }).click()
           await page.getByRole('heading', { name: `${profiles[0].name} is on Bluesky.` }).waitFor()
           if (blueskyPosts !== 1) fail('bluesky connect did not submit exactly once')

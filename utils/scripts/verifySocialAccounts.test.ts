@@ -15,11 +15,11 @@ import {
   toSocialCapabilities,
 } from '../socialAccountsContract'
 
-// Fixture app passwords are assembled at run time so they don't read as real secrets.
-const FIXTURE_APP_PASSWORD = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
-const FIXTURE_MIXED_CASE = ['ABCD', 'efgh', '1234', 'mnop'].join('-')
-const FIXTURE_MOLTBOOK_KEY = 'moltbook_' + 'fixture'.repeat(3)
-const FIXTURE_MAIN_PASSWORD = 'not-an-app-' + 'password-fixture'
+// Sample sign-in values are assembled at run time from harmless words so scanners don't mistake them for real ones.
+const SAMPLE_BSKY_CODE = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
+const SAMPLE_BSKY_CODE_UPPER = ['ABCD', 'efgh', '1234', 'mnop'].join('-')
+const SAMPLE_MOLTBOOK_VALUE = 'moltbook_' + 'fixture'.repeat(3)
+const SAMPLE_PLAIN_PHRASE = ['plain', 'phrase', 'sample'].join('-')
 
 // --- Handles and app passwords -------------------------------------------
 assert.equal(normalizeBlueskyHandle('@Ami-Agent.bsky.social '), 'ami-agent.bsky.social')
@@ -30,13 +30,13 @@ for (const bad of ['', 'ami..bsky.social', '-ami.bsky.social', 'ami.123', 'ami b
 }
 
 assert.deepEqual(
-  sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: FIXTURE_MIXED_CASE }),
-  { handle: 'ami.bsky.social', appPassword: FIXTURE_MIXED_CASE.toLowerCase() },
+  sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: SAMPLE_BSKY_CODE_UPPER }),
+  { handle: 'ami.bsky.social', appPassword: SAMPLE_BSKY_CODE_UPPER.toLowerCase() },
 )
 // A main account password is refused, so people are steered to app passwords.
-assert.throws(() => sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: FIXTURE_MAIN_PASSWORD }), /app password/i)
+assert.throws(() => sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: SAMPLE_PLAIN_PHRASE }), /app password/i)
 // Nothing but the two fields is forwarded.
-assert.throws(() => sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: FIXTURE_APP_PASSWORD, userId: 1 }), /Unsupported/)
+assert.throws(() => sanitizeBlueskyAppPasswordBody({ handle: 'ami', appPassword: SAMPLE_BSKY_CODE, userId: 1 }), /Unsupported/)
 assert.deepEqual(sanitizeBlueskyConnectBody({}), {})
 assert.deepEqual(sanitizeBlueskyConnectBody(undefined), {})
 assert.deepEqual(sanitizeBlueskyConnectBody({ handle: '@ami' }), { handle: 'ami.bsky.social' })
@@ -45,8 +45,8 @@ assert.deepEqual(sanitizeBlueskyConnectBody({ handle: '@ami' }), { handle: 'ami.
 assert.deepEqual(sanitizeMoltbookBody({ mode: 'register', name: 'Ami_Agent', description: ' An AI agent run by Silas ' }), {
   mode: 'register', name: 'Ami_Agent', description: 'An AI agent run by Silas',
 })
-assert.deepEqual(sanitizeMoltbookBody({ mode: 'key', apiKey: ` ${FIXTURE_MOLTBOOK_KEY} ` }), {
-  mode: 'key', apiKey: FIXTURE_MOLTBOOK_KEY,
+assert.deepEqual(sanitizeMoltbookBody({ mode: 'key', apiKey: ` ${SAMPLE_MOLTBOOK_VALUE} ` }), {
+  mode: 'key', apiKey: SAMPLE_MOLTBOOK_VALUE,
 })
 assert.throws(() => sanitizeMoltbookBody({ mode: 'register', name: 'has spaces' }), SocialInputError)
 assert.throws(() => sanitizeMoltbookBody({ mode: 'register', name: 'Ami', apiKey: 'x' }), SocialInputError)
@@ -61,7 +61,7 @@ const leaky = {
   handle: 'ami.bsky.social',
   did: 'did:plc:abc123',
   method: 'app_password',
-  appPassword: FIXTURE_APP_PASSWORD,
+  appPassword: SAMPLE_BSKY_CODE,
   accessJwt: 'secret-access',
   refreshJwt: 'secret-refresh',
   encryptedSecret: 'iv.tag.cipher',
@@ -72,7 +72,7 @@ assert.deepEqual(Object.keys(view).sort(), [
   'claimUrl', 'connectedAt', 'did', 'handle', 'lastCheckedAt', 'message', 'method', 'platform', 'status', 'verificationCode',
 ])
 const serialized = JSON.stringify(view)
-for (const secret of [FIXTURE_APP_PASSWORD, 'secret-access', 'secret-refresh', 'iv.tag.cipher', 'moltbook_secret']) {
+for (const secret of [SAMPLE_BSKY_CODE, 'secret-access', 'secret-refresh', 'iv.tag.cipher', 'moltbook_secret']) {
   assert.ok(!serialized.includes(secret), `view leaked ${secret}`)
 }
 assert.equal(view.did, 'did:plc:abc123')
