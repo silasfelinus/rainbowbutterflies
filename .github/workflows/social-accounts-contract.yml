@@ -6,7 +6,7 @@ on:
     paths:
       - 'utils/socialAccountsContract.ts'
       - 'server/utils/socialAccounts.ts'
-      - 'server/api/agents/profiles/[[]id]/social/**'
+      - 'server/api/agents/profiles/\[id\]/social/**'
       - 'app/pages/agents/**'
       - 'app/components/social-agent-picker.vue'
       - 'app/composables/useAgentSocial.ts'
@@ -17,7 +17,7 @@ on:
     paths:
       - 'utils/socialAccountsContract.ts'
       - 'server/utils/socialAccounts.ts'
-      - 'server/api/agents/profiles/[[]id]/social/**'
+      - 'server/api/agents/profiles/\[id\]/social/**'
       - 'app/pages/agents/**'
       - 'app/components/social-agent-picker.vue'
       - 'app/composables/useAgentSocial.ts'
