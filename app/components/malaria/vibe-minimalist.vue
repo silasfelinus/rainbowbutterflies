@@ -52,6 +52,10 @@ function less() {
         >Give.</a>
       </p>
 
+      <div class="sleeper" :class="{ covered: enough }">
+        <svg v-if="enough" class="canopy" viewBox="0 0 60 60" aria-hidden="true">
+          <path d="M8 52 L8 24 Q30 2 52 24 L52 52" />
+        </svg>
       <button
         class="dot"
         type="button"
@@ -59,7 +63,9 @@ function less() {
         @click="more"
       />
 
-      <p class="enough" aria-live="polite">{{ enough ? 'Enough.' : '' }}</p>
+      </div>
+
+      <p class="enough" aria-live="polite">{{ enough ? 'Enough. One net, one sleeper, one night.' : '' }}</p>
     </div>
 
     <div class="corner-left">
@@ -100,7 +106,13 @@ function less() {
 .foot{display:grid;gap:6px;max-width:420px}
 .foot-link{justify-self:start;max-width:100%;font-size:11px;color:#111;word-break:break-all;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 .notes{margin:0;font-size:10px;line-height:1.6;color:#999}
+.sleeper{position:relative;display:grid;place-items:center;width:60px;height:60px}
+.sleeper .dot{position:relative;z-index:1;margin-top:14px}
+.canopy{position:absolute;inset:0;width:60px;height:60px;fill:none;stroke:#111;stroke-width:1;stroke-dasharray:120;stroke-dashoffset:120;animation:draw 3s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sleeper.covered .dot{transform:none;cursor:default}
 @media(prefers-reduced-motion:reduce){
+  .canopy{stroke-dashoffset:0}
   .minimalist *{animation:none!important;transition:none!important}
 }
 </style>

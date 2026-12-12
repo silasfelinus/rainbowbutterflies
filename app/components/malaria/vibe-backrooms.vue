@@ -50,6 +50,33 @@ const whisper = computed(() => {
   return 'The fluorescent lights hum at a frequency best described as "beige".'
 })
 
+// Uncanny events: every so often, something small and strange (and polite) happens.
+type Uncanny = { id: string; text: string; icon?: string }
+const EVENTS: Uncanny[] = [
+  { id: 'flicker', text: 'The lights flicker twice. Then they apologize.' },
+  { id: 'phone', icon: '📞', text: 'Somewhere a phone rings once. It was a wrong number. It was looking for a net.' },
+  { id: 'butterfly', icon: '🦋', text: 'A small butterfly drifts past. It is not a mosquito. It wants you to know that.' },
+  { id: 'sign', icon: '⚠️', text: 'A wet floor sign appears. The floor has always been wet. The sign is new.' },
+  { id: 'steps', icon: '👣', text: 'Footsteps in the next room. They stop when you stop. They are also looking for the exit.' },
+  { id: 'deja', text: 'This room looks exactly like room 0001. It is not. It just admires room 0001.' },
+]
+const uncanny = ref<(Uncanny & { key: number }) | null>(null)
+let lastEventAt = -10
+let lastEventId = ''
+function maybeUncanny() {
+  uncanny.value = null
+  if (steps.value < 3 || steps.value - lastEventAt < 3 || Math.random() > 0.35) return
+  const pool = EVENTS.filter(e => e.id !== lastEventId)
+  const e = pool[Math.floor(Math.random() * pool.length)] ?? EVENTS[0]!
+  lastEventAt = steps.value
+  lastEventId = e.id
+  uncanny.value = { ...e, key: steps.value }
+  if (humming.value && e.id === 'phone') {
+    synth.tone(440, 0.4, 'sine', 0.03, 0.1)
+    synth.tone(480, 0.4, 'sine', 0.03, 0.1)
+  }
+}
+
 function go(d: Dir) {
   if (!canGo(d)) {
     status.value = 'You walk into the wallpaper. It is softer than you expected. It gently suggests another direction.'
@@ -63,7 +90,8 @@ function go(d: Dir) {
   const key = `${pos.value.x},${pos.value.y}`
   if (!visited.value.includes(key)) visited.value.push(key)
   if (humming.value) synth.tone(70, 0.09, 'triangle', 0.05)
-  status.value = `Level 0, room ${current.value.no}. The sign reads: ${current.value.sign}`
+  maybeUncanny()
+  status.value = `Level 0, room ${current.value.no}. The sign reads: ${current.value.sign}${uncanny.value ? ` ${uncanny.value.text}` : ''}`
 }
 
 function toggleHum() {
@@ -126,7 +154,7 @@ const cells = computed(() => {
     </header>
 
     <section class="explore" aria-label="The rooms">
-      <div class="room" :class="{ exit: current.exit }">
+      <div class="room" :class="{ exit: current.exit, flickering: uncanny?.id === 'flicker' }">
         <Transition :name="reducedMotion ? 'none' : `walk-${lastDir}`" mode="out-in">
           <div :key="current.no" class="view">
             <div class="ceiling"><span class="lamp near" /><span class="lamp far" /></div>
@@ -139,6 +167,7 @@ const cells = computed(() => {
             <span v-if="canGo('north')" class="gap gap-n" aria-hidden="true" />
             <span class="notice" aria-hidden="true"><i /><i /><i /></span>
             <span v-if="current.prop" class="prop" aria-hidden="true">{{ current.prop }}</span>
+            <span v-if="uncanny?.icon" :key="uncanny.key" :class="['odd', `odd-${uncanny.id}`]" aria-hidden="true">{{ uncanny.icon }}</span>
             <template v-if="current.exit">
               <span class="exit-sign" aria-hidden="true">EXIT</span>
               <button class="door" type="button" :class="{ open: doorOpen }" :aria-expanded="doorOpen" aria-controls="exit-way" @click="openDoor">
@@ -172,6 +201,7 @@ const cells = computed(() => {
           <a v-else class="through" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Step through: give to the Against Malaria Foundation ↗</a>
         </div>
       </article>
+      <p v-if="uncanny" :key="uncanny.key" class="odd-note" aria-hidden="true">{{ uncanny.text }}</p>
       <p class="sr" aria-live="polite">{{ status }}</p>
       <p v-if="status && status.startsWith('You walk into')" class="bump">{{ status }}</p>
     </section>
@@ -253,5 +283,14 @@ h1{margin:12px 0 6px;font-size:clamp(1.7rem,6vw,3.2rem);font-weight:400;letter-s
 .walk-south-enter-from{transform:scale(1.5);opacity:0}.walk-south-leave-to{transform:scale(.7);opacity:0}
 .walk-east-enter-from{transform:translateX(35%);opacity:0}.walk-east-leave-to{transform:translateX(-35%);opacity:0}
 .walk-west-enter-from{transform:translateX(-35%);opacity:0}.walk-west-leave-to{transform:translateX(35%);opacity:0}
+.room.flickering .view{animation:room-flicker 1.1s steps(1) 1}
+@keyframes room-flicker{0%,100%{filter:none}15%{filter:brightness(.35)}25%{filter:none}40%{filter:brightness(.25)}55%{filter:none}}
+.odd{left:22%;top:66%;font-size:clamp(1.1rem,4.5vw,2rem);filter:sepia(.4);animation:odd-in 1.2s ease both}
+.odd-butterfly{top:40%;animation:odd-drift 4s ease-in-out both}
+.odd-steps{left:46%;top:82%;opacity:.6}
+@keyframes odd-in{from{opacity:0}to{opacity:1}}
+@keyframes odd-drift{from{transform:translate(-40px,20px);opacity:0}30%{opacity:1}to{transform:translate(260px,-60px);opacity:0}}
+.odd-note{margin:0 auto;max-width:760px;padding:8px 12px;border-left:4px solid #2b2610;background:rgba(255,250,210,.55);font-style:italic;font-size:.92rem;animation:odd-in 1.2s ease both}
+@media(prefers-reduced-motion:reduce){.room.flickering .view,.odd,.odd-note{animation:none!important}.odd-butterfly{opacity:1}}
 @media(prefers-reduced-motion:reduce){.buzz,.lamp.far{animation:none}.door .panel,.exitway,[class*='walk-']{transition:none!important}}
 </style>
