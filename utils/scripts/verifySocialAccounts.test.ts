@@ -7,8 +7,10 @@ import {
   emptySocialAccount,
   moltbookSteps,
   normalizeBlueskyHandle,
+  readBlueskyConfirmToken,
   safeBlueskyAuthorizeUrl,
   sanitizeBlueskyAppPasswordBody,
+  sanitizeBlueskyConfirmBody,
   sanitizeBlueskyConnectBody,
   sanitizeMoltbookBody,
   toSocialAccountView,
@@ -96,9 +98,31 @@ assert.deepEqual(toSocialCapabilities({ storageReady: 'yes', blueskyOAuth: true 
 // OAuth only ever sends people to Bluesky's own sign-in pages.
 assert.equal(safeBlueskyAuthorizeUrl('https://bsky.social/oauth/authorize?x=1'), 'https://bsky.social/oauth/authorize?x=1')
 assert.ok(safeBlueskyAuthorizeUrl('https://morel.us-east.host.bsky.network/oauth/authorize'))
-for (const url of ['https://bsky.social.evil.example/oauth', 'http://bsky.social/oauth', 'https://evil.example', 42]) {
+assert.ok(safeBlueskyAuthorizeUrl('https://pds.example.org/oauth/authorize'), 'self-hosted accounts sign in on their own server')
+for (const url of [
+  'http://bsky.social/oauth',
+  'https://localhost/oauth',
+  'https://127.0.0.1/oauth',
+  'https://[::1]/oauth',
+  'https://bsky.social:8443/oauth',
+  'https://user:pw@bsky.social/oauth',
+  'https://router.local/oauth',
+  'javascript:alert(1)',
+  42,
+]) {
   assert.equal(safeBlueskyAuthorizeUrl(url), null, String(url))
 }
+
+// --- Connect with Bluesky: the one-time code on the way back --------------
+const SAMPLE_CONFIRM = 'c'.repeat(43)
+assert.equal(readBlueskyConfirmToken(SAMPLE_CONFIRM), SAMPLE_CONFIRM)
+assert.equal(readBlueskyConfirmToken([SAMPLE_CONFIRM]), SAMPLE_CONFIRM)
+for (const bad of ['short', SAMPLE_CONFIRM + '!', undefined, 7]) {
+  assert.equal(readBlueskyConfirmToken(bad), null, String(bad))
+}
+assert.deepEqual(sanitizeBlueskyConfirmBody({ token: SAMPLE_CONFIRM }), { token: SAMPLE_CONFIRM })
+assert.throws(() => sanitizeBlueskyConfirmBody({ token: 'short' }), SocialInputError)
+assert.throws(() => sanitizeBlueskyConfirmBody({ token: SAMPLE_CONFIRM, extra: 1 }), SocialInputError)
 
 // --- Step progress --------------------------------------------------------
 assert.deepEqual(blueskySteps(emptySocialAccount('bluesky'), false).map((s) => s.state), ['current', 'todo', 'todo'])
@@ -114,7 +138,7 @@ assert.ok(SOCIAL_LINKS.moltbookHome.startsWith('https://www.moltbook.com'))
 // --- Server routes: session first, cleaned bodies, Kind Robots storage only ---
 const routeDir = 'server/api/agents/profiles/[id]/social'
 const files = [
-  'index.get.ts', 'bluesky.post.ts', 'bluesky.delete.ts', 'bluesky/connect.post.ts', 'moltbook.post.ts', 'moltbook.delete.ts', 'moltbook/refresh.post.ts',
+  'index.get.ts', 'bluesky.post.ts', 'bluesky.delete.ts', 'bluesky/connect.post.ts', 'bluesky/confirm.post.ts', 'moltbook.post.ts', 'moltbook.delete.ts', 'moltbook/refresh.post.ts',
 ]
 assert.deepEqual(
   [...readdirSync(routeDir, { recursive: true })].filter((f) => String(f).endsWith('.ts')).map(String).sort(),
@@ -135,6 +159,8 @@ for (const file of files) {
 assert.match(readFileSync(`${routeDir}/bluesky.post.ts`, 'utf8'), /sanitizeBlueskyAppPasswordBody/)
 assert.match(readFileSync(`${routeDir}/moltbook.post.ts`, 'utf8'), /sanitizeMoltbookBody/)
 assert.match(readFileSync(`${routeDir}/bluesky/connect.post.ts`, 'utf8'), /safeBlueskyAuthorizeUrl/)
+assert.match(readFileSync(`${routeDir}/bluesky/confirm.post.ts`, 'utf8'), /sanitizeBlueskyConfirmBody/)
+assert.match(readFileSync(`${routeDir}/bluesky/confirm.post.ts`, 'utf8'), /\/bluesky\/oauth-confirm/)
 
 // --- Pages: separate screens, secrets cleared, links present -------------
 const hub = readFileSync('app/pages/agents/social/index.vue', 'utf8')
@@ -146,6 +172,8 @@ assert.match(bluesky, /SOCIAL_LINKS\.blueskyAppPasswords/)
 assert.match(bluesky, /SOCIAL_LINKS\.blueskySignup/)
 assert.match(bluesky, /type="password"/)
 assert.match(bluesky, /appPassword\.value = ''/)
+assert.match(bluesky, /finishBlueskySignIn/)
+assert.match(bluesky, /delete query\[BLUESKY_CONFIRM_PARAM\]/)
 assert.match(moltbook, /apiKey\.value = ''/)
 assert.match(moltbook, /account\.claimUrl/)
 assert.match(moltbook, /verificationCode/)
