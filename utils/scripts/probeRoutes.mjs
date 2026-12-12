@@ -50,6 +50,7 @@ const ROUTES = [
   { path: '/servers', marker: 'Bring your own pixels.' },
   { path: '/notifications', marker: 'Choose what is worth interrupting you for.' },
   { path: '/settings', marker: 'Your account, in one place.' },
+  { path: '/my-page', marker: 'Tell the studio how your page should feel.' },
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
   { path: '/economy', marker: 'Make the money claims' },
