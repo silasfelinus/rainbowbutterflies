@@ -9,9 +9,16 @@ import { malariaFacts, malariaShareLinks, malariaVibes } from '../../app/data/ma
 assert.ok(malariaVibes.length >= 20, 'Silas asked for at least 20 vibes')
 const slugs = new Set(malariaVibes.map(vibe => vibe.slug))
 assert.equal(slugs.size, malariaVibes.length, 'vibe slugs must be unique')
-for (const required of ['classic', 'sappy', 'sarcastic', 'rude', 'heartstrings', 'kawaii', 'punk', 'cartoon', 'minimalist', 'backrooms', 'terminal', 'pigeon', 'maximalist', 'cyberpunk', 'artistic']) {
+for (const required of ['classic', 'sappy', 'sarcastic', 'rude', 'heartstrings', 'kawaii', 'punk', 'cartoon', 'minimalist', 'backrooms', 'terminal', 'pigeon', 'maximalist', 'cyberpunk', 'artistic', 'ransom']) {
   assert.ok(slugs.has(required), `missing requested vibe ${required}`)
 }
+
+// The dark humor vibe threatens a butterfly and immediately can't go through
+// with it. Keep it cartoonish: no guns, blood or harm, and the turn must land.
+const ransom = readFileSync('app/components/malaria/vibe-ransom.vue', 'utf8')
+assert.doesNotMatch(ransom, /\b(gun|pistol|rifle|bullet|blood|kill|dead|die)\b|🔫|🩸/i)
+assert.match(ransom, /we cannot do it/i)
+assert.match(ransom, /never in danger/i)
 
 const page = readFileSync('app/pages/malaria/[vibe].vue', 'utf8')
 const picker = readFileSync('app/pages/malaria/index.vue', 'utf8')

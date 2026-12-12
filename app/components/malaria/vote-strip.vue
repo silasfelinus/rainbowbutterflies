@@ -7,7 +7,7 @@ const { up, down, shares, countsReady, myVote, thanks, vote } = useMalariaVotes(
 
 <template>
   <section class="vote-strip" aria-labelledby="vote-title" data-testid="malaria-votes">
-    <h2 id="vote-title">Did the {{ name }} vibe land?</h2>
+    <h2 id="vote-title">Did this vibe land?</h2>
     <div class="vote-buttons">
       <button
         type="button"

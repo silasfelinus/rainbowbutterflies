@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch, type Component } from 'vue'
-import { findMalariaVibe, malariaVibePath, nextMalariaVibe, randomMalariaVibe } from '~/data/malariaVibes'
+import { findMalariaVibe, malariaVibePath, malariaVibes, nextMalariaVibe, randomMalariaVibe } from '~/data/malariaVibes'
 
 // Each vibe is a full-screen experience, so no app navigation here: just a
 // small floating bar to pick another vibe, share this one, or donate.
@@ -44,6 +44,7 @@ const views: Record<string, () => Promise<Component>> = {
   zen: () => import('~/components/malaria/vibe-zen.vue'),
   'mission-control': () => import('~/components/malaria/vibe-mission-control.vue'),
   'quiz-show': () => import('~/components/malaria/vibe-quiz-show.vue'),
+  ransom: () => import('~/components/malaria/vibe-ransom.vue'),
 }
 
 const view = computed(() => (vibe.value ? defineAsyncComponent(views[vibe.value.slug]!) : null))
@@ -60,7 +61,7 @@ function surprise() {
 
 useSeoMeta({
   title: () => `Against Malaria, the ${vibe.value?.name} way`,
-  description: () => `${vibe.value?.tagline} One of 25 ways to meet the Against Malaria fundraiser. Every net costs about US$2.`,
+  description: () => `${vibe.value?.tagline} One of ${malariaVibes.length} ways to meet the Against Malaria fundraiser. Every net costs about US$2.`,
   ogTitle: () => `Against Malaria, but make it ${vibe.value?.name.toLowerCase()} ${vibe.value?.emoji}`,
   ogDescription: () => `${vibe.value?.tagline} Pick a vibe, then help buy bed nets.`,
   ogUrl: () => shareUrl.value,
