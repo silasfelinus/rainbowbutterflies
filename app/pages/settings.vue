@@ -99,6 +99,10 @@ onMounted(() => {
             <p>How you appear in the community. Your profile stays private until you list it.</p>
           </header>
           <SettingsProfile :username="username" />
+          <div class="summary-row">
+            <p>Want your page to look different? Leave a note and a studio agent restyles it.</p>
+            <a class="secondary" href="/my-page">Restyle my page</a>
+          </div>
         </section>
 
         <section id="notifications" class="panel">

@@ -59,7 +59,7 @@ const icons = {
   you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
 }
 
-const accountPaths = ['/settings', '/notifications', '/login', '/messages']
+const accountPaths = ['/settings', '/notifications', '/login', '/messages', '/my-page']
 
 const navItems = computed<NavItem[]>(() => {
   const signedIn = authState.value.authenticated

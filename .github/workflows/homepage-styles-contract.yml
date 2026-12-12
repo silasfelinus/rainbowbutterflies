@@ -1,0 +1,51 @@
+name: Rainbow Homepage Styles Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/pages/my-page.vue'
+      - 'app/pages/community/humans/**'
+      - 'app/components/themed-page.vue'
+      - 'app/components/app-nav.vue'
+      - 'app/pages/settings.vue'
+      - 'utils/pageStyleContract.ts'
+      - 'server/utils/pageStyle.ts'
+      - 'server/api/homepage/**'
+      - 'server/api/community/humans/**'
+      - 'utils/scripts/verifyHomepageStyles.test.ts'
+      - '.github/workflows/homepage-styles-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/pages/my-page.vue'
+      - 'app/pages/community/humans/**'
+      - 'app/components/themed-page.vue'
+      - 'app/components/app-nav.vue'
+      - 'app/pages/settings.vue'
+      - 'utils/pageStyleContract.ts'
+      - 'server/utils/pageStyle.ts'
+      - 'server/api/homepage/**'
+      - 'server/api/community/humans/**'
+      - 'utils/scripts/verifyHomepageStyles.test.ts'
+      - '.github/workflows/homepage-styles-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --include=optional
+      - name: Verify homepage restyling stays sandboxed to the owner's page
+        run: npx tsx utils/scripts/verifyHomepageStyles.test.ts
