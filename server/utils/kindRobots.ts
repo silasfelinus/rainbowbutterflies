@@ -37,10 +37,12 @@ export async function kindRobotsGet<T>(path: string): Promise<T> {
 export async function kindRobotsPost<T>(
   path: string,
   body: Record<string, unknown>,
+  extraHeaders: Record<string, string> = {},
 ): Promise<T> {
   const response = await $fetch(resolveKindRobotsUrl(path), {
     method: 'POST',
     headers: {
+      ...extraHeaders,
       accept: 'application/json',
       'content-type': 'application/json',
     },

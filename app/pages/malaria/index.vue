@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import type { SecretVibeTile } from '~~/utils/secretVibeSpec'
 import { malariaFacts, malariaVibePath, malariaVibes, randomMalariaVibe } from '~/data/malariaVibes'
 
 const config = useRuntimeConfig()
@@ -7,6 +8,19 @@ const fundraiserUrl = config.public.fundraiserUrl as string
 const siteUrl = (config.public.siteUrl as string).replace(/\/$/, '')
 const pickerUrl = `${siteUrl}/malaria`
 const sharing = ref(false)
+
+// Hidden vibes visitors have found. Loaded in the browser so the picker never
+// waits on it; if Kind Robots is away the shelf just stays empty.
+const found = ref<SecretVibeTile[]>([])
+onMounted(async () => {
+  try {
+    const response = await $fetch<{ success: boolean; data: { tiles: SecretVibeTile[] } | null }>('/api/mission/secret-vibes')
+    if (response.success && response.data) found.value = response.data.tiles
+  } catch {}
+})
+function addFound(tile: SecretVibeTile) {
+  if (!found.value.some((item) => item.slug === tile.slug)) found.value = [...found.value, tile]
+}
 
 function surprise() {
   void navigateTo(malariaVibePath(randomMalariaVibe().slug))
@@ -52,6 +66,10 @@ useSeoMeta({
         <small>{{ vibe.tagline }}</small>
       </a>
     </nav>
+
+    <MalariaSecretShelf :tiles="found" />
+
+    <MalariaIdeaBox @found="addFound" />
 
     <p class="footnote">
       Every vibe links to the same place: the {{ malariaFacts.fundraiserName }} fundraiser at the Against Malaria Foundation.

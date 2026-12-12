@@ -16,6 +16,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     kindRobotsBaseUrl: process.env.KIND_ROBOTS_BASE_URL || 'https://kindrobots.org',
     rainbowSessionSecret: process.env.RAINBOW_SESSION_SECRET || '',
+    // Optional. When set here and on Kind Robots, only this server can unlock
+    // secret pitch styles. Human-gated secret, like the session secret.
+    rainbowVaultKey: process.env.RAINBOW_VAULT_KEY || '',
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || defaultSiteUrl,
       canonicalDomain: 'rainbowbutterflies.org',

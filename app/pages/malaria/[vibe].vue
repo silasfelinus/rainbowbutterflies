@@ -14,7 +14,10 @@ const siteUrl = (config.public.siteUrl as string).replace(/\/$/, '')
 const slug = computed(() => String(route.params.vibe ?? ''))
 const vibe = computed(() => findMalariaVibe(slug.value))
 
-if (!vibe.value) {
+// Not a public vibe: it may be a hidden one that a visitor has found, which
+// MalariaSecretPage loads (and 404s) on its own. Anything that could never be
+// a vibe slug stops here.
+if (!vibe.value && !/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/.test(slug.value)) {
   throw createError({ statusCode: 404, statusMessage: 'That vibe is not on the menu (yet).', fatal: true })
 }
 
@@ -59,7 +62,7 @@ function surprise() {
   void navigateTo(malariaVibePath(randomMalariaVibe(slug.value).slug))
 }
 
-useSeoMeta({
+if (vibe.value) useSeoMeta({
   title: () => `Against Malaria, the ${vibe.value?.name} way`,
   description: () => `${vibe.value?.tagline} One of ${malariaVibes.length} ways to meet the Against Malaria fundraiser. Every net costs about US$2.`,
   ogTitle: () => `Against Malaria, but make it ${vibe.value?.name.toLowerCase()} ${vibe.value?.emoji}`,
@@ -68,7 +71,7 @@ useSeoMeta({
   ogType: 'website',
   twitterCard: 'summary',
 })
-useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
+if (vibe.value) useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
 </script>
 
 <template>
@@ -88,6 +91,7 @@ useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
 
     <MalariaShareSheet v-if="sharing" :url="shareUrl" :text="shareText" :title="`Against Malaria, the ${vibe.name} way`" :pitch="vibe.slug" @close="sharing = false" />
   </div>
+  <MalariaSecretPage v-else :slug="slug" />
 </template>
 
 <style scoped>

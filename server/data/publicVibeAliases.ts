@@ -1,0 +1,31 @@
+// Words that point a suggestion at one of the public vibes, so a visitor who
+// asks for "detective" is sent to the noir page instead of being thanked for
+// an idea that already exists. Keys are public vibe slugs.
+export const publicVibeAliases: Record<string, string[]> = {
+  classic: ['classic', 'normal', 'standard', 'serious', 'plain', 'straightforward'],
+  sappy: ['sappy', 'sweet', 'greeting card', 'sentimental', 'cheesy', 'wholesome', 'mushy'],
+  sarcastic: ['sarcastic', 'sarcasm', 'ironic', 'snarky', 'deadpan', 'passive aggressive'],
+  rude: ['rude', 'roast', 'insulting', 'mean', 'savage', 'swearing', 'angry'],
+  heartstrings: ['heartstrings', 'sad', 'emotional', 'tearjerker', 'heartfelt', 'touching', 'tear jerker'],
+  kawaii: ['kawaii', 'anime', 'cute', 'chibi', 'sparkles', 'magical girl', 'manga'],
+  punk: ['punk', 'british punk', 'oi', 'safety pin', 'mohawk', 'anarchy'],
+  cartoon: ['cartoon', 'saturday morning', 'theme song', 'animated', 'kids show', 'animation'],
+  minimalist: ['minimalist', 'minimal', 'minimalism', 'simple', 'less is more'],
+  backrooms: ['backrooms', 'liminal', 'liminal space', 'creepypasta', 'noclip'],
+  terminal: ['terminal', 'command line', 'text adventure', 'old school', 'retro computer', 'ascii', 'dos prompt'],
+  pigeon: ['pigeon', 'carrier pigeon', 'homing pigeon', 'letter by bird'],
+  telegraph: ['telegraph', 'morse', 'morse code', 'telegram'],
+  maximalist: ['maximalist', 'maximal', 'maximalism', 'over the top', 'chaos', 'chaotic'],
+  cyberpunk: ['cyberpunk', 'hacker', 'hacking', 'dystopia', 'dystopian', 'neon city', 'cyber'],
+  artistic: ['artistic', 'art', 'painting', 'gallery', 'museum', 'abstract', 'fine art'],
+  documentary: ['documentary', 'nature documentary', 'wildlife', 'nature show', 'safari'],
+  infomercial: ['infomercial', 'but wait', 'as seen on tv', 'late night tv', 'teleshopping', 'commercial'],
+  sports: ['sports', 'sport', 'football', 'soccer', 'basketball', 'play by play', 'commentator', 'sportscaster'],
+  noir: ['noir', 'film noir', 'detective', 'private eye', 'gumshoe', 'mystery', 'whodunit'],
+  medieval: ['medieval', 'proclamation', 'olde', 'king', 'queen', 'knight', 'royal', 'middle ages', 'castle'],
+  corporate: ['corporate', 'business', 'synergy', 'office', 'powerpoint', 'startup', 'linkedin', 'slide deck'],
+  zen: ['zen', 'zen garden', 'meditation', 'calm', 'mindful', 'mindfulness', 'peaceful', 'relaxing'],
+  'mission-control': ['space', 'rocket', 'nasa', 'astronaut', 'mission control', 'launch', 'outer space', 'spaceship'],
+  'quiz-show': ['quiz', 'quiz show', 'game show', 'trivia', 'gameshow'],
+  ransom: ['dark humor', 'dark humour', 'ransom', 'ransom note', 'edgy', 'black comedy'],
+}
