@@ -65,6 +65,7 @@ function commitLetter() {
   decoded.value = (decoded.value + (DECODE[sequence.value] ?? '?')).slice(-36)
   sequence.value = ''
   eggs()
+  checkChallenge()
   wordTimer = setTimeout(() => {
     if (decoded.value && !decoded.value.endsWith(' ')) decoded.value += ' '
   }, UNIT * 22)
@@ -79,10 +80,56 @@ function eggs() {
   else if (d.endsWith('T')) reply.value = 'A HANDSOME DASH STOP THAT IS A T STOP'
   else reply.value = `RECEIVED ${d.slice(-1)} STOP CARRY ON STOP`
 }
+// Guided challenge: send NET, then SOS, then AMI. The decoder checks as you go.
+const CHALLENGES = [
+  { word: 'NET', done: 'NET RECEIVED STOP ONE NET SHELTERS ABOUT ' },
+  { word: 'SOS', done: 'SOS RECEIVED STOP HELP IS ABOUT ' },
+  { word: 'AMI', done: 'AMI RECEIVED STOP YOU ARE NOW A CERTIFIED AMI OPERATOR STOP' },
+]
+const challengeIndex = ref(0)
+const challengeProgress = ref(0)
+const challengeDone = ref(false)
+const certified = ref(false)
+const challenge = computed(() => CHALLENGES[challengeIndex.value] ?? CHALLENGES[0]!)
+const challengeLetters = computed(() => challenge.value.word.split('').map((ch, i) => ({
+  ch,
+  code: (MORSE[ch] ?? '').replace(/\./g, '·').replace(/-/g, '−'),
+  state: i < challengeProgress.value ? 'sent' : i === challengeProgress.value && !challengeDone.value ? 'next' : 'todo',
+})))
+function checkChallenge() {
+  if (challengeDone.value) return
+  const d = decoded.value.replace(/\s+/g, '')
+  const word = challenge.value.word
+  let best = 0
+  for (let k = word.length; k > 0; k--) {
+    if (d.endsWith(word.slice(0, k))) { best = k; break }
+  }
+  challengeProgress.value = best
+  if (best === word.length) {
+    challengeDone.value = true
+    if (challengeIndex.value === CHALLENGES.length - 1) certified.value = true
+    if (sound.value) [523, 659, 784].forEach((f, i) => synth.tone(f, 0.15, 'sine', 0.05, 0.2 + i * 0.15))
+  }
+}
+const challengeMessage = computed(() => {
+  if (!challengeDone.value) return `SEND ${challenge.value.word} STOP ${challengeProgress.value} OF ${challenge.value.word.length} LETTERS STOP`
+  if (challenge.value.word === 'NET') return `${challenge.value.done}${facts.peoplePerNet} SLEEPERS STOP`
+  if (challenge.value.word === 'SOS') return `${challenge.value.done}${facts.netCostLabel.toUpperCase()} PER NET STOP`
+  return challenge.value.done
+})
+function nextChallenge() {
+  if (challengeIndex.value >= CHALLENGES.length - 1) return
+  challengeIndex.value++
+  challengeProgress.value = 0
+  challengeDone.value = false
+  resetTapes()
+}
+
 function resetTapes() {
   clearGaps()
   sequence.value = ''
   decoded.value = ''
+  if (!challengeDone.value) challengeProgress.value = 0
   reply.value = 'TAPE CLEARED STOP'
 }
 
@@ -180,6 +227,17 @@ onBeforeUnmount(() => {
         <button type="button" class="brass" @click="resetTapes">Clear the tape</button>
         <button type="button" class="brass" :aria-pressed="sound" @click="sound = !sound">{{ sound ? 'Sounder: on' : 'Sounder: off' }}</button>
       </div>
+      <div class="challenge" aria-live="polite">
+        <p class="lbl">OPERATOR CHALLENGE {{ challengeIndex + 1 }} OF {{ CHALLENGES.length }}</p>
+        <ol class="letters">
+          <li v-for="(l, i) in challengeLetters" :key="i" :class="l.state">
+            <b>{{ l.ch }}</b><span>{{ l.code }}</span>
+          </li>
+        </ol>
+        <p class="cmsg">{{ challengeMessage }}</p>
+        <button v-if="challengeDone && challengeIndex < CHALLENGES.length - 1" type="button" class="brass" @click="nextChallenge">Next challenge</button>
+        <p v-if="certified" class="cert">★ CERTIFIED AMI TELEGRAPH OPERATOR ★<br /><a :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">CELEBRATE WITH A NET STOP ↗</a></p>
+      </div>
       <details class="cheat">
         <summary>Morse cheat sheet</summary>
         <ul><li v-for="s in sheet" :key="s.ch"><b>{{ s.ch }}</b> {{ s.code }}</li></ul>
@@ -250,6 +308,15 @@ h2{margin:0 0 6px;font-size:1.3rem;font-weight:400;font-variant:small-caps;lette
 .brass.big{font-size:1.15rem;padding:13px 22px}
 .brass:disabled{opacity:.55;cursor:wait}
 .brass:focus-visible,.cheat summary:focus-visible,.wireit:focus-visible,.counter a:focus-visible{outline:3px dashed #f1d391;outline-offset:3px}
+.challenge{margin-top:14px;padding:12px 14px;border:1px solid #8a6a3a;border-radius:6px;background:rgba(0,0,0,.2)}
+.letters{display:flex;gap:10px;margin:8px 0;padding:0;list-style:none}
+.letters li{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 8px;border:2px solid #5a4424;border-radius:6px;font-family:'Courier New',monospace;color:#c9b48a}
+.letters li b{font-size:1.4rem}
+.letters li.next{border-color:#f1d391;color:#f1d391}
+.letters li.sent{border-color:#7fbf6a;background:rgba(127,191,106,.18);color:#e7f5d9}
+.cmsg{margin:6px 0;font-family:'Courier New',monospace;letter-spacing:.06em;color:#f3e6c4}
+.cert{margin:8px 0 0;font-family:'Courier New',monospace;color:#f1d391;text-align:center}
+.cert a{color:#f1d391}
 .cheat{margin-top:14px}
 .cheat summary{cursor:pointer;font-variant:small-caps;letter-spacing:.08em;color:#f1d391}
 .cheat ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px 10px;margin:10px 0 0;padding:0;list-style:none;font:.9rem 'Courier New',monospace}
