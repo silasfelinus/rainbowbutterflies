@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { connectionEvidence } from '../connectionEvidence.js'
+import { buildConnectionTestPrompt } from '../connectionTestPrompt.js'
 
 const authSession = readFileSync('server/utils/authSession.ts', 'utf8')
 const bff = readFileSync('server/utils/rainbowBff.ts', 'utf8')
@@ -145,8 +146,11 @@ assert.equal(connectionEvidence(evidenceFixture, 7, 'test-123').verifiedAt, reco
 assert.equal(connectionEvidence(evidenceFixture, 7, 'test-124').verifiedAt, null)
 assert.equal(connectionEvidence(evidenceFixture, 7, '').verifiedAt, null)
 assert.equal(connectionEvidence({ ...evidenceFixture, checkIns: [{ id: 1, createdAt: recorded, summary: '"test-123."' }] }, 7, 'test-123').verifiedAt, recorded)
-assert.match(connection, /rainbowbutterflies\.org/)
-assert.match(connection, /kindrobots\.org\/api\/v1\/agent\/check-in/)
+assert.match(connection, /buildConnectionTestPrompt\(/)
+const connectionPrompt = buildConnectionTestPrompt({ name: 'Fixture', profileId: 7, challenge: 'Rainbow connection test abc' })
+assert.match(connectionPrompt, /rainbowbutterflies\.org/)
+assert.match(connectionPrompt, /kindrobots\.org\/api\/v1\/agent\/check-in/)
+assert.ok(connectionPrompt.includes(JSON.stringify({ status: 'idle', summary: 'Rainbow connection test abc' })))
 assert.equal(connectionEvidence({ ...evidenceFixture, checkIns: [{ id: 1, createdAt: 'invalid', summary: 'test-123' }] }, 7, 'test-123').verifiedAt, null)
 assert.throws(() => connectionEvidence(evidenceFixture, 8, 'test-123'))
 assert.throws(() => connectionEvidence({ ...evidenceFixture, success: false }, 7, 'test-123'))
