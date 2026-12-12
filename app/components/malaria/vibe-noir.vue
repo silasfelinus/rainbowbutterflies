@@ -32,6 +32,33 @@ const cardEls: (HTMLElement | null)[] = []
 let typer: ReturnType<typeof setInterval> | null = null
 
 const solved = computed(() => order.value.length === clues.length)
+
+// The line-up: once every clue is up, the reader names the culprit. Wrong
+// picks get an alibi; only the right one closes the case.
+type Suspect = { id: string, emoji: string, name: string, alibi: string }
+const suspects: Suspect[] = [
+  { id: 'moth', emoji: '🦋', name: 'The Moth', alibi: 'Spent the whole night circling the porch light. Twelve witnesses. All moths, but still.' },
+  { id: 'fly', emoji: '🪰', name: 'The Housefly', alibi: 'Annoying, sure. Day shift, though. Clocked out at sundown.' },
+  { id: 'anopheles', emoji: '🦟', name: 'The Anopheles mosquito', alibi: '' },
+  { id: 'ladybug', emoji: '🐞', name: 'The Ladybug', alibi: 'Eats aphids, minds the roses. Cleanest record in the garden.' },
+]
+const accused = ref<string | null>(null)
+const cleared = ref<string[]>([])
+const caught = computed(() => accused.value === 'anopheles')
+const lastAlibi = computed(() => suspects.find(x => x.id === accused.value && x.alibi)?.alibi ?? '')
+
+function accuse(s: Suspect) {
+  accused.value = s.id
+  if (s.id === 'anopheles') {
+    tone(196, 0.5, 'triangle', 0.05)
+    tone(247, 0.5, 'triangle', 0.05, 0.12)
+    tone(294, 0.7, 'triangle', 0.05, 0.24)
+    return
+  }
+  if (!cleared.value.includes(s.id)) cleared.value.push(s.id)
+  tone(98, 0.25, 'sawtooth', 0.05)
+  tone(92, 0.4, 'sawtooth', 0.05, 0.3)
+}
 const stringPath = computed(() => order.value.map(i => points.value[i]).filter((p): p is Point => Boolean(p)).map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '))
 
 function setCard(el: Element | ComponentPublicInstance | null, i: number) {
@@ -121,7 +148,24 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <section v-if="solved" class="closed" aria-live="polite">
+    <section v-if="solved && !caught" class="lineup" aria-labelledby="lineup-title">
+      <h2 id="lineup-title">The line-up</h2>
+      <p class="hint">Four usual suspects under the hot light. One of them works nights. Point the finger.</p>
+      <div class="suspects">
+        <button
+          v-for="s in suspects" :key="s.id" type="button" class="suspect" :class="{ cleared: cleared.includes(s.id) }"
+          :disabled="cleared.includes(s.id)" :aria-label="cleared.includes(s.id) ? `${s.name}, cleared` : `Accuse ${s.name}`"
+          @click="accuse(s)"
+        >
+          <span class="mug" aria-hidden="true">{{ s.emoji }}</span>
+          <span class="name">{{ s.name }}</span>
+          <span v-if="cleared.includes(s.id)" class="alibi-tag" aria-hidden="true">ALIBI</span>
+        </button>
+      </div>
+      <p class="alibi" aria-live="polite">{{ lastAlibi }}</p>
+    </section>
+
+    <section v-if="caught" class="closed" aria-live="polite">
       <p class="closed-stamp">CASE CLOSED</p>
       <p><b>The culprit:</b> the Anopheles mosquito. Small. Patient. Works the night shift.</p>
       <p><b>The solution:</b> nets. Long-lasting, insecticide-treated, hung over the bed. {{ facts.netCostLabel }} a piece. The kind of muscle that never sleeps so you can.</p>
@@ -168,6 +212,16 @@ h1{margin:6px 0 10px;font-family:Georgia,serif;font-size:clamp(1.8rem,6vw,3rem);
 .back{transform:rotateY(180deg);background:#fff;font-size:.78rem;line-height:1.4;font-family:Georgia,serif}
 .back b{font-family:'Courier New',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
 .card:focus-visible,.lamp:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.lineup{position:relative;max-width:900px;margin:30px auto 0}
+.lineup h2{margin:0;font-size:1.5rem;letter-spacing:.08em;text-transform:uppercase}
+.suspects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,44%),1fr));gap:12px;padding:18px;background:repeating-linear-gradient(0deg,#1c1c1c 0 28px,#262626 28px 30px);border:2px solid #444}
+.suspect{position:relative;display:grid;justify-items:center;gap:6px;min-height:120px;padding:14px 8px;border:2px solid #e8e8e8;background:#111;color:#e8e8e8;font:700 .85rem 'Courier New',monospace;cursor:pointer}
+.suspect:hover:not(:disabled){background:#2a2a2a}
+.suspect.cleared{opacity:.45;cursor:default}
+.mug{font-size:2.4rem;filter:grayscale(1) contrast(1.2)}
+.alibi-tag{position:absolute;top:8px;right:8px;padding:2px 6px;border:2px solid #e8e8e8;font-size:.62rem;letter-spacing:.14em;transform:rotate(8deg)}
+.suspect:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.alibi{min-height:1.5em;margin:10px 0 0;color:#d9d4c7;font-style:italic}
 .closed{margin-top:34px;padding:22px;background:#0b0b0b;border:2px solid #e8e8e8;line-height:1.6;animation:fade .8s ease}
 .closed-stamp{display:inline-block;margin:0 0 10px;padding:4px 14px;border:4px solid #e8e8e8;font:900 clamp(1.4rem,6vw,2.4rem) 'Courier New',monospace;letter-spacing:.14em;transform:rotate(-6deg)}
 .hire{display:inline-block;margin-top:8px;padding:12px 22px;background:#e8e8e8;color:#0b0b0b;font:700 1rem 'Courier New',monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
