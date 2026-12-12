@@ -206,18 +206,42 @@ export function toSocialCapabilities(value: unknown): SocialCapabilities {
   }
 }
 
-/** Kind Robots may only send people to Bluesky's own sign-in pages. */
+/**
+ * Kind Robots may only send people to a public https sign-in page. Bluesky
+ * hosts most accounts, but a self-hosted account signs in on its own server,
+ * so any public https host is allowed. Local, IP-address and odd-port links are
+ * never followed.
+ */
 export function safeBlueskyAuthorizeUrl(value: unknown): string | null {
   if (typeof value !== 'string') return null
   try {
     const url = new URL(value)
+    const host = url.hostname.toLowerCase()
     if (url.protocol !== 'https:' || url.username || url.password) return null
-    return url.hostname === 'bsky.social' || url.hostname.endsWith('.bsky.network') || url.hostname === 'bsky.app'
-      ? url.toString()
-      : null
+    if (url.port && url.port !== '443') return null
+    if (!host.includes('.') || host.endsWith('.local') || host.endsWith('.internal')) return null
+    if (host === 'localhost' || host.endsWith('.localhost')) return null
+    if (/^[0-9.]+$/.test(host) || host.includes(':') || host.startsWith('[')) return null
+    return url.toString()
   } catch {
     return null
   }
+}
+
+export const BLUESKY_CONFIRM_PARAM = 'bluesky_confirm'
+const CONFIRM_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,64}$/
+
+/** The one-time code Kind Robots adds when Bluesky sends the person back. */
+export function readBlueskyConfirmToken(value: unknown): string | null {
+  const raw = Array.isArray(value) ? value[0] : value
+  return typeof raw === 'string' && CONFIRM_TOKEN_PATTERN.test(raw) ? raw : null
+}
+
+export function sanitizeBlueskyConfirmBody(value: unknown) {
+  const body = onlyFields(value, ['token'])
+  const token = readBlueskyConfirmToken(body.token)
+  if (!token) throw new SocialInputError('That Bluesky sign-in link is not valid. Please start again.')
+  return { token }
 }
 
 export type WizardStep = { key: string; label: string; detail: string; state: 'done' | 'current' | 'todo' }

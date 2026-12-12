@@ -47,6 +47,13 @@ const icons = {
     'M15 12.5h.01',
     'M9 16.5h6',
   ],
+  play: [
+    'M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z',
+    'M7 11v3',
+    'M5.5 12.5h3',
+    'M16 12h.01',
+    'M18 13.5h.01',
+  ],
   mission: ['M12 20.5s-8-5-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6-8 11-8 11z'],
   workspace: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
   you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
@@ -62,6 +69,7 @@ const navItems = computed<NavItem[]>(() => {
     { label: 'Community', href: '/community', icon: 'community', color: '#ffd23f', reach: 'wide', match: p => p.startsWith('/community') },
     { label: 'Create', href: '/generate', icon: 'create', color: '#3ddc97', reach: 'all', match: p => p === '/generate' || p === '/build' || p === '/servers' },
     { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => p.startsWith('/agents') },
+    { label: 'Play', href: '/play', icon: 'play', color: '#3ddc97', reach: 'wide', match: p => p.startsWith('/play') },
     { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'wide', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') || p.startsWith('/fundraisers') },
   ]
   if (signedIn) {

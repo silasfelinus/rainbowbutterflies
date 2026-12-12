@@ -12,6 +12,7 @@ const canNativeShare = ref(false)
 if (import.meta.client) canNativeShare.value = typeof navigator.share === 'function'
 
 const nuxtApp = useNuxtApp()
+const quests = useRainbowQuests()
 
 function urlFor(channel: string) {
   return props.pitch ? pitchShareUrl(props.url, channel) : props.url
@@ -24,6 +25,7 @@ const links = computed(() => malariaShareLinks(props.url, props.text, urlFor))
 // visitor or the person they share with is sent.
 function track(channel: string) {
   if (props.pitch) nuxtApp.$missionPitchEvent?.('pitch_share', props.pitch, channel)
+  quests.record('pitch-share')
 }
 
 async function copyLink() {
