@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
 // Extremely rude: a loving comedy roast of the reader. Feed your excuses into
 // the Excuse Shredder and get roasted, then fact-checked. Give in for respect.
-const { fundraiserUrl, fundraiserLabel, facts, netsFor, peopleFor } = useMalariaPitch()
+const { fundraiserUrl, fundraiserLabel, facts, netsFor, peopleFor, reducedMotion } = useMalariaPitch()
 const { tone } = useTinySynth()
 
 type Excuse = { id: string; label: string; roast: string; fact: string }
@@ -54,6 +54,40 @@ const generic = [
   'Bold of you to type that out loud where everyone can see it.',
 ]
 
+// Typed excuses get a roast that fits, picked by keyword. Still loving, still loud.
+const keywordRoasts: { words: string[]; roast: string }[] = [
+  { words: ['money', 'cash', 'poor', 'rent', 'bills', 'afford', 'paycheck', 'payday'], roast: 'Money talk, huh? You found money for that third streaming service you forgot you have. Two dollars. We believe in you. Barely.' },
+  { words: ['busy', 'time', 'work', 'meeting', 'schedule'], roast: 'Too busy? You have spent longer typing this excuse than the donation takes. We timed it. The stopwatch is disappointed.' },
+  { words: ['tired', 'sleepy', 'nap', 'bed'], roast: 'Tired? Fantastic. Then you know exactly how much a good night of sleep is worth. Funny how that works.' },
+  { words: ['cat', 'dog', 'pet', 'hamster', 'parrot', 'goldfish'], roast: 'Your pet did not say no. Your pet cannot read. Leave the animal out of this, coward.' },
+  { words: ['tomorrow', 'later', 'soon', 'someday', 'weekend'], roast: 'Tomorrow. The magical land where all your good intentions go to retire. It has a pool. Nobody ever leaves.' },
+  { words: ['trust', 'scam', 'fake', 'doubt', 'proof'], roast: 'Suspicious? Good. Go read the receipts. Then come back and be wrong somewhere else.' },
+  { words: ['mosquito', 'bug', 'insect', 'buzz'], roast: 'Defending the mosquito again. Do they pay you? Is it in blood? Do NOT answer that.' },
+  { words: ['already', 'gave', 'donated', 'donate'], roast: 'Already gave? Look at you, collecting good deeds like trading cards. Go on. Complete the set.' },
+  { words: ['wifi', 'phone', 'internet', 'battery', 'laptop'], roast: 'Tech trouble, typed on working tech. On the internet. That you are using. Right now. Incredible stuff.' },
+]
+
+function roastFor(text: string, fallbackIndex: number) {
+  const lower = text.toLowerCase()
+  const match = keywordRoasts.find(k => k.words.some(w => new RegExp(`\\b${w}`).test(lower)))
+  return match?.roast ?? generic[fallbackIndex % generic.length] ?? 'No.'
+}
+
+// The paper strips that fall out of the shredder. Pure decoration.
+const STRIPS = 8
+const shredding = ref<{ text: string; key: number } | null>(null)
+let shredTimer: ReturnType<typeof setTimeout> | undefined
+function feedToShredder(text: string) {
+  if (reducedMotion.value) return
+  shredding.value = { text, key: Date.now() }
+  if (shredTimer) clearTimeout(shredTimer)
+  shredTimer = setTimeout(() => { shredding.value = null }, 1300)
+  if (horn.value) {
+    for (let i = 0; i < 6; i++) tone(180 + (i % 2) * 40, 0.05, 'square', 0.03, i * 0.07)
+  }
+}
+onBeforeUnmount(() => { if (shredTimer) clearTimeout(shredTimer) })
+
 const current = ref<{ excuse: string; roast: string; fact: string } | null>(null)
 const custom = ref('')
 const destroyed = ref(0)
@@ -73,6 +107,7 @@ function blast() {
 
 function shred(excuse: Excuse) {
   current.value = { excuse: excuse.label, roast: excuse.roast, fact: excuse.fact }
+  feedToShredder(excuse.label)
   destroyed.value++
   shakeKey.value++
   blast()
@@ -87,9 +122,10 @@ function shredCustom() {
       fact: `Meanwhile, ${facts.netCostLabel} buys a net. Type that.`,
     }
   } else {
+    feedToShredder(text)
     current.value = {
       excuse: text,
-      roast: generic[destroyed.value % generic.length] ?? 'No.',
+      roast: roastFor(text, destroyed.value),
       fact: `About US$${facts.netCostUsd} buys a net that covers about ${facts.peoplePerNet} people. Your excuse covers nobody.`,
     }
   }
@@ -145,6 +181,18 @@ function surrender() {
           <button type="submit" class="feed">SHRED IT</button>
         </div>
       </form>
+
+      <div class="machine" aria-hidden="true">
+        <div class="mouth"><span class="teeth" /></div>
+        <div v-if="shredding" :key="shredding.key" class="strips">
+          <span
+            v-for="n in STRIPS"
+            :key="n"
+            class="strip"
+            :style="{ '--i': n - 1, '--n': STRIPS, '--tilt': `${((n * 37) % 15) - 7}deg` }"
+          >{{ shredding.text }}</span>
+        </div>
+      </div>
 
       <div class="output" aria-live="polite">
         <article v-if="current" :key="shakeKey" class="roast">
@@ -224,6 +272,14 @@ function surrender() {
 .pay.big .give{background:#7a1d00;color:#fff;transform:none;box-shadow:6px 6px 0 #3b1600}
 .url{margin:10px 0 0;font-weight:900;word-break:break-all}
 .fine{margin:14px auto 0;max-width:620px;font-size:.75rem;line-height:1.5;opacity:.92}
+.machine{position:relative;height:74px;margin-top:16px}
+.mouth{position:absolute;inset:0 0 auto;height:22px;background:#333;border:3px solid #ffcc00;border-radius:4px}
+.teeth{position:absolute;left:8px;right:8px;top:7px;height:4px;background:repeating-linear-gradient(90deg,#ffcc00 0 6px,transparent 6px 12px)}
+.strips{position:absolute;left:0;right:0;top:18px;height:56px;overflow:hidden}
+.strip{position:absolute;top:0;left:0;width:100%;padding:6px 12px;background:#fff;color:#111;font-weight:900;white-space:nowrap;overflow:hidden;
+  clip-path:inset(0 calc(100% - (var(--i) + 1) * 100% / var(--n)) 0 calc(var(--i) * 100% / var(--n)));
+  animation:fall 1.2s cubic-bezier(.4,0,.8,.6) forwards;animation-delay:calc(var(--i) * 25ms)}
+@keyframes fall{0%{transform:translateY(-40px)}35%{transform:translateY(0) rotate(0)}100%{transform:translateY(70px) rotate(var(--tilt));opacity:0}}
 @media(prefers-reduced-motion:reduce){
   .rude *,.rude{animation:none!important;transition:none!important}
 }
