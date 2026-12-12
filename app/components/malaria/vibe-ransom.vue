@@ -5,6 +5,19 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 // then the kidnappers immediately fall apart, because we are not about that.
 // The butterfly is never harmed. The swatter only ever finds mosquitoes.
 const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor, peopleFor } = useMalariaPitch()
+const { tone } = useTinySynth()
+
+// Sound only ever follows a click. The menace sting is three low notes,
+// and then the nerve goes and it turns into a wobbly kazoo.
+const soundOn = ref(false)
+function sting() {
+  if (!soundOn.value) return
+  ;[110, 98, 82].forEach((f, i) => tone(f, 0.45, 'sawtooth', 0.07, i * 0.38))
+  ;[523, 587, 523, 494, 523].forEach((f, i) => tone(f, 0.16, 'sawtooth', 0.035, 1.35 + i * 0.17))
+}
+function boop(f = 660) {
+  if (soundOn.value) tone(f, 0.08, 'triangle', 0.05)
+}
 
 type Stage = 'threat' | 'crumble' | 'free'
 
@@ -50,6 +63,7 @@ function clearTimers() {
 function crumble() {
   if (stage.value !== 'threat') return
   clearTimers()
+  sting()
   stage.value = 'crumble'
   if (reducedMotion.value) {
     linesShown.value = crumbleLines.length
@@ -67,6 +81,7 @@ function crumble() {
 
 function release() {
   clearTimers()
+  boop(880)
   linesShown.value = crumbleLines.length
   stage.value = 'free'
 }
@@ -78,11 +93,38 @@ function onDonateClick() {
 
 function pet() {
   petCount.value++
+  boop(990 + Math.min(petCount.value, 8) * 40)
+}
+
+// The negotiation: the reader names a price and the two kidnappers, who are
+// clearly new at this, argue themselves into a cheaper and kinder deal.
+type Offer = { dollars: number; tall: string; short: string }
+const offers: Offer[] = [
+  { dollars: 4, tall: 'Four dollars? That is barely a ransom.', short: 'It is two whole nets though. Take it, take it.' },
+  { dollars: 20, tall: 'Twenty. Fine. We accept your terms.', short: 'We did not have terms. We had a flyswatter.' },
+  { dollars: 50, tall: 'Fifty?! We would have taken four.', short: 'Do not tell them that. Say thank you.' },
+  { dollars: 100, tall: 'A hundred. I need to sit down.', short: 'I am naming the butterfly after you.' },
+]
+const chosen = ref<Offer | null>(null)
+function negotiate(offer: Offer) {
+  chosen.value = offer
+  boop(440 + offer.dollars * 2)
 }
 
 // The swatter's new and only job.
 type Mosquito = { id: number; x: number; y: number; swatted: boolean }
 const mosquitoes = ref<Mosquito[]>([])
+let driftTimer: ReturnType<typeof setInterval> | null = null
+
+// Mosquitoes wander unless the visitor asked for less motion; buttons stay
+// focusable either way, so the keyboard can swat them too.
+function drift() {
+  for (const m of mosquitoes.value) {
+    if (m.swatted) continue
+    m.x = Math.min(90, Math.max(8, m.x + Math.round(Math.random() * 24 - 12)))
+    m.y = Math.min(78, Math.max(10, m.y + Math.round(Math.random() * 20 - 10)))
+  }
+}
 const swatted = computed(() => mosquitoes.value.filter((m) => m.swatted).length)
 const swatDone = computed(() => mosquitoes.value.length > 0 && swatted.value === mosquitoes.value.length)
 
@@ -93,10 +135,16 @@ function startSwatting() {
     y: 10 + Math.round(Math.random() * 70),
     swatted: false,
   }))
+  if (!reducedMotion.value) driftTimer = setInterval(drift, 800)
 }
 
 function swat(m: Mosquito) {
   m.swatted = true
+  boop(330)
+  if (swatDone.value && driftTimer) {
+    clearInterval(driftTimer)
+    driftTimer = null
+  }
 }
 
 const nets = computed(() => netsFor(20))
@@ -109,12 +157,16 @@ onMounted(() => {
   }, 1000)
 })
 
-onBeforeUnmount(clearTimers)
+onBeforeUnmount(() => {
+  clearTimers()
+  if (driftTimer) clearInterval(driftTimer)
+})
 </script>
 
 <template>
   <main id="main-content" class="ransom" :class="`stage-${stage}`">
     <div class="lamp" aria-hidden="true" />
+    <button type="button" class="sound" :aria-pressed="soundOn" @click="soundOn = !soundOn">{{ soundOn ? '🔊 Sound on' : '🔈 Sound off' }}</button>
 
     <h1 class="note" :aria-label="stage === 'threat' ? demand : 'We cannot do it. Please donate anyway.'">
       <template v-if="stage === 'threat'">
@@ -158,6 +210,17 @@ onBeforeUnmount(clearTimers)
           A bed net costs {{ facts.netCostLabel }} and protects about {{ facts.peoplePerNet }} people while they sleep.
           US$20 buys about {{ nets }} nets, enough for about {{ people }} people.
         </p>
+        <div class="haggle" aria-labelledby="haggle-title">
+          <p id="haggle-title" class="haggle-title">Negotiate with the kidnappers</p>
+          <div class="offers">
+            <button v-for="o in offers" :key="o.dollars" type="button" class="offer" :aria-pressed="chosen?.dollars === o.dollars" @click="negotiate(o)">Offer US${{ o.dollars }}</button>
+          </div>
+          <div v-if="chosen" class="banter" aria-live="polite">
+            <p><span class="who">The tall one:</span> {{ chosen.tall }}</p>
+            <p><span class="who">The short one:</span> {{ chosen.short }}</p>
+            <p class="deal">US${{ chosen.dollars }} buys about {{ netsFor(chosen.dollars) }} nets, enough for about {{ peopleFor(chosen.dollars) }} people.</p>
+          </div>
+        </div>
         <p v-if="donated" class="thanks">You met our demands. The butterfly was never in danger, and now some kids are a bit safer too.</p>
         <div class="choices">
           <a class="pay" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer" @click="donated = true">Donate (no threats this time)</a>
@@ -192,7 +255,7 @@ onBeforeUnmount(clearTimers)
 </template>
 
 <style scoped>
-.ransom{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;min-height:100dvh;overflow:hidden;padding:36px 16px 130px;background:radial-gradient(ellipse at 50% 0%,#3a3226 0%,#16141a 60%,#0b0a0d 100%);color:#f5e6c8;font-family:Georgia,'Times New Roman',serif;text-align:center}
+.ransom{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;min-height:100dvh;overflow:hidden;padding:64px 16px 130px;background:radial-gradient(ellipse at 50% 0%,#3a3226 0%,#16141a 60%,#0b0a0d 100%);color:#f5e6c8;font-family:Georgia,'Times New Roman',serif;text-align:center}
 .lamp{position:absolute;top:-120px;left:50%;width:420px;max-width:100%;height:520px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 30%,rgba(255,226,150,.22),transparent 65%);pointer-events:none}
 .note{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:min(640px,100%);margin:0;line-height:1}
 .cut{display:inline-block;min-width:.8em;padding:4px 5px;font-size:clamp(1.3rem,6vw,2.4rem);font-weight:900;box-shadow:2px 3px 0 rgba(0,0,0,.45);transform:rotate(var(--tilt));animation:slap .35s cubic-bezier(.2,1.6,.4,1) both}
@@ -211,6 +274,18 @@ onBeforeUnmount(clearTimers)
 .swatter.lowered{animation:none;transform:rotate(80deg) translate(40px,10px);opacity:.55;transition:transform 1.2s ease,opacity 1.2s ease}
 @keyframes menace{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(-15deg)}}
 .hearts{position:absolute;left:0;right:0;top:-6px;font-size:1.1rem;letter-spacing:2px}
+.sound{position:absolute;top:10px;right:10px;z-index:2;min-height:40px;padding:0 12px;border:1px solid rgba(255,233,184,.4);border-radius:6px;background:rgba(0,0,0,.35);color:#ffe9b8;font:inherit;font-size:.8rem;cursor:pointer}
+.sound:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.haggle{margin-top:6px;padding:14px;border:2px dashed rgba(255,233,184,.4);border-radius:8px;text-align:left}
+.haggle-title{margin:0 0 8px;font-weight:800;color:#ffe9b8}
+.offers{display:flex;flex-wrap:wrap;gap:8px}
+.offer{min-height:44px;padding:0 14px;border:2px solid #ffe9b8;border-radius:6px;background:transparent;color:#ffe9b8;font:inherit;font-weight:700;cursor:pointer}
+.offer[aria-pressed='true']{background:#ffe9b8;color:#1a140c}
+.offer:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.banter{display:grid;gap:4px;margin-top:10px;animation:fade .5s ease both}
+.banter p{margin:0;line-height:1.45}
+.who{font-family:'Courier New',monospace;font-size:.82rem;color:#ffb3b3}
+.deal{margin-top:6px!important;color:#b8ffcf;font-weight:700}
 .timer{margin:0;font-family:'Courier New',monospace;font-size:1rem;color:#ffb3b3}
 .timer strong{font-size:1.4rem;color:#ff6b6b}
 .choices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
@@ -224,7 +299,7 @@ onBeforeUnmount(clearTimers)
 .thanks{margin:0;color:#b8ffcf;font-weight:700}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .swat-zone{position:relative;width:min(420px,100%);height:220px;border:2px solid rgba(255,233,184,.35);border-radius:12px;background:rgba(0,0,0,.25)}
-.mosquito{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;border-radius:50%;background:transparent;font-size:1.6rem;cursor:crosshair;animation:buzz .5s ease-in-out infinite alternate}
+.mosquito{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;transition:left .8s linear,top .8s linear;border:0;border-radius:50%;background:transparent;font-size:1.6rem;cursor:crosshair;animation:buzz .5s ease-in-out infinite alternate}
 .mosquito.gone{animation:none;cursor:default}
 .mosquito:focus-visible{outline:2px solid #ffe9b8}
 @keyframes buzz{from{transform:translate(-3px,1px)}to{transform:translate(3px,-2px)}}
