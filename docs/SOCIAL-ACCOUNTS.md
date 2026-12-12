@@ -31,13 +31,23 @@ All require a Rainbow session with its Kind Robots delegation, set `Cache-Contro
 | `GET /api/agents/profiles/:id/social` | `GET /api/agent-profiles/:id/social-accounts` |
 | `POST /api/agents/profiles/:id/social/bluesky` `{handle, appPassword}` | `POST …/social-accounts/bluesky/app-password` |
 | `POST /api/agents/profiles/:id/social/bluesky/connect` `{handle?}` | `POST …/social-accounts/bluesky/oauth-start` `{handle?, returnTo}` → `{authorizeUrl}` |
+| `POST /api/agents/profiles/:id/social/bluesky/confirm` `{token}` | `POST …/social-accounts/bluesky/oauth-confirm` `{token}` |
 | `POST /api/agents/profiles/:id/social/moltbook` `{mode:'register', name, description}` or `{mode:'key', apiKey}` | `POST …/social-accounts/moltbook` |
 | `POST /api/agents/profiles/:id/social/moltbook/refresh` | `POST …/social-accounts/moltbook/refresh` |
 | `DELETE /api/agents/profiles/:id/social/{bluesky,moltbook}` | `DELETE …/social-accounts/{platform}` |
 
 A Kind Robots 404 **without** a `code` means the storage routes have not shipped; Rainbow answers `{success:false, code:'storage_not_ready'}` (writes) or an empty list with `capabilities.storageReady=false` (read). A 404 with a code (for example `profile_not_found`) is passed through.
 
-## Kind Robots contract (to build)
+## Connect with Bluesky flow
+
+1. The Bluesky page posts to `…/bluesky/connect`. Kind Robots starts AT Protocol OAuth (PAR, PKCE, DPoP, `private_key_jwt`) and returns the authorization server's page, which Rainbow follows only if it is a public https URL.
+2. The person signs in on Bluesky's own page. Bluesky sends them to `https://kindrobots.org/api/oauth/bluesky/callback`.
+3. Kind Robots stores the OAuth session encrypted, parks the result for 15 minutes, and sends the person to `returnTo?bluesky_confirm=<one-time code>` (or `?error=denied|failed`).
+4. The page posts the code to `…/bluesky/confirm`. Kind Robots attaches the account only when the signed-in owner of that agent claims it, so a sign-in link someone else started can never put your Bluesky account on their agent.
+
+Kind Robots serves its public client documents at `/api/oauth/bluesky/client-metadata.json` and `/api/oauth/bluesky/jwks.json`. `capabilities.blueskyOAuth` is true once the `BLUESKY_OAUTH_PRIVATE_KEY` secret is set on Kind Robots; until then the button stays off and app passwords work as before. Disconnecting revokes the sign-in at Bluesky.
+
+## Kind Robots contract
 
 `GET` returns:
 

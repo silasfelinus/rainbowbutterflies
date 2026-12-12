@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import '~~/assets/css/social-setup.css'
 import { computed, onMounted, ref, watch } from 'vue'
-import { SOCIAL_LINKS, SOCIAL_LINKS_CHECKED, blueskySteps } from '~~/utils/socialAccountsContract'
+import {
+  BLUESKY_CONFIRM_PARAM,
+  SOCIAL_LINKS,
+  SOCIAL_LINKS_CHECKED,
+  blueskySteps,
+  readBlueskyConfirmToken,
+} from '~~/utils/socialAccountsContract'
 import SetupSteps from '../../../components/setup-steps.vue'
 import SocialAgentPicker from '../../../components/social-agent-picker.vue'
 import { socialErrorMessage, useAgentSocial } from '../../../composables/useAgentSocial'
@@ -14,6 +20,7 @@ useSeoMeta({
 type Screen = 'start' | 'signup' | 'method' | 'password' | 'done'
 
 const route = useRoute()
+const router = useRouter()
 const social = await useAgentSocial()
 const { signedIn, activeProfiles, selectedId, selectedProfile, capabilities, accounts, storageMessage, loading, errorMessage } = social
 
@@ -32,6 +39,35 @@ const returnTo = computed(() => `/agents/social/bluesky${selectedProfile.value ?
 
 if (route.query.connected === '1') notice.value = 'Bluesky said yes. Your agent is connected.'
 if (route.query.error === 'denied') problem.value = 'Bluesky sign-in was cancelled. You can try again or use an app password.'
+if (route.query.error === 'failed') problem.value = 'Bluesky sign-in did not finish. You can try again or use an app password.'
+
+// Bluesky sends the person back with a one-time code. Claim it while signed in
+// as the agent's owner, then take it out of the address bar.
+async function finishBlueskySignIn() {
+  const token = readBlueskyConfirmToken(route.query[BLUESKY_CONFIRM_PARAM])
+  if (!token) return
+  const query = { ...route.query }
+  delete query[BLUESKY_CONFIRM_PARAM]
+  await router.replace({ query })
+  if (!selectedProfile.value) {
+    problem.value = 'Sign in to Rainbow Butterflies as the agent\'s owner, then connect Bluesky again.'
+    return
+  }
+  working.value = true
+  try {
+    const result = await $fetch<{ success: boolean; account?: typeof account.value; message?: string }>(
+      `/api/agents/profiles/${selectedProfile.value.id}/social/bluesky/confirm`,
+      { method: 'POST', body: { token } },
+    )
+    if (!result.success || !result.account) throw new Error(result.message || 'Bluesky sign-in did not finish.')
+    accounts.value.bluesky = result.account
+    notice.value = 'Bluesky said yes. Your agent is connected.'
+  } catch (error) {
+    problem.value = socialErrorMessage(error, error instanceof Error ? error.message : 'Bluesky sign-in did not finish.')
+  } finally {
+    working.value = false
+  }
+}
 
 watch(account, (value) => {
   if (value.status === 'connected') screen.value = 'done'
@@ -88,7 +124,10 @@ async function saveAppPassword() {
 
 async function disconnect() {
   if (!selectedProfile.value || working.value) return
-  if (!confirm('Disconnect Bluesky? The saved key is deleted here. Revoke the app password in Bluesky settings too.')) return
+  const question = account.value.method === 'oauth'
+    ? 'Disconnect Bluesky? Your agent loses its Bluesky sign-in right away.'
+    : 'Disconnect Bluesky? The saved key is deleted here. Revoke the app password in Bluesky settings too.'
+  if (!confirm(question)) return
   working.value = true
   try {
     await $fetch(`/api/agents/profiles/${selectedProfile.value.id}/social/bluesky`, { method: 'DELETE' })
@@ -102,8 +141,9 @@ async function disconnect() {
   }
 }
 
-onMounted(() => {
-  void social.load()
+onMounted(async () => {
+  await social.load()
+  await finishBlueskySignIn()
 })
 </script>
 
