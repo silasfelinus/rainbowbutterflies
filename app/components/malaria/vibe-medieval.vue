@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 // Olde proclamation: break the royal wax seal, the scroll unrolls, the town
 // crier's bell rings on request, and a small jester heckles mosquitoes.
@@ -68,6 +68,53 @@ function jest() {
   }
 }
 
+// The Siege of Kindness: aim the catapult, mind the wind, and loose a rolled
+// net onto each hut in the village. Missing just covers a neighbour sooner.
+const HUTS = 5
+const power = ref(3)
+const wind = ref(0)
+const covered = ref<boolean[]>(Array.from({ length: HUTS }, () => false))
+const flying = ref(false)
+const landing = ref<number | null>(null)
+const shots = ref(0)
+const herald = ref('Set thy pull and loose a Nette upon the village.')
+const allCovered = computed(() => covered.value.every(Boolean))
+const windLabel = computed(() => wind.value === 0 ? 'still' : wind.value > 0 ? 'blowing toward the far huts' : 'blowing back toward the castle')
+
+function newWind() {
+  wind.value = Math.floor(Math.random() * 3) - 1
+}
+
+function loose() {
+  if (flying.value || allCovered.value) return
+  const spot = Math.min(HUTS, Math.max(1, power.value + wind.value)) - 1
+  shots.value++
+  landing.value = spot
+  flying.value = true
+  tone(160, 0.25, 'triangle', 0.06)
+  tone(320, 0.18, 'sine', 0.04, 0.2)
+  later(() => {
+    const already = covered.value[spot]
+    covered.value[spot] = true
+    flying.value = false
+    tone(already ? 300 : 660, 0.15, 'sine', 0.05)
+    herald.value = allCovered.value
+      ? `Every hut sleepeth safe, in ${shots.value} shots. Huzzah!`
+      : already
+        ? `Hut ${spot + 1} already had a Nette. The wind is a fickle knave.`
+        : `A Nette upon hut ${spot + 1}! Its sleepers rest easier.`
+    newWind()
+  }, reducedMotion.value ? 0 : 900)
+}
+
+function resetSiege() {
+  covered.value = covered.value.map(() => false)
+  shots.value = 0
+  herald.value = 'The village awaiteth more Nettes. (A new village, for the sake of the game.)'
+  newWind()
+}
+
+onMounted(newWind)
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
@@ -135,6 +182,31 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
       <p class="count">Gnattes insulted this day: {{ heckles }}</p>
     </aside>
 
+    <section class="siege" aria-labelledby="siege-title">
+      <h2 id="siege-title">The Siege of Kindness</h2>
+      <p class="siege-sub">Our only catapult flingeth Nettes. Aim for each hut in the village.</p>
+      <div class="field" aria-hidden="true">
+        <span class="catapult" :class="{ fire: flying }">🏰</span>
+        <span
+          v-if="flying && landing !== null" class="net-shot" :style="{ '--to': `${(landing + 1) * 15 + 10}%` }"
+        >🕸️</span>
+        <span v-for="(c, i) in covered" :key="i" class="hut" :class="{ netted: c }" :style="{ left: `${(i + 1) * 15 + 10}%` }">
+          <span class="roof">🛖</span><span v-if="c" class="canopy" />
+        </span>
+      </div>
+      <div class="aim">
+        <label>
+          <span>Pull: {{ power }} of {{ HUTS }}</span>
+          <input v-model.number="power" type="range" min="1" :max="HUTS" step="1" aria-label="Catapult pull, from the nearest hut to the farthest">
+        </label>
+        <p class="wind">Wind: {{ windLabel }}</p>
+        <button v-if="!allCovered" type="button" class="loose" :disabled="flying" @click="loose">Loose the Nette!</button>
+        <button v-else type="button" class="loose" @click="resetSiege">Another village</button>
+      </div>
+      <p class="herald" aria-live="polite">{{ herald }}</p>
+      <p class="siege-note">In truth each Nette costeth {{ facts.netCostLabel }} and is delivered by the Against Malaria Foundation and its partners, not by catapult.</p>
+    </section>
+
     <footer class="fine">
       <p>The {{ facts.fundraiserName }} fundraiser hath raised {{ facts.fundraiserRaised }} for {{ facts.fundraiserNets }} Nettes since {{ facts.fundraiserSince }}. Its address, for Messengers: <a :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">{{ fundraiserLabel }}</a>. Sources: {{ facts.whoSource }}; Against Malaria Foundation ({{ facts.asOf }}).</p>
     </footer>
@@ -181,6 +253,27 @@ h1 span{color:#fff3d6}
 .jester.hop span:first-child{animation:hop .5s ease}
 .bubble{margin:0;padding:10px 14px;max-width:min(420px,100%);background:#fff3d6;color:#2c1a0b;border-radius:14px;font-style:italic}
 .count{margin:0;font-size:.75rem;color:#e8cfa0}
+.siege{max-width:720px;margin:26px auto 0;padding:18px;border:3px double #d4a63a;border-radius:12px;background:rgba(42,7,7,.55);color:#f3e3bf;text-align:center}
+.siege h2{margin:0;font:400 clamp(1.6rem,6vw,2.2rem) 'Old English Text MT','Luminari',fantasy,Georgia,serif;color:#f3d27a}
+.siege-sub,.siege-note{margin:4px 0 0;font-style:italic;color:#e8cfa0;font-size:.9rem}
+.siege-note{margin-top:10px;font-size:.78rem}
+.field{position:relative;height:120px;margin:14px 0;border-radius:10px;background:linear-gradient(#5c86b8 0 55%,#4f7a34 55%);overflow:hidden}
+.catapult{position:absolute;left:4%;bottom:12px;font-size:2rem}
+.catapult.fire{animation:recoil .4s ease}
+.hut{position:absolute;bottom:10px;width:40px;margin-left:-20px;font-size:1.8rem;line-height:1}
+.roof{position:relative;z-index:1}
+.canopy{position:absolute;left:-6px;right:-6px;top:-8px;bottom:-4px;border:2px dashed #fff3d6;border-radius:50% 50% 8px 8px;background:rgba(255,243,214,.18)}
+.hut.netted .roof{filter:drop-shadow(0 0 6px #f3d27a)}
+.net-shot{position:absolute;left:8%;bottom:30px;font-size:1.4rem;animation:arc .9s ease-in forwards}
+.aim{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+.aim label{display:grid;gap:4px;font-weight:700}
+.aim input{width:min(220px,70vw);accent-color:#d4a63a}
+.wind{margin:0;font-style:italic}
+.loose{min-height:44px;padding:0 18px;border:3px double #d4a63a;border-radius:8px;background:#6b1d1d;color:#f3d27a;font:700 1rem Georgia,serif;cursor:pointer}
+.loose:disabled{opacity:.6;cursor:wait}
+.herald{min-height:1.5em;margin:10px 0 0;font-weight:700}
+@keyframes arc{0%{left:8%;bottom:30px}50%{bottom:100px}100%{left:var(--to);bottom:34px}}
+@keyframes recoil{50%{transform:rotate(-12deg)}}
 .fine{max-width:720px;margin:26px auto 0;color:#d9bf92;font-size:.74rem;line-height:1.6;text-align:center}
 .fine a{color:#f3d27a;word-break:break-all}
 button:focus-visible,a:focus-visible{outline:3px solid #f3d27a;outline-offset:3px}
@@ -188,5 +281,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #f3d27a;outline-offset:3p
 @keyframes swing{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
 @keyframes hop{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-18px) rotate(-12deg)}70%{transform:translateY(0) rotate(10deg)}}
 @keyframes ink{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:none}}
-@media(prefers-reduced-motion:reduce){.bell.ring span,.jester.hop span:first-child,.text{animation:none}.scroll,.half,.sigil{transition:none}}
+@media(prefers-reduced-motion:reduce){.bell.ring span,.jester.hop span:first-child,.text,.net-shot,.catapult.fire{animation:none}.scroll,.half,.sigil{transition:none}}
 </style>
