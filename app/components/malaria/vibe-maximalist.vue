@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
 // Maximalist: everything, all at once, then MORE. Each press of MORE adds a
 // layer of excess, up to chaos level 11, then TOO MUCH? NEVER.
-const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
+const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor, peopleFor } = useMalariaPitch()
 const { tone } = useTinySynth()
 
 const FONTS = ["Impact, 'Arial Black', sans-serif", "'Comic Sans MS', cursive", "Georgia, serif", "'Courier New', monospace", "'Times New Roman', serif", "'Brush Script MT', 'Segoe Script', cursive", "fantasy", "'Trebuchet MS', sans-serif", "Papyrus, 'Palatino Linotype', serif", "'Arial Black', sans-serif", "Verdana, sans-serif", "'Lucida Console', monospace"]
@@ -39,6 +39,19 @@ const pattern = computed(() => `p${chaos.value % 6}`)
 const maxed = computed(() => chaos.value >= 11)
 const finale = ref<HTMLAnchorElement | null>(null)
 
+// Each level brings a new system online, not just more stickers.
+const SYSTEMS = [
+  { level: 1, name: 'STICKERS' },
+  { level: 2, name: 'CONFETTI' },
+  { level: 3, name: 'NET TICKER' },
+  { level: 5, name: 'HYPE SIREN' },
+  { level: 7, name: 'DISCO FLOOR' },
+  { level: 9, name: 'CROWD CHANT' },
+  { level: 11, name: 'FINALE' },
+] as const
+const tickerDollars = computed(() => chaos.value * 10)
+const newestSystem = computed(() => [...SYSTEMS].reverse().find(sys => sys.level === chaos.value)?.name ?? '')
+
 function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)] as T
 }
@@ -57,6 +70,7 @@ function more() {
   }
   tone(200 + n * 70, 0.12, 'square', 0.05)
   tone(300 + n * 90, 0.12, 'sawtooth', 0.03, 0.06)
+  if (n >= 5 && n < 11) [880, 660, 880].forEach((f, i) => tone(f, 0.1, 'triangle', 0.03, 0.2 + i * 0.1))
   if (n >= 11) {
     ;[523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.15, 'square', 0.05, i * 0.09))
     void nextTick(() => finale.value?.focus())
@@ -72,7 +86,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <main id="main-content" class="maximalist" :class="[pattern, `lv${Math.min(chaos, 11)}`]">
+  <main id="main-content" class="maximalist" :class="[pattern, `lv${Math.min(chaos, 11)}`, { disco: chaos >= 7 && !reducedMotion }]">
     <div class="marquee top" aria-hidden="true"><span>★ NETS NETS NETS ★ ABSOLUTELY EVERYTHING ★ MORE IS MORE ★ BED NETS ★ {{ facts.netCostLabel.toUpperCase() }} ★ NETS NETS NETS ★ ABSOLUTELY EVERYTHING ★ MORE IS MORE ★ BED NETS ★ {{ facts.netCostLabel.toUpperCase() }} ★</span></div>
 
     <div class="badge b1" aria-hidden="true">100%<br />TO NETS</div>
@@ -102,6 +116,14 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
       <h2 id="mx-chaos">CHAOS LEVEL: <span class="lvl" aria-live="polite">{{ chaos }}</span> / 11</h2>
       <div class="dial" aria-hidden="true"><i v-for="d in 11" :key="d" :class="{ on: d <= chaos }" /></div>
       <button type="button" class="more" :disabled="maxed" @click="more">{{ maxed ? 'MAXIMUM' : 'MORE' }}</button>
+      <ul class="systems" aria-label="Systems online">
+        <li v-for="sys in SYSTEMS" :key="sys.name" :class="{ online: chaos >= sys.level }">
+          <span aria-hidden="true">{{ chaos >= sys.level ? '●' : '○' }}</span> {{ sys.name }}<span class="visually-hidden">{{ chaos >= sys.level ? ' online' : ` unlocks at level ${sys.level}` }}</span>
+        </li>
+      </ul>
+      <p class="new-system" aria-live="polite">{{ newestSystem ? `NEW SYSTEM ONLINE: ${newestSystem}!!!` : '' }}</p>
+      <p v-if="chaos >= 3" class="ticker">NET TICKER: US${{ tickerDollars }} = <b>{{ netsFor(tickerDollars) }} NETS</b> = ABOUT <b>{{ peopleFor(tickerDollars) }} PEOPLE</b> SLEEPING SAFER!!!</p>
+      <p v-if="chaos >= 9" class="chant" aria-hidden="true">NETS! NETS! NETS! NETS! NETS! NETS!</p>
     </section>
 
     <p class="fine">Every cent goes to the <b>Against Malaria Foundation</b> (ALL CAPS: AGAINST MALARIA FOUNDATION). Rainbow Butterflies never handles the money. AMI, the fundraiser's namesake, is an AI. Sources: {{ facts.whoSource }}; Against Malaria Foundation, {{ facts.asOf }}.</p>
@@ -178,4 +200,15 @@ mark{background:#ff00a8;color:#fff;padding:0 4px;border:2px solid #fff200}
 @keyframes slide{to{background-position:300% 0}}
 @keyframes fall{to{transform:translate(var(--drift),110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.systems{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.systems li{padding:4px 10px;border:2px dashed currentColor;font:900 .72rem 'Courier New',monospace;opacity:.5}
+.systems li.online{opacity:1;border-style:solid;background:#fff200;color:#120020}
+.new-system{min-height:1.3em;margin:8px 0 0;font:900 .9rem Impact,'Arial Black',sans-serif;letter-spacing:.06em}
+.ticker{margin:8px auto 0;max-width:560px;padding:8px 10px;background:#120020;color:#39ff14;font:700 .85rem 'Courier New',monospace}
+.chant{margin:8px 0 0;font:900 clamp(1rem,4vw,1.6rem) Impact,'Arial Black',sans-serif;color:#ff00a8;animation:chant .5s steps(2) infinite}
+.disco .frame,.disco .layer{animation:disco 2.4s linear infinite}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes disco{to{filter:hue-rotate(360deg)}}
+@keyframes chant{50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.chant,.disco .frame,.disco .layer{animation:none}}
 </style>
