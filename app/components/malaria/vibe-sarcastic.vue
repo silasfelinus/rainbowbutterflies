@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 // Sarcastic: a deadpan office memo from someone who could not care less,
 // except they absolutely do. Flip on the subtitles to read what they mean.
@@ -59,9 +59,50 @@ const strain = computed(() => {
   return 'please see an optometrist'
 })
 
+// The enthusiasm meter: it starts at contractually obligated, and every
+// honest moment the reader draws out pushes it up until the memo cracks.
+const enthusiasm = ref(3)
+const probes = ref(0)
+const probeReplies = [
+  'Care? About nets? Please. (Checks the net count again.)',
+  'I am not tearing up. It is allergies. Mosquito allergies.',
+  'Fine, I looked up how nets work. For research. Not because I care.',
+  'I may have told my family about it at dinner. Twice.',
+  'Okay. I care. I have always cared. Do not make it weird.',
+] as const
+const probeReply = computed(() => (probes.value ? probeReplies[Math.min(probes.value, probeReplies.length) - 1] : ''))
+const cracked = computed(() => enthusiasm.value >= 100)
+const meterLabel = computed(() => {
+  const e = enthusiasm.value
+  if (e >= 100) return 'unprofessionally high'
+  if (e >= 70) return 'visibly trying not to smile'
+  if (e >= 40) return 'grudgingly warm'
+  if (e >= 15) return 'faint flicker'
+  return 'contractually obligated'
+})
+
+function boost(amount: number) {
+  const before = enthusiasm.value
+  enthusiasm.value = Math.min(100, enthusiasm.value + amount)
+  if (before < 100 && enthusiasm.value >= 100) {
+    ;[392, 494, 587, 784].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.12))
+  }
+}
+
+function probe() {
+  probes.value++
+  boost(18)
+  tone(440 + probes.value * 40, 0.1, 'sine', 0.04)
+}
+
+watch(subtitles, (on) => {
+  if (on) boost(20)
+})
+
 function rollEyes() {
   rolls.value++
   remarkIndex.value++
+  boost(7)
   // A sigh, as a sound. Descending, unimpressed.
   tone(330, 0.35, 'sine', 0.05)
   tone(220, 0.5, 'sine', 0.04, 0.25)
@@ -126,6 +167,21 @@ function rollEyes() {
       <p class="stats">Eyes rolled: <strong>{{ rolls }}</strong> · Ocular strain: <strong>{{ strain }}</strong></p>
     </section>
 
+    <section class="meter-zone" aria-labelledby="meter-title">
+      <h2 id="meter-title">Official Enthusiasm Meter</h2>
+      <div class="meter" role="meter" :aria-valuenow="enthusiasm" aria-valuemin="0" aria-valuemax="100" :aria-valuetext="`${enthusiasm} percent, ${meterLabel}`">
+        <span class="fill" :style="{ width: `${enthusiasm}%` }" />
+      </div>
+      <p class="meter-read">{{ enthusiasm }}% · {{ meterLabel }}</p>
+      <button v-if="!cracked" type="button" class="probe" @click="probe">Ask if they really don't care</button>
+      <p class="probe-reply" aria-live="polite">{{ probeReply }}</p>
+      <div v-if="cracked" class="cracked" aria-live="polite">
+        <p class="crack-head">Memo retracted. The Department of Whatever cares a lot, actually.</p>
+        <p>US$20 buys {{ netsFor(20) }} nets. That is a family or two sleeping safer, every night, for years. We are not being sarcastic. We checked.</p>
+        <a class="crack-give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Give, sincerely ↗</a>
+      </div>
+    </section>
+
     <section class="cta">
       <p class="meter-label">Our enthusiasm level</p>
       <div class="meter" aria-hidden="true"><span /></div>
@@ -178,6 +234,20 @@ h1.snark{font-size:clamp(1.6rem,6vw,2.5rem);line-height:1.1;letter-spacing:-.02e
 .r-snark{margin:0;font-family:'Courier New',Courier,monospace;font-size:1.05rem;font-weight:700}
 .r-honest{margin:6px 0 0;font-size:.9rem;color:#3a7d44}
 .stats{margin:8px 0 0;font-size:.8rem;color:#6b7280}
+.meter-zone{margin-top:22px;padding:clamp(16px,4vw,28px);text-align:center;background:#fff;border:1px solid #c9ccd2}
+.meter-zone h2{margin:0;font-family:'Courier New',Courier,monospace;font-size:1.2rem}
+.meter{position:relative;height:22px;margin:14px auto 0;max-width:460px;border:2px solid #3b4049;background:#eceef1;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,#e8a33d 0 10px,#f2c26b 10px 20px);transition:width .5s ease}
+.meter-read{margin:6px 0 0;font-family:'Courier New',Courier,monospace;font-size:.85rem}
+.probe{margin-top:12px;min-height:44px;padding:0 16px;border:2px solid #3b4049;background:#3b4049;color:#fff;font:700 .9rem 'Courier New',Courier,monospace;cursor:pointer}
+.probe:focus-visible,.crack-give:focus-visible{outline:3px solid #e8a33d;outline-offset:3px}
+.probe-reply{min-height:1.4em;margin:8px auto 0;max-width:520px;font-style:italic}
+.cracked{margin:12px auto 0;max-width:560px;padding:14px;border:3px solid #e8a33d;background:#fff8ea;animation:pop .5s ease both}
+.crack-head{margin:0 0 6px;font-weight:900}
+.cracked p{margin:0 0 8px;line-height:1.5}
+.crack-give{display:inline-block;padding:12px 20px;background:#e8a33d;color:#1d1f24;font-weight:900;text-decoration:none}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}.cracked{animation:none}}
 .cta{margin-top:22px;text-align:center}
 .meter-label{margin:0;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:#6b7280}
 .meter{width:min(320px,100%);height:14px;margin:6px auto 0;border:2px solid #3a3f48;background:#fff}
