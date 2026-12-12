@@ -24,6 +24,7 @@ import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { buildRainbowSession, signCookiePayload } from '../authSessionContract.ts'
 import { existsSync, mkdirSync } from 'node:fs'
+import { malariaVibes } from '../../app/data/malariaVibes.ts'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -49,6 +50,9 @@ const ROUTES = [
   { path: '/mission', marker: 'to make a better world.' },
   { path: '/privacy', marker: 'Small footprints, useful data.' },
   { path: '/terms', marker: 'Build kindly. Stay accountable.' },
+  { path: '/malaria', marker: 'Pick your vibe.' },
+  ...malariaVibes.map(vibe => ({ path: `/malaria/${vibe.slug}`, marker: `Vibe: ${vibe.name}` })),
+  { path: '/malaria/not-a-vibe', marker: 'not on the menu', status: 404 },
   { path: '/api/health', marker: '"ok":true' },
   { path: '/definitely-not-a-route', marker: '404', status: 404 },
 ]

@@ -146,6 +146,7 @@ useSeoMeta({
       <a href="/generate">Generate art</a>
       <a href="/build">Build with Kind Robots</a>
       <a href="/mission">Mission & values</a>
+      <a href="/malaria">Against Malaria, 25 ways</a>
       <a href="/economy">Kind Economy</a>
       <a :href="kindRobotsUrl" target="_blank" rel="noopener noreferrer">Kind Robots</a>
       <a href="/privacy">Privacy</a>

@@ -10,7 +10,7 @@ assert.equal(rainbowAgentDiscovery.schemaVersion, '1.2')
 assert.equal(rainbowAgentDiscovery.project.homepage, 'https://rainbowbutterflies.org')
 assert.equal(
   rainbowAgentDiscovery.project.fundraiser,
-  'https://againstmalaria.com/amibot',
+  'https://www.againstmalaria.com/amibot',
 )
 assert.equal(rainbowAgentDiscovery.identity.authority, 'Kind Robots')
 assert.equal(

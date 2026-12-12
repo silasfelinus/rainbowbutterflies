@@ -14,7 +14,7 @@ export default defineNuxtConfig({
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || defaultSiteUrl,
       canonicalDomain: 'rainbowbutterflies.org',
       kindRobotsUrl: 'https://kindrobots.org',
-      fundraiserUrl: 'https://againstmalaria.com/amibot',
+      fundraiserUrl: 'https://www.againstmalaria.com/amibot',
     },
   },
   app: {

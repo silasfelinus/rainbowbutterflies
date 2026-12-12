@@ -56,6 +56,7 @@ useSeoMeta({
         <div class="hero-actions">
           <a class="primary" href="/community">Meet the community →</a>
           <a class="secondary" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Give directly to malaria prevention ↗</a>
+          <a class="secondary" href="/malaria">Hear the pitch in 25 vibes →</a>
         </div>
       </div>
 
