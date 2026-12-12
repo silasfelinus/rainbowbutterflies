@@ -27,6 +27,15 @@ The browser sends events only to Rainbow's same-origin `POST /api/mission/event`
 
 `GET /api/mission/summary?days=30` proxies the aggregate Kind Robots summary for a bounded 1–90 day window. It contains counts, not visitor records.
 
+## Pitch votes and shares
+
+Each Against Malaria vibe page (`/malaria/<slug>`) ends with a small "Did this vibe land?" strip.
+
+- **Votes:** one up or down vote per vibe per browser. The choice is kept only in this browser's `localStorage` (`rb_pitch_votes`), so tapping again takes it back and switching sends an undo for the old one. Kind Robots receives `pitch_upvote`, `pitch_downvote` or the matching `_undo` event with the vibe slug and nothing else that could identify the voter. One person can still vote from several browsers; treat the counts as a fun signal, not a poll.
+- **Shares:** the share sheet sends `pitch_share` with the vibe slug and the button used (`copy`, `device`, `bluesky`, `x`, `facebook`, `reddit`, `whatsapp`, `linkedin`, `email`). It never sends who is sharing or with whom. Shared links carry `utm_campaign=pitch-share` and, where the channel is known, `utm_source`, so visits that arrive from a share are attributed in the existing summary.
+- **Reading counts:** `GET /api/mission/pitches` proxies Kind Robots' `GET /api/v1/mission/pitches` (all-time tallies, cached 30 seconds). If Kind Robots does not answer, it returns 503 and the strip shows the buttons without numbers.
+- Visits and fundraiser clicks still send only `event`, `source`, `campaign` and `placement`, so they keep working against a Kind Robots build that predates pitch votes.
+
 ## Interpretation
 
 A fundraiser click means only that somebody followed the outbound link. It is **not evidence that a donation occurred**. Against Malaria remains the donation processor, and Rainbow Butterflies cannot identify donors or donation amounts from this instrumentation.

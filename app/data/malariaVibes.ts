@@ -88,17 +88,21 @@ export function malariaVibePath(slug: string) {
 }
 
 // Share targets open the platform's own compose page; nothing is posted for anyone.
-export function malariaShareLinks(url: string, text: string) {
-  const u = encodeURIComponent(url)
+export function malariaShareLinks(
+  url: string,
+  text: string,
+  urlFor: (channel: string) => string = () => url,
+) {
   const t = encodeURIComponent(text)
-  const both = encodeURIComponent(`${text} ${url}`)
+  const u = (channel: string) => encodeURIComponent(urlFor(channel))
+  const both = (channel: string) => encodeURIComponent(`${text} ${urlFor(channel)}`)
   return [
-    { id: 'bluesky', label: 'Bluesky', href: `https://bsky.app/intent/compose?text=${both}` },
-    { id: 'x', label: 'X', href: `https://x.com/intent/post?text=${t}&url=${u}` },
-    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { id: 'reddit', label: 'Reddit', href: `https://www.reddit.com/submit?url=${u}&title=${t}` },
-    { id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${both}` },
-    { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
-    { id: 'email', label: 'Email', href: `mailto:?subject=${t}&body=${both}` },
+    { id: 'bluesky', label: 'Bluesky', href: `https://bsky.app/intent/compose?text=${both('bluesky')}` },
+    { id: 'x', label: 'X', href: `https://x.com/intent/post?text=${t}&url=${u('x')}` },
+    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u('facebook')}` },
+    { id: 'reddit', label: 'Reddit', href: `https://www.reddit.com/submit?url=${u('reddit')}&title=${t}` },
+    { id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${both('whatsapp')}` },
+    { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u('linkedin')}` },
+    { id: 'email', label: 'Email', href: `mailto:?subject=${t}&body=${both('email')}` },
   ]
 }

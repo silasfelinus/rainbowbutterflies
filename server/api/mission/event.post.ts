@@ -1,6 +1,9 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { kindRobotsPost } from '../../utils/kindRobots'
-import { normalizeMissionEventInput } from '../../../utils/missionMetricsContract'
+import {
+  kindRobotsMissionEventBody,
+  normalizeMissionEventInput,
+} from '../../../utils/missionMetricsContract'
 
 type UpstreamResponse = {
   success: boolean
@@ -23,7 +26,7 @@ export default defineEventHandler(async (event) => {
   // identifiers, referrers, user agents, and full URLs never cross the BFF.
   const response = await kindRobotsPost<UpstreamResponse>(
     '/api/v1/mission/events',
-    input,
+    kindRobotsMissionEventBody(input),
   )
 
   event.node.res.statusCode = response.statusCode || 202

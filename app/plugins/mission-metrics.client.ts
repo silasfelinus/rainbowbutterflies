@@ -2,11 +2,14 @@ import { defineNuxtPlugin, useRoute, useRuntimeConfig } from '#imports'
 import {
   missionAttributionFromQuery,
   normalizeMissionCampaign,
+  normalizeMissionPitch,
   normalizeMissionPlacement,
+  normalizeMissionShareChannel,
   normalizeMissionSource,
   type MissionCampaign,
   type MissionEventInput,
   type MissionEventType,
+  type MissionPitchEventType,
   type MissionSource,
 } from '~~/utils/missionMetricsContract'
 
@@ -100,13 +103,19 @@ export default defineNuxtPlugin(() => {
     return storedAttribution() ?? fromQuery
   }
 
-  function emit(event: MissionEventType, placement = 'unknown'): void {
+  function emit(
+    event: MissionEventType,
+    placement = 'unknown',
+    labels: { pitch?: string; channel?: string } = {},
+  ): void {
     const { source, campaign } = attribution()
     const body: MissionEventInput = {
       event,
       source,
       campaign,
       placement: normalizeMissionPlacement(placement),
+      pitch: normalizeMissionPitch(labels.pitch),
+      channel: normalizeMissionShareChannel(labels.channel),
     }
     const payload = JSON.stringify(body)
 
@@ -165,4 +174,14 @@ export default defineNuxtPlugin(() => {
     },
     { capture: true },
   )
+
+  function pitchEvent(
+    event: MissionPitchEventType,
+    pitch: string,
+    channel?: string,
+  ): void {
+    emit(event, 'pitch', { pitch, channel })
+  }
+
+  return { provide: { missionPitchEvent: pitchEvent } }
 })
