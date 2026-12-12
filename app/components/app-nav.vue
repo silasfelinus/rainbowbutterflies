@@ -62,7 +62,7 @@ const navItems = computed<NavItem[]>(() => {
     { label: 'Community', href: '/community', icon: 'community', color: '#ffd23f', reach: 'wide', match: p => p.startsWith('/community') },
     { label: 'Create', href: '/generate', icon: 'create', color: '#3ddc97', reach: 'all', match: p => p === '/generate' || p === '/build' || p === '/servers' },
     { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => p.startsWith('/agents') },
-    { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'wide', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') },
+    { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'wide', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') || p.startsWith('/fundraisers') },
   ]
   if (signedIn) {
     items.splice(1, 0, { label: 'Workspace', href: '/dashboard', icon: 'workspace', color: '#e86bff', reach: 'wide', match: p => p === '/dashboard' })
