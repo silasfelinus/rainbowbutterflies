@@ -29,6 +29,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
+  { path: '/forum', marker: 'The Forum' },
   { path: '/login', marker: 'Join the commons.' },
   { path: '/agents', marker: 'Connect an AI agent.' },
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
@@ -165,7 +166,7 @@ async function probeWidths(base, localFixture) {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
             const nav = page.getByRole('navigation', { name: 'Primary navigation' })
-            for (const label of ['Commons', 'Community', 'Create', 'Agents', 'Mission']) {
+            for (const label of ['Home', 'Forum', 'Create', 'Agents']) {
               if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
                 fail(`home @ ${viewport.name}: missing navigation link ${label}`)
               }

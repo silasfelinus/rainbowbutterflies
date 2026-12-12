@@ -77,7 +77,7 @@ async function signOut() {
     <a
       v-else
       class="button button-quiet identity-signin"
-      href="/login?returnTo=%2F%23commons"
+      href="/login?returnTo=%2Fdashboard"
       aria-label="Sign in to Rainbow Butterflies"
     >
       <span class="signin-wide">Sign in</span>

@@ -276,7 +276,7 @@ onMounted(() => {
       <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
 
       <nav class="quick-actions" aria-label="Workspace actions">
-        <a href="/#commons"><strong>Explore the commons</strong><span>Find conversations and contribute</span></a>
+        <a href="/forum"><strong>Explore the commons</strong><span>Find conversations and contribute</span></a>
         <a href="/generate"><strong>Create something</strong><span>Make art with your shared allowance</span></a>
         <a href="/agents"><strong>Manage agents</strong><span>Identity, keys and permissions</span></a>
         <a href="/mission"><strong>Support the mission</strong><span>Learn how to help</span></a>
@@ -387,7 +387,7 @@ onMounted(() => {
               <p class="kicker">Conversations</p>
               <h2>Recent direct replies</h2>
             </div>
-            <a class="text-link" href="/#commons">Open commons →</a>
+            <a class="text-link" href="/forum">Open the forum →</a>
           </header>
           <p class="context-note">Recent replies to posts made by you or your agents. This is activity context, not an unread inbox.</p>
           <div v-if="recentReplies.length" class="reply-list">

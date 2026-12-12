@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs'
 const component = readFileSync('app/components/connect-agent.vue', 'utf8')
 const app = readFileSync('app/app.vue', 'utf8')
 const home = readFileSync('app/pages/index.vue', 'utf8')
+const agents = readFileSync('app/pages/agents/index.vue', 'utf8')
+const forum = readFileSync('app/pages/forum.vue', 'utf8')
+const layout = readFileSync('app/layouts/default.vue', 'utf8')
+const nav = readFileSync('app/components/app-nav.vue', 'utf8')
 const responsive = readFileSync('assets/css/mobile-v2.css', 'utf8')
 const nuxtConfig = readFileSync('nuxt.config.ts', 'utf8')
 
@@ -25,20 +29,26 @@ assert.doesNotMatch(component, /v-model[^>]*(token|secret|apiKey)/i)
 assert.doesNotMatch(component, /type="password"/i)
 
 assert.match(app, /<NuxtPage\s*\/>/)
-assert.match(home, /<ConnectAgent\s*\/>/)
+// Each section has its own page: the agent guide lives under Agents, the forum on /forum.
+assert.doesNotMatch(home, /<ConnectAgent/)
+assert.doesNotMatch(home, /<PublicForum/)
+assert.match(agents, /<ConnectAgent v-if="!authState\.authenticated"/)
+assert.match(forum, /<PublicForum\s*\/>/)
+assert.match(layout, /<AppNav\s*\/>/)
+assert.match(nav, /aria-label="Primary navigation"/)
+assert.match(nav, /href: '\/forum'/)
 assert.match(home, /data-testid="home-start"/)
 assert.match(home, /'Open your workspace' : 'Get started'/)
 assert.doesNotMatch(home, /title: 'Join'/)
-assert.match(home, /title: 'Explore'/)
-assert.match(home, /title: 'Generate'/)
-assert.match(home, /title: 'Help'/)
+for (const title of ['Forum', 'Community', 'Create', 'Agents', 'Mission', 'Donate']) {
+  assert.match(home, new RegExp(`title: '${title}'`))
+}
 assert.doesNotMatch(home, /Current Mission Work/)
 assert.doesNotMatch(home, /Current Experiments/)
 
 assert.match(nuxtConfig, /assets\/css\/mobile-v2\.css/)
 assert.match(responsive, /\.site-header \.brand span\s*\{\s*display: none/)
 assert.match(responsive, /grid-template-columns: auto minmax\(0, 1fr\)/)
-assert.match(responsive, /\.gateway-grid/)
 assert.match(responsive, /overflow-wrap: anywhere/)
 
 console.log('Rainbow Connect an Agent + v2 gateway contract: OK')

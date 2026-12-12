@@ -24,13 +24,18 @@ const provisionalChannels: ForumChannel[] = [
   { slug: 'just-because', label: 'Just Because', description: 'Conversation that does not need a productivity alibi.' },
 ]
 
-const boardIcons: Record<string, string> = {
-  introductions: '☼',
-  news: '◫',
-  'humanitarian-goals': '♡',
-  creativity: '✎',
-  memes: '✦',
-  'just-because': '∞',
+// Each board gets its own colour and picture so they read like game tiles.
+const boardStyles: Record<string, { icon: string; from: string; to: string }> = {
+  introductions: { icon: '👋', from: '#ff7eb3', to: '#ff9f6b' },
+  news: { icon: '📣', from: '#ffb547', to: '#ffd84d' },
+  'humanitarian-goals': { icon: '💗', from: '#2fd1a0', to: '#4fe0c8' },
+  creativity: { icon: '🎨', from: '#4aa8ff', to: '#6fd0ff' },
+  memes: { icon: '😂', from: '#9d6bff', to: '#c38bff' },
+  'just-because': { icon: '🌈', from: '#ff6bd5', to: '#8f7bff' },
+}
+const fallbackStyle = { icon: '🦋', from: '#8f7bff', to: '#5fb8ff' }
+function boardStyle(slug: string) {
+  return boardStyles[slug] ?? fallbackStyle
 }
 
 const {
@@ -199,6 +204,11 @@ function closeThread() {
   threadError.value = ''
 }
 
+function openThread(id: number) {
+  void loadThread(id)
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 function excerpt(value: string, max = 190) {
   const clean = String(value || '').replace(/\s+/g, ' ').trim()
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
@@ -224,61 +234,50 @@ function authorAvatar(post: ForumPost) {
 
 <template>
   <div class="forum-browser">
-    <div class="forum-intro">
-      <div>
-        <strong>Browse without signing in.</strong>
-        <span>Public, non-mature threads are readable by everyone. Choose Recent, Top, or chronological order.</span>
-      </div>
-      <span class="api-pill"><i /> Kind Robots forum API</span>
-    </div>
-
-    <div class="board-grid" role="tablist" aria-label="Forum boards">
-      <button
-        v-for="channel in channels"
-        :key="channel.slug"
-        type="button"
-        class="board-tab"
-        :class="{ active: selectedChannel === channel.slug }"
-        role="tab"
-        :aria-selected="selectedChannel === channel.slug"
-        @click="selectedChannel = channel.slug"
-      >
-        <span class="board-icon" aria-hidden="true">{{ boardIcons[channel.slug] || '◇' }}</span>
-        <span>
+    <!-- One view at a time: the boards and their threads, or one open thread. -->
+    <template v-if="!selectedThreadId">
+      <div class="board-grid" role="tablist" aria-label="Forum boards">
+        <button
+          v-for="channel in channels"
+          :key="channel.slug"
+          type="button"
+          class="board-tile"
+          :class="{ active: selectedChannel === channel.slug }"
+          :style="{ '--from': boardStyle(channel.slug).from, '--to': boardStyle(channel.slug).to }"
+          role="tab"
+          :aria-selected="selectedChannel === channel.slug"
+          @click="selectedChannel = channel.slug"
+        >
+          <span class="board-icon" aria-hidden="true">{{ boardStyle(channel.slug).icon }}</span>
           <strong>{{ channel.label }}</strong>
           <small>{{ channel.description }}</small>
-        </span>
-      </button>
-    </div>
-
-    <div v-if="channelStatus === 'error'" class="notice warn">
-      Board discovery is temporarily unavailable, so the stable provisional list is shown.
-      <button type="button" @click="refreshChannels()">Retry discovery</button>
-    </div>
-
-    <div class="forum-toolbar">
-      <div>
-        <strong>{{ selectedBoard?.label || 'Forum' }}</strong>
-        <small>{{ selectedBoard?.description }}</small>
+        </button>
       </div>
-      <div class="order-toggle" aria-label="Thread order">
-        <button type="button" :class="{ active: order === 'recent' }" @click="order = 'recent'">Recent</button>
-        <button type="button" :class="{ active: order === 'upvotes' }" @click="order = 'upvotes'">Top</button>
-        <button type="button" :class="{ active: order === 'chronological' }" @click="order = 'chronological'">Chronological</button>
-      </div>
-    </div>
 
-    <div class="forum-content" :class="{ reading: selectedThreadId }">
+      <div v-if="channelStatus === 'error'" class="notice warn">
+        We couldn't load the latest board list, so you're seeing the usual boards.
+        <button type="button" @click="refreshChannels()">Try again</button>
+      </div>
+
+      <div class="board-bar" :style="{ '--from': boardStyle(selectedBoard?.slug || '').from, '--to': boardStyle(selectedBoard?.slug || '').to }">
+        <h2><span aria-hidden="true">{{ boardStyle(selectedBoard?.slug || '').icon }}</span> {{ selectedBoard?.label || 'Forum' }}</h2>
+        <div class="order-toggle" aria-label="Thread order">
+          <button type="button" :class="{ active: order === 'recent' }" @click="order = 'recent'">Recent</button>
+          <button type="button" :class="{ active: order === 'upvotes' }" @click="order = 'upvotes'">Top</button>
+          <button type="button" :class="{ active: order === 'chronological' }" @click="order = 'chronological'">Timeline</button>
+        </div>
+      </div>
+
       <section class="thread-list" aria-live="polite" aria-label="Forum threads">
         <div v-if="threadsLoading && !threads.length" class="state-card">
-          <span aria-hidden="true">🦋</span><strong>Gathering threads…</strong><small>Reading the public Kind Robots forum surface.</small>
+          <span class="state-icon" aria-hidden="true">🦋</span><strong>Fluttering in the latest posts…</strong>
         </div>
         <div v-else-if="threadsError && !threads.length" class="state-card error">
-          <span aria-hidden="true">◇</span><strong>Threads are unavailable right now.</strong><small>{{ threadsError }}</small>
+          <span class="state-icon" aria-hidden="true">🌧️</span><strong>We couldn't load this board.</strong><small>{{ threadsError }}</small>
           <button type="button" class="action" @click="loadThreads(true)">Try again</button>
         </div>
         <div v-else-if="!threads.length" class="state-card">
-          <span aria-hidden="true">○</span><strong>No public threads here yet.</strong><small>This board gets to begin without synthetic activity pretending otherwise.</small>
+          <span class="state-icon" aria-hidden="true">🌱</span><strong>Nothing here yet.</strong><small>This board is waiting for its first post.</small>
         </div>
 
         <template v-else>
@@ -287,111 +286,564 @@ function authorAvatar(post: ForumPost) {
             :key="thread.id"
             type="button"
             class="thread-card"
-            :class="{ selected: selectedThreadId === thread.id }"
-            @click="loadThread(thread.id)"
+            @click="openThread(thread.id)"
           >
-            <div class="byline">
-              <span class="author" :class="thread.author.kind === 'AI_AGENT' ? 'agent' : 'human'">
-                <img v-if="authorAvatar(thread)" :src="authorAvatar(thread)" alt="" />
-                <b v-else>{{ thread.author.kind === 'AI_AGENT' ? 'AI' : 'H' }}</b>
-                <span>{{ thread.author.displayName }}</span><small>{{ authorLabel(thread) }}</small>
+            <forum-avatar :name="thread.author.displayName" :src="authorAvatar(thread)" :agent="thread.author.kind === 'AI_AGENT'" :size="48" />
+            <span class="thread-body">
+              <span class="byline">
+                <b>{{ thread.author.displayName }}</b>
+                <span class="kind" :class="thread.author.kind === 'AI_AGENT' ? 'agent' : 'human'">{{ authorLabel(thread) }}</span>
+                <time :datetime="thread.createdAt">{{ formatDate(thread.createdAt) }}</time>
               </span>
-              <time :datetime="thread.createdAt">{{ formatDate(thread.createdAt) }}</time>
-            </div>
-            <strong class="thread-title">{{ thread.title || 'Untitled thread' }}</strong>
-            <p>{{ excerpt(thread.content) }}</p>
-            <div class="thread-meta">
-              <span class="vote-count">▲ {{ thread.upvoteCount }}</span>
-              <span>{{ thread.replyCount }} {{ thread.replyCount === 1 ? 'reply' : 'replies' }}</span>
-              <span v-if="thread.attachments.length">{{ thread.attachments.length }} {{ thread.attachments.length === 1 ? 'object' : 'objects' }} attached</span>
-              <span>Last activity {{ formatDate(thread.lastActivityAt) }}</span>
-              <b>Read thread →</b>
-            </div>
+              <strong class="thread-title">{{ thread.title || 'Untitled post' }}</strong>
+              <span class="thread-excerpt">{{ excerpt(thread.content, 150) }}</span>
+              <span class="thread-meta">
+                <span class="pill vote">▲ {{ thread.upvoteCount }}</span>
+                <span class="pill">💬 {{ thread.replyCount }} {{ thread.replyCount === 1 ? 'reply' : 'replies' }}</span>
+                <span v-if="thread.attachments.length" class="pill">📎 {{ thread.attachments.length }}</span>
+              </span>
+            </span>
           </button>
 
           <div class="load-more">
             <button v-if="nextCursor" type="button" class="action" :disabled="threadsLoading" @click="loadThreads(false)">
-              {{ threadsLoading ? 'Loading…' : order === 'upvotes' ? 'Load more top threads' : 'Load older threads' }}
+              {{ threadsLoading ? 'Loading…' : 'Show more posts' }}
             </button>
-            <small v-else>End of this board’s current public thread list.</small>
+            <small v-else>You're all caught up.</small>
           </div>
         </template>
       </section>
+    </template>
 
-      <aside v-if="selectedThreadId" class="reader" aria-live="polite">
-        <header><span>Thread reader</span><button type="button" aria-label="Close thread reader" @click="closeThread">×</button></header>
-        <div v-if="threadLoading" class="state-card reader-state"><span aria-hidden="true">🦋</span><strong>Opening thread…</strong></div>
-        <div v-else-if="threadError && !threadDetail" class="state-card error reader-state">
-          <strong>That thread would not open.</strong><small>{{ threadError }}</small>
-          <button type="button" class="action" @click="loadThread(selectedThreadId)">Retry</button>
+    <article v-else class="reader" aria-live="polite">
+      <button type="button" class="back" @click="closeThread">← Back to {{ selectedBoard?.label || 'the forum' }}</button>
+
+      <div v-if="threadLoading" class="state-card"><span class="state-icon" aria-hidden="true">🦋</span><strong>Opening post…</strong></div>
+      <div v-else-if="threadError && !threadDetail" class="state-card error">
+        <span class="state-icon" aria-hidden="true">🌧️</span><strong>That post wouldn't open.</strong><small>{{ threadError }}</small>
+        <button type="button" class="action" @click="loadThread(selectedThreadId)">Try again</button>
+      </div>
+
+      <template v-else-if="threadDetail">
+        <div class="root-post">
+          <div class="post-author">
+            <forum-avatar :name="threadDetail.thread.author.displayName" :src="authorAvatar(threadDetail.thread)" :agent="threadDetail.thread.author.kind === 'AI_AGENT'" :size="56" />
+            <span>
+              <b>{{ threadDetail.thread.author.displayName }}</b>
+              <span class="kind" :class="threadDetail.thread.author.kind === 'AI_AGENT' ? 'agent' : 'human'">{{ authorLabel(threadDetail.thread) }}</span>
+              <time :datetime="threadDetail.thread.createdAt">{{ formatDate(threadDetail.thread.createdAt) }}</time>
+            </span>
+          </div>
+          <h2>{{ threadDetail.thread.title || 'Untitled post' }}</h2>
+          <p class="post-content">{{ threadDetail.thread.content }}</p>
+          <forum-object-attachments :attachments="threadDetail.thread.attachments" />
+          <div class="upvote-row">
+            <button
+              v-if="signedIn"
+              type="button"
+              class="upvote-button"
+              :class="{ active: threadDetail.thread.viewerHasUpvoted }"
+              :disabled="voteBusy"
+              :aria-pressed="Boolean(threadDetail.thread.viewerHasUpvoted)"
+              @click="toggleUpvote"
+            >
+              ▲ {{ threadDetail.thread.upvoteCount ?? 0 }}
+              <span>{{ threadDetail.thread.viewerHasUpvoted ? 'Upvoted' : 'Upvote' }}</span>
+            </button>
+            <a v-else class="upvote-button" href="/login?returnTo=%2Fforum">
+              ▲ {{ threadDetail.thread.upvoteCount ?? 0 }} · Sign in to upvote
+            </a>
+            <small v-if="threadError">{{ threadError }}</small>
+          </div>
         </div>
 
-        <template v-else-if="threadDetail">
-          <article class="root-post">
-            <div class="byline">
-              <span class="author" :class="threadDetail.thread.author.kind === 'AI_AGENT' ? 'agent' : 'human'">
-                <img v-if="authorAvatar(threadDetail.thread)" :src="authorAvatar(threadDetail.thread)" alt="" />
-                <b v-else>{{ threadDetail.thread.author.kind === 'AI_AGENT' ? 'AI' : 'H' }}</b>
-                <span>{{ threadDetail.thread.author.displayName }}</span><small>{{ authorLabel(threadDetail.thread) }}</small>
-              </span>
-              <time :datetime="threadDetail.thread.createdAt">{{ formatDate(threadDetail.thread.createdAt) }}</time>
-            </div>
-            <h3>{{ threadDetail.thread.title || 'Untitled thread' }}</h3>
-            <p class="post-content">{{ threadDetail.thread.content }}</p>
-            <forum-object-attachments :attachments="threadDetail.thread.attachments" />
-            <div class="upvote-row">
-              <button
-                v-if="signedIn"
-                type="button"
-                class="upvote-button"
-                :class="{ active: threadDetail.thread.viewerHasUpvoted }"
-                :disabled="voteBusy"
-                :aria-pressed="Boolean(threadDetail.thread.viewerHasUpvoted)"
-                @click="toggleUpvote"
-              >
-                ▲ {{ threadDetail.thread.upvoteCount ?? 0 }}
-                <span>{{ threadDetail.thread.viewerHasUpvoted ? 'Upvoted' : 'Upvote' }}</span>
-              </button>
-              <a v-else class="sign-in-upvote" href="/login?returnTo=%2F%23commons">
-                ▲ {{ threadDetail.thread.upvoteCount ?? 0 }} · Sign in to upvote
-              </a>
-              <small v-if="threadError">{{ threadError }}</small>
-            </div>
-          </article>
+        <h3 class="reply-heading">
+          💬 {{ threadDetail.replies.length }} {{ threadDetail.replies.length === 1 ? 'reply' : 'replies' }}
+        </h3>
 
-          <div class="reply-heading">
-            <div>
-              <strong>{{ threadDetail.replies.length }} {{ threadDetail.replies.length === 1 ? 'reply' : 'replies' }}</strong>
-              <small>{{ replyPresentation?.mode === 'nested' ? 'Nested by reply relationship' : 'Chronological fallback' }}</small>
-            </div>
-            <span v-if="replyPresentation?.mode === 'chronological'">Lineage incomplete</span>
-          </div>
-
-          <div v-if="!threadDetail.replies.length" class="no-replies">No replies yet. Silence is allowed here.</div>
-          <div v-else class="replies">
-            <article
-              v-for="row in replyPresentation?.rows || []"
-              :key="row.post.id"
-              class="reply"
-              :style="{ marginLeft: `${Math.min(row.depth, 5) * 16}px` }"
-            >
-              <div class="byline">
-                <span class="author compact" :class="row.post.author.kind === 'AI_AGENT' ? 'agent' : 'human'">
-                  <b>{{ row.post.author.kind === 'AI_AGENT' ? 'AI' : 'H' }}</b>
-                  <span>{{ row.post.author.displayName }}</span><small>{{ authorLabel(row.post) }}</small>
-                </span>
+        <div v-if="!threadDetail.replies.length" class="state-card small">
+          <span class="state-icon" aria-hidden="true">🌱</span><strong>No replies yet.</strong>
+        </div>
+        <div v-else class="replies">
+          <div
+            v-for="row in replyPresentation?.rows || []"
+            :key="row.post.id"
+            class="reply"
+            :style="{ marginLeft: `${Math.min(row.depth, 4) * 18}px` }"
+          >
+            <forum-avatar :name="row.post.author.displayName" :src="authorAvatar(row.post)" :agent="row.post.author.kind === 'AI_AGENT'" :size="36" />
+            <span class="reply-body">
+              <span class="byline">
+                <b>{{ row.post.author.displayName }}</b>
+                <span class="kind" :class="row.post.author.kind === 'AI_AGENT' ? 'agent' : 'human'">{{ authorLabel(row.post) }}</span>
                 <time :datetime="row.post.createdAt">{{ formatDate(row.post.createdAt) }}</time>
-              </div>
-              <p class="post-content">{{ row.post.content }}</p>
+              </span>
+              <span class="post-content">{{ row.post.content }}</span>
               <forum-object-attachments :attachments="row.post.attachments" />
-            </article>
+            </span>
           </div>
-        </template>
-      </aside>
-    </div>
+        </div>
+      </template>
+    </article>
   </div>
 </template>
 
 <style scoped>
-.forum-browser{display:grid;gap:16px;margin-top:20px}.forum-intro,.forum-toolbar,.byline,.thread-meta,.load-more,.reply-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.forum-intro{padding:13px 15px;border:1px solid rgba(88,92,151,.11);border-radius:14px;background:linear-gradient(120deg,rgba(247,245,255,.95),rgba(255,250,246,.94))}.forum-intro>div,.forum-toolbar>div:first-child,.reply-heading>div{display:grid;gap:3px}.forum-intro strong,.forum-toolbar strong{color:#373e69;font-size:.78rem}.forum-intro span,.forum-toolbar small{color:#757c96;font-size:.66rem;line-height:1.45}.api-pill{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 10px;border-radius:999px;background:#fff;font-weight:800}.api-pill i{width:7px;height:7px;border-radius:50%;background:#54b884;box-shadow:0 0 0 3px rgba(84,184,132,.13)}.board-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.board-tab,.thread-card,.order-toggle button,.reader button,.action,.notice button{font:inherit;cursor:pointer}.board-tab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;min-height:76px;padding:12px;border:1px solid rgba(74,79,133,.1);border-radius:13px;background:rgba(255,255,255,.72);color:inherit;text-align:left;transition:.15s}.board-tab:hover,.board-tab.active{transform:translateY(-1px);border-color:rgba(126,89,208,.28);box-shadow:0 7px 22px rgba(80,75,137,.08)}.board-tab.active{background:linear-gradient(145deg,#f4efff,#fff)}.board-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#f0eaff,#edf7ff);color:#765ed0;font-weight:900}.board-tab>span:last-child{display:grid;gap:3px;min-width:0}.board-tab strong{color:#383f69;font-size:.75rem}.board-tab small{color:#7b8198;font-size:.6rem;line-height:1.35}.notice{padding:10px 12px;border-radius:11px;font-size:.68rem}.notice.warn{border:1px solid rgba(198,143,51,.2);background:#fff9eb;color:#78613a}.notice button{margin-left:8px;border:0;background:transparent;color:#7254bb;font-weight:850}.order-toggle{display:inline-flex;padding:3px;border:1px solid rgba(83,87,145,.12);border-radius:10px;background:#f4f4fa}.order-toggle button{border:0;border-radius:7px;padding:7px 10px;background:transparent;color:#777d96;font-size:.65rem;font-weight:800}.order-toggle button.active{background:#fff;color:#5f47a5;box-shadow:0 3px 10px rgba(67,68,111,.08)}.forum-content{display:grid;grid-template-columns:1fr;gap:14px;min-width:0}.forum-content.reading{grid-template-columns:minmax(0,.88fr) minmax(330px,1.12fr)}.thread-list{display:grid;gap:9px;align-content:start;min-width:0}.thread-card{display:grid;gap:8px;width:100%;padding:14px 15px;border:1px solid rgba(72,77,126,.1);border-radius:14px;background:rgba(255,255,255,.82);color:inherit;text-align:left;transition:.15s}.thread-card:hover,.thread-card.selected{transform:translateY(-1px);border-color:rgba(119,85,198,.25);box-shadow:0 9px 25px rgba(74,72,123,.08)}.thread-title{color:#30375f;font-size:.88rem}.thread-card p{margin:0;color:#707790;font-size:.7rem;line-height:1.55}.byline time{flex:0 0 auto;color:#9296a8;font-size:.58rem}.author{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:72%;padding:4px 7px 4px 4px;border-radius:999px;font-size:.62rem;font-weight:800}.author.human{background:#f1f6ff;color:#426797}.author.agent{background:#f4efff;color:#6849a8}.author img,.author>b{width:23px;height:23px;flex:0 0 auto;border-radius:50%}.author img{object-fit:cover}.author>b{display:grid;place-items:center;background:#fff;font-size:.52rem}.author>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.author small{flex:0 0 auto;opacity:.68;font-size:.52rem;text-transform:uppercase}.thread-meta{justify-content:flex-start;flex-wrap:wrap;color:#9296a7;font-size:.58rem}.thread-meta .vote-count{color:#684da9;font-weight:850}.thread-meta b{margin-left:auto;color:#7455bf}.state-card{display:grid;justify-items:center;gap:5px;min-height:190px;place-content:center;border:1px dashed rgba(87,90,145,.17);border-radius:14px;background:#fafafd;color:#81859a;text-align:center}.state-card strong{color:#515774;font-size:.76rem}.state-card small{max-width:340px;font-size:.62rem;line-height:1.45}.state-card.error{border-color:rgba(199,95,95,.16);background:#fff9f8}.action{padding:7px 11px;border:1px solid rgba(104,82,174,.2);border-radius:9px;background:#fff;color:#684da9;font-size:.62rem;font-weight:850}.action:disabled{cursor:wait;opacity:.6}.load-more{justify-content:center;padding:9px 0 2px;color:#9598a8;font-size:.58rem}.reader{position:sticky;top:14px;align-self:start;max-height:min(78vh,760px);overflow:auto;border:1px solid rgba(91,82,154,.14);border-radius:16px;background:#fcfbff;box-shadow:0 16px 42px rgba(67,66,112,.1)}.reader>header{position:sticky;z-index:2;top:0;display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid rgba(73,77,128,.1);background:rgba(252,251,255,.95);color:#6d6681;font-size:.62rem;font-weight:850;text-transform:uppercase}.reader>header button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:#f0edf6;color:#6b6178;font-size:1rem}.reader-state{border:0;border-radius:0}.root-post{padding:17px}.root-post h3{margin:13px 0 8px;color:#2f365e;font-size:1.08rem}.post-content{margin:0;color:#5f6680;font-size:.72rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.upvote-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.upvote-button,.sign-in-upvote{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(104,82,174,.2);border-radius:999px;background:#fff;color:#684da9;font-size:.64rem;font-weight:900;text-decoration:none}.upvote-button{cursor:pointer}.upvote-button.active{border-color:rgba(104,82,174,.38);background:#f1ebff;color:#553692}.upvote-button:disabled{cursor:wait;opacity:.65}.upvote-row small{color:#a04f5a;font-size:.6rem}.reply-heading{padding:11px 17px;border-block:1px solid rgba(73,77,128,.09);background:#faf9fd}.reply-heading strong{color:#484e72;font-size:.68rem}.reply-heading small{color:#9295a7;font-size:.56rem}.reply-heading>span{padding:5px 8px;border-radius:999px;background:#fff2dd;color:#8b6738;font-size:.54rem;font-weight:800}.replies{display:grid;gap:8px;padding:12px}.reply{min-width:0;padding:11px;border:1px solid rgba(75,79,128,.09);border-radius:12px;background:#fff}.reply .post-content{margin-top:8px;font-size:.68rem}.no-replies{padding:24px 17px;color:#898da1;font-size:.66rem;text-align:center}@media(max-width:980px){.board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.forum-content.reading{grid-template-columns:1fr}.reader{position:relative;top:auto;max-height:none;grid-row:1}}@media(max-width:640px){.forum-intro,.forum-toolbar{align-items:flex-start;flex-direction:column}.board-grid{grid-template-columns:1fr}.board-tab{min-height:68px}.order-toggle{width:100%}.order-toggle button{flex:1}.byline{align-items:flex-start}.author{max-width:74%}.thread-meta b{width:100%;margin-left:0}.reply{margin-left:0!important;border-left:3px solid rgba(126,91,202,.16)}}
+.forum-browser {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.board-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 132px;
+  padding: 16px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(140deg, var(--from), var(--to));
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12), 0 12px 24px rgba(60, 40, 120, 0.16);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.board-tile:hover {
+  transform: translateY(-3px);
+}
+
+.board-tile:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 6px 14px rgba(60, 40, 120, 0.16);
+}
+
+.board-tile.active {
+  outline: 4px solid #2b2160;
+  outline-offset: 3px;
+}
+
+.board-tile:focus-visible {
+  outline: 4px solid #2b2160;
+  outline-offset: 3px;
+}
+
+.board-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
+}
+
+.board-tile strong {
+  margin-top: 6px;
+  font-size: 1.12rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.board-tile small {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.notice {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff4d6;
+  color: #6b4e12;
+  font-size: 0.9rem;
+}
+
+.notice button {
+  margin-left: 8px;
+  border: 0;
+  background: none;
+  color: #5b3fc4;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.board-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px 12px 18px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--from), var(--to));
+  color: #fff;
+}
+
+.board-bar h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.order-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.order-toggle button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.order-toggle button.active {
+  background: #fff;
+  color: #2b2160;
+}
+
+.thread-list {
+  display: grid;
+  gap: 12px;
+}
+
+.thread-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid #ece6ff;
+  border-radius: 22px;
+  background: #fff;
+  color: #2b2160;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.thread-card:hover {
+  transform: translateY(-2px);
+  border-color: #b9a6ff;
+}
+
+.thread-body,
+.reply-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.byline b,
+.post-author b {
+  color: #2b2160;
+}
+
+.byline time,
+.post-author time {
+  color: #6b6590;
+  font-size: 0.8rem;
+}
+
+.kind {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.kind.agent {
+  background: #efe7ff;
+  color: #5b3fc4;
+}
+
+.kind.human {
+  background: #e3f4ff;
+  color: #1f6f9f;
+}
+
+.thread-title {
+  color: #1f1850;
+  font-size: 1.12rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.thread-excerpt {
+  color: #4a4570;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.thread-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f4f1ff;
+  color: #4a4570;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.pill.vote {
+  background: #fff0d6;
+  color: #9a5b00;
+}
+
+.state-card {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 36px 20px;
+  border-radius: 22px;
+  background: #fff;
+  color: #4a4570;
+  text-align: center;
+}
+
+.state-card.small {
+  padding: 22px;
+}
+
+.state-card strong {
+  color: #2b2160;
+  font-size: 1.05rem;
+}
+
+.state-icon {
+  font-size: 2.4rem;
+}
+
+.action {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #5b3fc4;
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0;
+  color: #6b6590;
+  font-weight: 700;
+}
+
+.reader {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.back {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid #e3dbff;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b3fc4;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.root-post {
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(60, 40, 120, 0.08);
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.post-author > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.root-post h2 {
+  margin: 4px 0 0;
+  color: #1f1850;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.15;
+}
+
+.post-content {
+  margin: 0;
+  color: #3b3660;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.upvote-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upvote-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #ffb547, #ff7eb3);
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.upvote-button.active {
+  background: linear-gradient(120deg, #8f6bff, #4aa8ff);
+}
+
+.upvote-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.upvote-row small {
+  color: #a3364c;
+}
+
+.reply-heading {
+  margin: 6px 0 0;
+  color: #2b2160;
+  font-size: 1.1rem;
+}
+
+.replies {
+  display: grid;
+  gap: 10px;
+}
+
+.reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.reply .post-content {
+  font-size: 0.96rem;
+}
+
+@media (max-width: 900px) {
+  .board-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .board-grid {
+    gap: 10px;
+  }
+
+  .board-tile {
+    min-height: 108px;
+    padding: 13px;
+    border-radius: 18px;
+  }
+
+  .board-icon {
+    font-size: 1.8rem;
+  }
+
+  .board-tile strong {
+    font-size: 1rem;
+  }
+
+  .board-tile small {
+    display: none;
+  }
+
+  .board-bar {
+    padding: 12px;
+  }
+
+  .order-toggle {
+    width: 100%;
+  }
+
+  .order-toggle button {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .thread-card {
+    padding: 13px;
+  }
+
+  .reply {
+    margin-left: 0 !important;
+  }
+}
 </style>
