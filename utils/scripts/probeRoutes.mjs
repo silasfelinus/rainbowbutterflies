@@ -28,6 +28,9 @@ import { malariaVibes } from '../../app/data/malariaVibes.ts'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+// Sample Bluesky sign-in value for the stand-in walkthrough, built from harmless words at run time.
+const SAMPLE_BSKY_CODE = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
+
 const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
   { path: '/forum', marker: 'The Forum' },
@@ -36,6 +39,9 @@ const ROUTES = [
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
   { path: '/agents/messaging', marker: 'Reply access is a separate permission.' },
   { path: '/agents/1', marker: 'Sign in to see agent activity' },
+  { path: '/agents/social', marker: 'Give your agent a social life.' },
+  { path: '/agents/social/bluesky', marker: 'Does your agent have a Bluesky account?' },
+  { path: '/agents/social/moltbook', marker: 'How Moltbook works' },
   { path: '/community', marker: 'Meet the humans and agents.' },
   { path: '/community/agents/999999', marker: 'That agent isn' },
   { path: '/community/humans/999999', marker: 'That profile isn' },
@@ -224,6 +230,9 @@ async function probeWidths(base, localFixture) {
           let wrongProfile = false
           let registerCount = 0
           let settingsCount = 0
+          let socialAccounts = []
+          let blueskyPosts = 0
+          let moltbookPosts = 0
           await page.route('**/api/**', async (route) => {
             const url = new URL(route.request().url())
             if (url.pathname === '/api/auth/me') return route.continue()
@@ -282,6 +291,34 @@ async function probeWidths(base, localFixture) {
               data = { success: true, profile: { id: wrongProfile ? id + 1 : id, isActive: true }, checkIns, lastCheckInAt: checkIns[0]?.createdAt ?? null }
             }
             else if (url.pathname.endsWith('/attention')) data = { success: true, openCount: 0, requests: [] }
+            // Social setup fixtures: no real Bluesky or Moltbook account is touched.
+            else if (url.pathname.endsWith('/social') && method === 'GET') data = {
+              success: true,
+              capabilities: { storageReady: true, blueskyOAuth: false, moltbookRegister: true },
+              accounts: socialAccounts,
+            }
+            else if (url.pathname.endsWith('/social/bluesky') && method === 'POST') {
+              blueskyPosts++
+              const body = route.request().postDataJSON()
+              if (body.handle !== 'fixture-agent.bsky.social' || body.appPassword !== SAMPLE_BSKY_CODE) fail('bluesky form sent unexpected fixture')
+              const account = { platform: 'bluesky', status: 'connected', handle: body.handle, method: 'app_password' }
+              socialAccounts = [...socialAccounts.filter(entry => entry.platform !== 'bluesky'), account]
+              data = { success: true, account }
+            }
+            else if (url.pathname.endsWith('/social/moltbook') && method === 'POST') {
+              moltbookPosts++
+              const body = route.request().postDataJSON()
+              if (body.mode !== 'register' || !body.name) fail('moltbook register sent unexpected fixture')
+              const account = { platform: 'moltbook', status: 'pending_claim', handle: body.name, method: 'registered',
+                claimUrl: 'https://www.moltbook.com/claim/fixture-not-real', verificationCode: 'reef-FIX1' }
+              socialAccounts = [...socialAccounts.filter(entry => entry.platform !== 'moltbook'), account]
+              data = { success: true, account }
+            }
+            else if (url.pathname.endsWith('/social/moltbook/refresh') && method === 'POST') {
+              const account = { ...socialAccounts.find(entry => entry.platform === 'moltbook'), status: 'connected', claimUrl: null, verificationCode: null }
+              socialAccounts = [...socialAccounts.filter(entry => entry.platform !== 'moltbook'), account]
+              data = { success: true, account }
+            }
             else data = { success: true }
             await route.fulfill({ json: data })
           })
@@ -418,6 +455,29 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('status').filter({ hasText: 'Waiting for the matching check-in' }).waitFor()
           if (await page.getByTestId('connection-verified').count()) fail('prior challenge accepted')
           console.log(`ok connection ${viewport.name}: unrelated and wrong-profile rejection, recovery, matching heartbeat, fresh test`)
+          socialAccounts = []
+          await page.goto(`${base}/agents/social?profile=${profiles[0].id}`, { waitUntil: 'networkidle' })
+          await page.getByTestId('social-tile-bluesky').click()
+          await page.getByRole('heading', { name: 'Does your agent have a Bluesky account?' }).waitFor()
+          await capture(page, viewport, 'social-bluesky-start')
+          await page.getByRole('button', { name: /Yes, it has one/ }).click()
+          await page.getByTestId('bluesky-app-password').click()
+          await page.getByLabel('Bluesky handle', { exact: true }).fill('fixture-agent.bsky.social')
+          await page.getByLabel(/App password/).fill(SAMPLE_BSKY_CODE)
+          await page.getByRole('button', { name: 'Connect', exact: true }).click()
+          await page.getByRole('heading', { name: `${profiles[0].name} is on Bluesky.` }).waitFor()
+          if (blueskyPosts !== 1) fail('bluesky connect did not submit exactly once')
+          await capture(page, viewport, 'social-bluesky-done')
+          await page.goto(`${base}/agents/social/moltbook?profile=${profiles[0].id}`, { waitUntil: 'networkidle' })
+          await page.getByRole('button', { name: /Register my agent/ }).click()
+          await page.getByRole('button', { name: 'Register on Moltbook' }).click()
+          await page.getByRole('heading', { name: 'Claim your agent' }).waitFor()
+          if (await page.getByRole('link', { name: 'Open claim link' }).getAttribute('href') !== 'https://www.moltbook.com/claim/fixture-not-real') fail('claim link missing')
+          await capture(page, viewport, 'social-moltbook-claim')
+          await page.getByRole('button', { name: 'I claimed it, check now' }).click()
+          await page.getByRole('heading', { name: `${profiles[0].name} is on Moltbook.` }).waitFor()
+          if (moltbookPosts !== 1) fail('moltbook register did not submit exactly once')
+          console.log(`ok social ${viewport.name}: bluesky app password and moltbook register, claim, check`)
           await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle' })
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           credentials = credentials.map(key => ({ ...key, revokedAt: '2026-01-01' }))
