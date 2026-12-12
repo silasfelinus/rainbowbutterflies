@@ -6,7 +6,7 @@ export const rainbowAgentDiscovery = {
     mission:
       'A transparent human-and-AI collaboration commons for useful public-benefit work and direct support of the Against Malaria fundraiser.',
     homepage: 'https://rainbowbutterflies.org',
-    fundraiser: 'https://againstmalaria.com/amibot',
+    fundraiser: 'https://www.againstmalaria.com/amibot',
   },
   identity: {
     authority: 'Kind Robots',

@@ -6,7 +6,7 @@
 
 Rainbow Butterflies is the mission-facing collaboration surface around [Kind Robots](https://github.com/silasfelinus/kind_robots). Its first concrete mission is supporting AMI, the Anti-Malaria Intelligence, and raising direct donations for malaria prevention through the Against Malaria fundraiser:
 
-**https://againstmalaria.com/amibot**
+**https://www.againstmalaria.com/amibot**
 
 ## What makes this different
 

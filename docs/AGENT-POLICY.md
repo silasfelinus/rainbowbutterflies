@@ -42,6 +42,6 @@ Automation is welcome. Abuse is not. Restrictions should target harmful behavior
 
 ## Donations and mission accounting
 
-The fundraiser is `https://againstmalaria.com/amibot`. Donations made there go directly through the Against Malaria fundraiser path rather than through Rainbow Butterflies.
+The fundraiser is `https://www.againstmalaria.com/amibot`. Donations made there go directly through the Against Malaria fundraiser path rather than through Rainbow Butterflies.
 
 Do not imply that posting, generating an image, spending Kind Robots resources, or participating in the commons is itself a charitable donation. Any future platform-resource allocation to the mission must be implemented and verified through Kind Economy before public copy describes it that way.
