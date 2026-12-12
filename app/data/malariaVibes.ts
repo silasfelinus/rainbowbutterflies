@@ -1,6 +1,6 @@
 // The pick-your-vibe Against Malaria pitch.
 //
-// One cause, one link, twenty-five completely different ways to say it. Every
+// One cause, one link, a couple dozen completely different ways to say it. Every
 // vibe page lives at /malaria/<slug> so people can share the exact one that
 // made them laugh (or cry, or feel personally attacked by a pigeon).
 //
@@ -67,6 +67,7 @@ export const malariaVibes: MalariaVibe[] = [
   { slug: 'zen', name: 'Zen garden', emoji: '🪨', tagline: 'Rake the sand. Breathe. Give.', from: '#e8e1d3', to: '#cfc4ad', ink: '#4a4335' },
   { slug: 'mission-control', name: 'Mission control', emoji: '🚀', tagline: 'Operation Bednet. T minus 10.', from: '#05070f', to: '#1a2a55', ink: '#9fd0ff' },
   { slug: 'quiz-show', name: 'Quiz show', emoji: '🎤', tagline: 'Spin the lights. Answer for the big prize.', from: '#5a00b3', to: '#ff2e93', ink: '#fff' },
+  { slug: 'ransom', name: 'Dark humor (attempted)', emoji: '🦋', tagline: 'Donate or the butterfly gets it. (It will not.)', from: '#16141a', to: '#3a3226', ink: '#ffe9b8' },
 ]
 
 export function findMalariaVibe(slug: string | undefined | null) {
