@@ -1,13 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 // Classic: the sensible pitch. Clear facts, one slider that turns dollars
 // into nets and people, and a big button. The baseline every other vibe riffs on.
-const { fundraiserUrl, fundraiserLabel, facts, netsFor, peopleFor } = useMalariaPitch()
+// The room of beds makes the slider visible: each net lands on a bed, with a
+// small tuck-in pop (and a soft note, only if the visitor turns sound on).
+const { fundraiserUrl, fundraiserLabel, facts, reducedMotion, netsFor, peopleFor } = useMalariaPitch()
+const { tone } = useTinySynth()
 
 const dollars = ref(20)
 const nets = computed(() => netsFor(dollars.value))
 const people = computed(() => peopleFor(dollars.value))
+
+const presets = [10, 20, 50, 100] as const
+const BEDS = 40
+const beds = computed(() => Array.from({ length: BEDS }, (_, i) => i < nets.value))
+const extraNets = computed(() => Math.max(0, nets.value - BEDS))
+const soundOn = ref(false)
+const freshFrom = ref(BEDS)
+
+watch(nets, (now, before) => {
+  freshFrom.value = now > before ? before : BEDS
+  if (!soundOn.value || now <= before) return
+  const added = Math.min(now - before, 5)
+  for (let i = 0; i < added; i++) tone(520 + i * 70, 0.09, 'sine', 0.05, reducedMotion.value ? 0 : i * 0.06)
+})
 </script>
 
 <template>
@@ -30,6 +47,16 @@ const people = computed(() => peopleFor(dollars.value))
         <span>If I give <strong>US${{ dollars }}</strong></span>
         <input v-model.number="dollars" type="range" min="2" max="500" step="2" aria-label="Donation amount in US dollars" />
       </label>
+      <div class="presets" role="group" aria-label="Quick amounts">
+        <button v-for="p in presets" :key="p" type="button" class="chip" :aria-pressed="dollars === p" @click="dollars = p">US${{ p }}</button>
+        <button type="button" class="chip quiet" :aria-pressed="soundOn" @click="soundOn = !soundOn">{{ soundOn ? 'Sound on' : 'Sound off' }}</button>
+      </div>
+      <div class="room" role="img" :aria-label="`${Math.min(nets, BEDS)} of ${BEDS} beds covered by a net${extraNets ? `, plus ${extraNets} more nets` : ''}`">
+        <span v-for="(covered, i) in beds" :key="i" class="bed" :class="{ covered, fresh: covered && i >= freshFrom }" aria-hidden="true">
+          <svg viewBox="0 0 40 30"><rect x="4" y="16" width="32" height="8" rx="2" class="frame" /><rect x="6" y="12" width="10" height="5" rx="2" class="pillow" /><path class="net" d="M4 24 Q4 4 20 2 Q36 4 36 24" /></svg>
+        </span>
+      </div>
+      <p class="room-note">{{ extraNets ? `All ${BEDS} beds covered, and ${extraNets} more nets for the next room.` : `${Math.min(nets, BEDS)} of these ${BEDS} beds get a net.` }}</p>
       <div class="results" aria-live="polite">
         <div><strong>{{ nets }}</strong><span>{{ nets === 1 ? 'net' : 'nets' }}</span></div>
         <div><strong>≈ {{ people }}</strong><span>people sleeping safer</span></div>
@@ -72,6 +99,21 @@ h1 span{background:linear-gradient(110deg,#5973c5,#9e62b4,#d07e91);-webkit-backg
 .calc h2{margin:0 0 14px;font-size:1.4rem;color:#363852}
 .slider{display:grid;gap:10px;font-size:1.05rem}
 .slider input{width:100%;accent-color:#8a62c0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{min-height:40px;padding:0 14px;border:1px solid rgba(118,99,196,.35);border-radius:999px;background:#fff;color:#5a45a8;font:inherit;font-weight:800;cursor:pointer}
+.chip[aria-pressed='true']{background:#7663c4;border-color:#7663c4;color:#fff}
+.chip.quiet{margin-left:auto;font-weight:600;color:#7b7690}
+.chip:focus-visible{outline:3px solid #b763ad;outline-offset:2px}
+.room{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:16px;padding:12px;border-radius:18px;background:#f1edfa}
+.bed svg{display:block;width:100%;height:auto}
+.frame{fill:#c9b9a3}
+.pillow{fill:#fff}
+.net{fill:none;stroke:transparent;stroke-width:1.6;stroke-dasharray:2 2}
+.bed.covered .net{fill:rgba(118,99,196,.14);stroke:#7663c4}
+.bed.covered .frame{fill:#a88d6b}
+.bed.fresh svg{animation:tuck .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes tuck{from{transform:translateY(-6px) scale(.85)}to{transform:none}}
+.room-note{margin:8px 0 0;color:#7b7690;font-size:.82rem;font-weight:700}
 .results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
 .results div{display:grid;padding:16px;border-radius:18px;background:#f6f2fd}
 .results strong{font-size:clamp(2rem,6vw,3rem);line-height:1;color:#5a45a8}
@@ -82,6 +124,6 @@ h1 span{background:linear-gradient(110deg,#5973c5,#9e62b4,#d07e91);-webkit-backg
 .why span{color:#6b52b6;font-size:1.8rem;font-weight:950}
 .why p{margin:6px 0 0;color:#787b8e;font-size:.85rem;line-height:1.5}
 .fine{margin-top:22px;color:#9293a3;font-size:.72rem;line-height:1.6}
-@media(max-width:720px){.why{grid-template-columns:1fr}}
+@media(max-width:720px){.why{grid-template-columns:1fr}.room{grid-template-columns:repeat(8,minmax(0,1fr))}.chip.quiet{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
