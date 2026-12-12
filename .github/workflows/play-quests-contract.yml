@@ -1,0 +1,51 @@
+name: Rainbow Play and Quests Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/pages/play/**'
+      - 'app/data/kindArcade.ts'
+      - 'app/data/playGames.ts'
+      - 'app/data/malariaVibes.ts'
+      - 'app/composables/useRainbowQuests.ts'
+      - 'app/composables/useMalariaVotes.ts'
+      - 'app/components/malaria/share-sheet.vue'
+      - 'app/components/quest-toast.vue'
+      - 'app/components/app-nav.vue'
+      - 'app/plugins/quests.client.ts'
+      - 'app/pages/index.vue'
+      - 'utils/quests/**'
+      - 'utils/rainbowQuests.ts'
+      - 'utils/dailyMaze.ts'
+      - 'docs/PLAY.md'
+      - 'utils/scripts/verifyPlayQuests.test.ts'
+      - '.github/workflows/play-quests-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/pages/play/**'
+      - 'app/data/kindArcade.ts'
+      - 'app/data/playGames.ts'
+      - 'app/composables/useRainbowQuests.ts'
+      - 'utils/quests/**'
+      - 'utils/rainbowQuests.ts'
+      - 'utils/dailyMaze.ts'
+      - 'utils/scripts/verifyPlayQuests.test.ts'
+      - '.github/workflows/play-quests-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --include=optional
+      - run: npx tsx utils/scripts/verifyPlayQuests.test.ts

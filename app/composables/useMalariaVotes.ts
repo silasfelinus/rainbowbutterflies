@@ -27,6 +27,7 @@ function writeVotes(votes: Record<string, MalariaVote>) {
 // plain "+1 up" or "-1 up" counts with no id, so a vote can't be traced back.
 export function useMalariaVotes(slug: Ref<string>) {
   const nuxtApp = useNuxtApp()
+  const quests = useRainbowQuests()
   const tallies = ref<MissionPitchTally[] | null>(null)
   const myVote = ref<MalariaVote | null>(null)
   const thanks = ref(false)
@@ -76,6 +77,7 @@ export function useMalariaVotes(slug: Ref<string>) {
     if (next) {
       send(next === 'up' ? 'pitch_upvote' : 'pitch_downvote')
       bump(next, 1)
+      if (!previous) quests.record('pitch-vote')
     }
 
     myVote.value = next
