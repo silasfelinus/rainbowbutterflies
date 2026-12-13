@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 // looks through binoculars (a spotlight) for a hidden Anopheles mosquito,
 // three times, and the narrator explains why the evening matters.
 const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
+const synth = useTinySynth()
 
 const scene = ref<HTMLElement | null>(null)
 const lens = ref({ x: 0.5, y: 0.5 })
@@ -16,6 +17,31 @@ const miss = ref('')
 const done = computed(() => found.value >= 3)
 let raf = 0
 let t0 = 0
+
+// The evening deepens with every sighting: the sky darkens, stars come out,
+// and hut windows light up. Optional synth crickets for atmosphere.
+const dusk = computed(() => Math.min(3, found.value) / 3)
+const STARS = Array.from({ length: 22 }, (_, i) => ({ x: (i * 137) % 790 + 5, y: ((i * 53) % 150) + 12, r: 0.8 + ((i * 7) % 5) / 5, at: (i % 3) + 1 }))
+const crickets = ref(false)
+let chirpTimer: ReturnType<typeof setTimeout> | null = null
+function chirp() {
+  // One cricket chirp: a few quick, high pulses. Pitch drifts a little per cricket.
+  const base = 3900 + Math.random() * 500
+  const pulses = 3 + Math.floor(Math.random() * 2)
+  for (let i = 0; i < pulses; i++) synth.tone(base, 0.025, 'sine', 0.012 + dusk.value * 0.01, i * 0.05)
+  // More crickets join as the night deepens.
+  if (dusk.value > 0.3 && Math.random() < dusk.value) {
+    const b2 = 4400 + Math.random() * 300
+    for (let i = 0; i < 3; i++) synth.tone(b2, 0.02, 'sine', 0.008, 0.33 + i * 0.045)
+  }
+  chirpTimer = setTimeout(chirp, 700 + Math.random() * 900 - dusk.value * 300)
+}
+function toggleCrickets() {
+  crickets.value = !crickets.value
+  if (chirpTimer) clearTimeout(chirpTimer)
+  chirpTimer = null
+  if (crickets.value) chirp()
+}
 
 const narration = [
   'Dusk. The savanna exhales. And somewhere in this fading light, the evening\'s most consequential animal is waking up.',
@@ -112,7 +138,10 @@ onMounted(() => {
   placeBug()
   if (!reducedMotion.value) raf = requestAnimationFrame(loop)
 })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  if (chirpTimer) clearTimeout(chirpTimer)
+})
 </script>
 
 <template>
@@ -141,7 +170,11 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             </linearGradient>
           </defs>
           <rect width="800" height="450" fill="url(#doc-sky)" />
-          <circle cx="560" cy="270" r="54" fill="#ffd28a" opacity=".9" />
+          <rect class="night" width="800" height="450" fill="#0b0d24" :style="{ opacity: dusk * 0.62 }" />
+          <g class="stars" fill="#fff8dc">
+            <circle v-for="(st, i) in STARS" :key="i" :cx="st.x" :cy="st.y" :r="st.r" :style="{ opacity: found >= st.at ? 0.9 : 0 }" />
+          </g>
+          <circle class="sun" cx="560" :cy="270 + dusk * 40" r="54" fill="#ffd28a" :style="{ opacity: 0.9 - dusk * 0.55 }" />
           <path d="M0 300 Q200 270 400 295 T800 285 V450 H0Z" fill="#3b2a24" />
           <g fill="#1a1210">
             <path d="M90 300 v-60 M60 240 q30 -26 60 0 q20 -10 40 4 q-50 -2 -100 -4z" stroke="#1a1210" stroke-width="7" />
@@ -154,7 +187,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             <path d="M455 332 h60 v-26 l-30 -28 l-30 28z" />
             <path d="M0 360 Q120 330 240 352 T520 348 T800 350 V450 H0Z" />
           </g>
-          <g fill="#ffcf73" opacity=".85"><rect x="287" y="312" width="9" height="11" /><rect x="383" y="316" width="10" height="12" /></g>
+          <g fill="#ffcf73" opacity=".85">
+            <rect x="287" y="312" width="9" height="11" /><rect x="383" y="316" width="10" height="12" />
+            <rect class="win" x="480" y="314" width="8" height="10" :style="{ opacity: found >= 1 ? 1 : 0 }" />
+            <rect class="win" x="309" y="314" width="8" height="10" :style="{ opacity: found >= 2 ? 1 : 0 }" />
+            <rect class="win" x="401" y="318" width="9" height="11" :style="{ opacity: found >= 3 ? 1 : 0 }" />
+          </g>
         </svg>
         <span v-if="!done" class="bug" :style="bugStyle" aria-hidden="true">🦟</span>
         <div class="dark" aria-hidden="true" />
@@ -169,6 +207,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
           <button type="button" class="down" aria-label="Look down" @click="nudge(0, 0.06)">▼</button>
         </div>
         <button type="button" class="mark" @click="markSighting">Mark sighting</button>
+        <button type="button" class="mark quiet" :aria-pressed="crickets" @click="toggleCrickets">{{ crickets ? 'Crickets: on' : 'Crickets: off' }}</button>
         <p class="tally" aria-live="polite">Sightings: {{ found }} of 3<span v-if="near"> · something stirs</span></p>
       </div>
 
@@ -183,6 +222,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         <p>A net costs {{ facts.netCostLabel }} and shelters about {{ facts.peoplePerNet }} people. Tools like these prevented an estimated {{ facts.livesSavedByTools }} deaths in {{ facts.deathsYear }}.</p>
       </div>
       <p class="subtitle"><span>NARRATOR:</span> One can, of course, simply watch. Or one can help.</p>
+      <button type="button" class="mark quiet finale-crickets" :aria-pressed="crickets" @click="toggleCrickets">{{ crickets ? 'Crickets: on' : 'Listen to the night (crickets)' }}</button>
       <a class="give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Fund a net through the AMI fundraiser ↗</a>
       <p class="addr">{{ fundraiserLabel }}</p>
     </section>
@@ -222,6 +262,9 @@ h1{margin:8px 0 4px;font-family:Georgia,serif;font-weight:400;font-size:clamp(2r
 .dpad button{border:1px solid #6b6750;background:#26281d;color:#f2f0d8;border-radius:6px;cursor:pointer}
 .dpad .up{grid-column:2;grid-row:1}.dpad .left{grid-column:1;grid-row:2}.dpad .right{grid-column:3;grid-row:2}.dpad .down{grid-column:2;grid-row:3}
 .mark{padding:12px 22px;border:1px solid #ffd28a;background:transparent;color:#ffd28a;font:600 .85rem 'Gill Sans','Trebuchet MS',sans-serif;letter-spacing:.2em;text-transform:uppercase;border-radius:999px;cursor:pointer}
+.mark.quiet{border-color:#6b6750;color:#c9c19a;letter-spacing:.12em}
+.finale-crickets{display:block;margin:18px auto 0}
+.night,.stars circle,.sun,.win{transition:opacity 2.4s ease,cy 2.4s ease}
 .tally{margin:0;color:#c9c19a;font-size:.85rem}
 button:focus-visible,a:focus-visible{outline:3px solid #ffd28a;outline-offset:3px}
 .subtitle{max-width:720px;margin:18px auto 0;padding:8px 14px;background:rgba(0,0,0,.65);text-align:center;font-size:clamp(.95rem,2.6vw,1.1rem);line-height:1.5;color:#fff;font-style:italic}
@@ -235,5 +278,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd28a;outline-offset:3p
 .credits a{color:#ffd28a;word-break:break-all}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.dark{transition:none}.finale{animation:none}}
+@media(prefers-reduced-motion:reduce){.dark,.night,.stars circle,.sun,.win{transition:none}.finale{animation:none}}
 </style>

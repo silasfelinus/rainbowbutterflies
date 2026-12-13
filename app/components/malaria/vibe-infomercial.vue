@@ -40,6 +40,45 @@ function more() {
   tone(base, 0.12, 'square', 0.05)
   tone(base * 1.5, 0.18, 'square', 0.05, 0.1)
 }
+// TRY IT AT HOME: drag the net dome down over the bed (or use the arrow keys).
+const TRAVEL = 128
+const domeDrop = ref(0)
+const covered = ref(false)
+let dragStart: { y: number, drop: number } | null = null
+function setDrop(v: number) {
+  if (covered.value) return
+  domeDrop.value = Math.min(100, Math.max(0, v))
+  if (domeDrop.value >= 90) {
+    domeDrop.value = 100
+    covered.value = true
+    tone(196, 0.08, 'square', 0.05)
+    tone(392, 0.12, 'square', 0.05, 0.08)
+    ;[523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.04, 0.25 + i * 0.09))
+  }
+}
+function domeDown(e: PointerEvent) {
+  if (covered.value) return
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  dragStart = { y: e.clientY, drop: domeDrop.value }
+}
+function domeMove(e: PointerEvent) {
+  if (!dragStart) return
+  setDrop(dragStart.drop + ((e.clientY - dragStart.y) / TRAVEL) * 100)
+}
+function domeUp() { dragStart = null }
+function domeKey(e: KeyboardEvent) {
+  const map: Record<string, number> = { ArrowDown: 15, ArrowRight: 15, ArrowUp: -15, ArrowLeft: -15, End: 100, Home: -100 }
+  const d = map[e.key]
+  if (d === undefined) return
+  e.preventDefault()
+  setDrop(domeDrop.value + d)
+}
+function tryAgain() {
+  covered.value = false
+  domeDrop.value = 0
+}
+const domeStyle = computed(() => ({ transform: `translateY(${(domeDrop.value / 100) * TRAVEL}px)` }))
+
 function step(d: number) { qty.value = Math.min(99, Math.max(1, qty.value + d)) }
 
 onMounted(() => {
@@ -90,6 +129,27 @@ const sparkle = computed(() => !reducedMotion.value)
       </div>
       <button type="button" class="toggle" :aria-pressed="withNet" @click="withNet = !withNet">{{ withNet ? 'SHOW ME LIFE WITHOUT IT (ugh)' : 'ADD THE NET!' }}</button>
       <p class="sr" aria-live="polite">{{ withNet ? 'Demo now shows the sleeper under a net, mosquitoes bouncing off.' : 'Demo shows the sleeper without a net, mosquitoes buzzing around.' }}</p>
+    </section>
+
+    <section class="home" aria-labelledby="home-title">
+      <h2 id="home-title">TRY IT AT HOME!*</h2>
+      <p class="home-sub">Grab the net and pull it down over the bed. So easy, even a sleepy person can do it!</p>
+      <div class="stage" :class="{ covered }">
+        <span
+          class="dome drag" :style="domeStyle"
+          role="slider" tabindex="0" aria-label="Net dome. Drag down, or press the down arrow, to lower it over the bed."
+          aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(domeDrop)" :aria-valuetext="covered ? 'Net over the bed' : `${Math.round(domeDrop)} percent lowered`"
+          @pointerdown="domeDown" @pointermove="domeMove" @pointerup="domeUp" @pointercancel="domeUp" @keydown="domeKey"
+        ><span v-if="!covered" class="grab">GRAB ME ↓</span></span>
+        <div class="bed home-bed">
+          <span class="sleeper" aria-hidden="true">{{ covered ? '😴' : '😟' }}</span>
+          <span v-for="n in 5" :key="n" class="m" :class="[`m${n}`, { out: covered, buzzing: !covered }]" aria-hidden="true">🦟</span>
+        </div>
+        <p v-if="covered" class="boink" aria-hidden="true">BOINK!</p>
+      </div>
+      <p class="sr" aria-live="polite">{{ covered ? 'The net is over the bed. The mosquitoes bounce off.' : '' }}</p>
+      <p v-if="covered" class="home-result">YOU DID IT! One real net, {{ facts.netCostLabel }}, covers about {{ facts.peoplePerNet }} sleepers. <a :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Do it for real ↗</a> <button type="button" class="again" @click="tryAgain">Do it again!</button></p>
+      <p class="home-fine">*At home, you will need a real net. Real nets are hung by people who know what they are doing.</p>
     </section>
 
     <section class="wait" aria-labelledby="wait-title">
@@ -191,6 +251,21 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @keyframes spin{0%{transform:perspective(400px) rotateY(0)}100%{transform:perspective(400px) rotateY(360deg)}}
 @keyframes buzz{from{transform:translate(-6px,4px)}to{transform:translate(6px,-5px)}}
 @keyframes slam{from{transform:scale(1.4);opacity:0}to{transform:none;opacity:1}}
+.home{margin:22px auto;max-width:520px;text-align:center}
+.home-sub{margin:4px 0 10px}
+.stage{position:relative;height:210px;margin:0 auto;max-width:260px;background:#222;border:4px solid #000;box-shadow:6px 6px 0 #000;overflow:hidden;touch-action:none}
+.stage.covered{background:#1e7a3c}
+.dome.drag{position:absolute;top:-30px;left:20%;right:20%;height:96px;cursor:grab;z-index:2;outline:none}
+.dome.drag:focus-visible{box-shadow:0 0 0 4px #ffdd00}
+.stage.covered .dome.drag{cursor:default}
+.grab{position:absolute;top:-2px;left:50%;transform:translate(-50%,-100%);padding:2px 6px;background:#ffdd00;color:#0033cc;font-size:.7rem;font-weight:900;white-space:nowrap}
+.home-bed{position:absolute;left:0;right:0;bottom:0;margin:0 auto}
+.home .m.buzzing{animation:buzz .5s ease-in-out infinite alternate}
+.boink{position:absolute;top:8px;right:8px;margin:0;padding:4px 8px;background:#ff2d55;color:#fff;font-weight:900;transform:rotate(8deg);border:3px solid #000}
+.home-result{margin:12px 0 0;font-weight:900}
+.home-result a{color:#ffdd00}
+.again{margin-left:6px;padding:4px 10px;border:3px solid #000;background:#ffdd00;color:#0033cc;font:inherit;font-size:.85rem;cursor:pointer}
+.home-fine{margin:8px 0 0;font-size:.72rem;opacity:.8}
 @media(max-width:420px){.split{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.tag.spin,.without .m,.bonus-list li{animation:none}.side{transition:none}}
+@media(prefers-reduced-motion:reduce){.tag.spin,.without .m,.home .m.buzzing,.bonus-list li{animation:none}.side{transition:none}}
 </style>
