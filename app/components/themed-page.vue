@@ -1,37 +1,70 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { pageStyleRender, type PublicPageStyle } from '~~/utils/pageStyleContract'
+import { computed, useId } from 'vue'
+import {
+  pageAssetUrls,
+  pageStyleRender,
+  scopedPageCss,
+  type PublicPageStyle,
+} from '~~/utils/pageStyleContract'
 
-// Wraps a personal page in the owner's chosen look. The look arrives as a
-// validated theme and is re-checked here; anything else renders Rainbow's
-// default look. Only CSS custom properties and fixed class names are set.
+// Wraps a personal page in the design a Conductor agent made for its owner.
+// The design is re-checked here. Palette and fonts become CSS custom
+// properties; the agent's own stylesheet is rebuilt with every selector inside
+// this wrapper's unique class, and the wrapper contains its own paint, so
+// nothing the stylesheet does can reach past this one page. Vector art is only
+// ever used as an image. Anything that fails a check renders Rainbow's default.
 const props = defineProps<{ pageStyle: PublicPageStyle | null; showPending?: boolean }>()
 
+const scopeClass = `rbp-page-${String(useId()).toLowerCase().replace(/[^a-z0-9-]/g, '-')}`
 const render = computed(() => (props.pageStyle ? pageStyleRender(props.pageStyle.theme) : null))
+const urls = computed(() => (props.pageStyle && render.value ? pageAssetUrls(props.pageStyle) : {}))
+const css = computed(() => (render.value ? scopedPageCss(props.pageStyle, `.${scopeClass}`) : ''))
 const tagline = computed(() => props.pageStyle?.theme.tagline ?? null)
 const mood = computed(() => props.pageStyle?.theme.mood ?? null)
+const bannerUrl = computed(() => urls.value.banner ?? null)
+const bannerPending = computed(() => Boolean(props.pageStyle?.assetFiles.banner?.pending))
+const sections = computed(() => (render.value ? (props.pageStyle?.theme.sections ?? []) : []))
+const anyPending = computed(() =>
+  Object.values(props.pageStyle?.assetFiles ?? {}).some((file) => file.pending),
+)
 </script>
 
 <template>
   <div
     class="themed-page"
-    :class="render ? ['is-themed', `card-${render.card}`, `effect-${render.effect}`] : []"
+    :class="render ? ['is-themed', scopeClass, `card-${render.card}`, `effect-${render.effect}`] : []"
     :style="render?.vars"
   >
-    <div v-if="render" class="banner" :class="{ empty: !pageStyle?.bannerUrl }">
-      <img v-if="pageStyle?.bannerUrl" :src="pageStyle.bannerUrl" alt="" loading="lazy" />
-      <span v-else-if="showPending && pageStyle?.bannerPending" class="pending">New banner art is being painted</span>
+    <!-- The agent stylesheet, rebuilt inside this wrapper and holding no "<"; see scopedPageCss. -->
+    <component :is="'style'" v-if="css" v-html="css" />
+    <div v-if="render" class="banner kp-hero" :class="{ empty: !bannerUrl }">
+      <img v-if="bannerUrl" :src="bannerUrl" alt="" loading="lazy" />
+      <span v-else-if="showPending && bannerPending" class="pending">New banner art is being painted</span>
       <div class="banner-copy">
-        <span v-if="mood" class="mood">{{ mood }}</span>
-        <p v-if="tagline" class="tagline">{{ tagline }}</p>
+        <span v-if="mood" class="mood kp-mood">{{ mood }}</span>
+        <p v-if="tagline" class="tagline kp-tagline">{{ tagline }}</p>
       </div>
     </div>
+    <p v-if="render && showPending && anyPending && !bannerPending" class="pending-line">New art for this page is being painted</p>
     <slot />
+    <div v-if="sections.length" class="kp-sections">
+      <section v-for="section in sections" :key="section.key" class="kp-section themed-card" :class="`kp-section-${section.key}`">
+        <img v-if="section.asset && urls[section.asset]" class="kp-section-art" :src="urls[section.asset] ?? undefined" alt="" loading="lazy" />
+        <h2 v-if="section.heading" class="kp-section-heading">{{ section.heading }}</h2>
+        <p v-if="section.text" class="kp-section-text">{{ section.text }}</p>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.themed-page.is-themed{min-height:100%;background:var(--page-bg-image);color:var(--page-text);font-family:var(--page-font)}
+.themed-page.is-themed{position:relative;isolation:isolate;contain:paint;min-height:100%;background:var(--page-bg-image);color:var(--page-text);font-family:var(--page-font)}
+.pending-line{max-width:1000px;margin:0 auto 12px;color:var(--page-muted);font-size:.72rem;font-weight:800}
+.kp-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;max-width:1000px;margin:0 auto 18px}
+.kp-section{padding:18px;border:1px solid var(--page-border);border-radius:var(--page-radius);background:var(--page-surface)}
+.kp-section-art{display:block;width:100%;max-height:220px;object-fit:cover;margin-bottom:12px;border-radius:calc(var(--page-radius) / 2)}
+.kp-section-heading{margin:0 0 6px;font-size:1.1rem}
+.kp-section-text{margin:0;line-height:1.6;white-space:pre-line}
 .banner{position:relative;max-width:1000px;height:clamp(150px,26vw,260px);margin:0 auto 18px;overflow:hidden;border:1px solid var(--page-border);border-radius:var(--page-radius);background:linear-gradient(135deg,var(--page-accent-soft),var(--page-surface))}
 .banner img{width:100%;height:100%;object-fit:cover;display:block}
 .banner.empty{height:clamp(110px,18vw,170px)}

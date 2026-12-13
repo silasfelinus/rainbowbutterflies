@@ -6,9 +6,11 @@ import {
   type PublicPageStyle,
 } from '~~/utils/pageStyleContract'
 
-// "My page": leave a note for the studio agents and they restyle your
-// personal page. Agents only ever pick colours, fonts, patterns and banner art
-// from a fixed menu for this one page, so a note can't reach anything else.
+// "My page": family members and admins leave a note and a Conductor agent
+// designs their personal page from scratch: its own stylesheet, art and
+// sections. The site never interprets the note or calls a model. Kind Robots
+// re-checks everything the agent sends, and the design is drawn inside this
+// one page only (see themed-page.vue).
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -29,7 +31,6 @@ type HistoryRow = {
   createdAt: string
   source: string
   isActive: boolean
-  preset: string | null
   mood: string | null
   accent: string | null
   background: string | null
@@ -38,6 +39,7 @@ type HistoryRow = {
 type MinePayload = {
   success?: boolean
   userId: number
+  eligible: boolean
   style: PublicPageStyle | null
   history: HistoryRow[]
   requests: PageRequest[]
@@ -62,7 +64,7 @@ const message = ref('')
 const messageTone = ref<'good' | 'bad'>('good')
 const busyId = ref<string | null>(null)
 
-const maxLength = computed(() => mine.value?.limits.noteMaxLength ?? 600)
+const maxLength = computed(() => mine.value?.limits.noteMaxLength ?? 2000)
 const openRequest = computed(() =>
   (mine.value?.requests ?? []).find((item) => item.status === 'PENDING' || item.status === 'CLAIMED') ?? null,
 )
@@ -71,8 +73,10 @@ const pastRequests = computed(() =>
 )
 const earlierLooks = computed(() => (mine.value?.history ?? []).filter((row) => !row.isActive))
 const noteCheck = computed(() => (note.value.trim() ? checkRainbowPageNote(note.value) : null))
+const eligible = computed(() => Boolean(mine.value?.eligible))
 const canSend = computed(
   () =>
+    eligible.value &&
     Boolean(mine.value?.allowance.canRequest) &&
     !sending.value &&
     note.value.trim().length >= 3 &&
@@ -81,7 +85,7 @@ const canSend = computed(
 
 useSeoMeta({
   title: 'My page · Rainbow Butterflies',
-  description: 'Leave a note and the studio agents restyle your personal page.',
+  description: 'Leave a note and a studio agent designs your personal page.',
 })
 
 async function load() {
@@ -113,7 +117,7 @@ async function sendNote() {
   try {
     await $fetch('/api/homepage/requests', { method: 'POST', body: { note: note.value } })
     note.value = ''
-    say('Sent. A studio agent will restyle your page, usually within a day.')
+    say('Sent. A studio agent will design your page, usually within a day.')
     await load()
   } catch (error) {
     say(errorText(error, 'That note didn’t send. Try again in a moment.'), 'bad')
@@ -164,8 +168,8 @@ function when(value: string | null) {
 }
 
 function lookName(row: HistoryRow) {
-  if (row.source === 'OWNER_REVERT') return row.preset ? `${row.preset} (restored)` : 'Restored look'
-  return row.preset ? row.preset : 'Custom look'
+  if (row.source === 'OWNER_REVERT') return 'Restored look'
+  return 'Studio design'
 }
 
 onMounted(() => {
@@ -178,7 +182,7 @@ onMounted(() => {
     <section class="hero">
       <p class="kicker">My page</p>
       <h1>Tell the studio how your page should feel.</h1>
-      <p>Write a note like “goth is up”. A studio agent picks new colours, fonts, patterns and banner art for your page, usually within a day.</p>
+      <p>Write a note like “goth is up”. A studio agent designs your page from scratch, with its own stylesheet, new art and sections, usually within a day. Page designs are a family and admin feature for now.</p>
     </section>
 
     <section v-if="!authState.authenticated" class="panel signed-out">
@@ -211,7 +215,11 @@ onMounted(() => {
 
       <section class="panel note-panel">
         <h2>Leave a note for the studio</h2>
-        <div v-if="openRequest" class="open-note">
+        <div v-if="mine && !eligible" class="locked-note">
+          <p class="status-pill">Family and admins</p>
+          <p class="hint">Page designs are a family and admin feature for now, so your page keeps the classic Rainbow look. Any looks you had before stay below.</p>
+        </div>
+        <div v-else-if="openRequest" class="open-note">
           <p class="status-pill" :class="openRequest.status.toLowerCase()">{{ statusLabel(openRequest.status) }}</p>
           <p class="quote">“{{ openRequest.note }}”</p>
           <button
@@ -231,14 +239,14 @@ onMounted(() => {
             v-model="note"
             :maxlength="maxLength"
             rows="4"
-            placeholder="Moody purples, candlelight, a little spooky but friendly…"
+            placeholder="Moody purples, candlelight, a little spooky but friendly. Tell the studio what you love: places, colours, music, animals…"
           />
           <div class="ideas" aria-label="Ideas">
             <button v-for="idea in PAGE_NOTE_IDEAS" :key="idea" type="button" class="idea" @click="note = idea">{{ idea }}</button>
           </div>
           <p v-if="noteCheck?.rejected" class="hint bad">{{ noteCheck.rejected }}</p>
           <p v-else class="hint">
-            {{ note.length }}/{{ maxLength }} · Describe colours, moods, places or things you love. Links and code are left out.
+            {{ note.length }}/{{ maxLength }} · The more you share about yourself, the more personal the design. Links and code are left out.
           </p>
           <p v-if="mine && !mine.allowance.canRequest" class="hint bad">{{ mine.allowance.reason }}</p>
           <button class="primary" type="submit" :disabled="!canSend">{{ sending ? 'Sending…' : 'Send to the studio' }}</button>
@@ -323,7 +331,7 @@ textarea:focus{outline:3px solid rgba(123,99,189,.3);border-color:#7b63bd}
 .primary:disabled,.secondary:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#f0ebfb;color:#5d4a96}
 .small{padding:7px 12px;font-size:.76rem}
-.open-note{display:grid;gap:10px;justify-items:start}
+.open-note,.locked-note{display:grid;gap:10px;justify-items:start}
 .quote{margin:0;font-weight:750;color:#4e5069}
 .status-pill{margin:0;padding:4px 10px;border-radius:999px;background:#eef1f6;color:#5f6378;font-size:.7rem;font-weight:850;white-space:nowrap}
 .status-pill.pending{background:#fff4d9;color:#8a6212}
