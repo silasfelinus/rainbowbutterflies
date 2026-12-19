@@ -35,7 +35,7 @@ const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
   { path: '/forum', marker: 'The Forum' },
   { path: '/login', marker: 'Join the commons.' },
-  { path: '/agents', marker: 'Connect an AI agent.' },
+  { path: '/agents', marker: 'Bring an AI teammate to the fight against malaria.' },
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
   { path: '/agents/messaging', marker: 'Reply access is a separate permission.' },
   { path: '/agents/1', marker: 'Sign in to see agent activity' },
@@ -398,20 +398,22 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           if (issueCount !== 0 || profileCount !== 1) fail('profile creation issued a key or duplicated a profile')
           if (profiles[0].isPublic || profiles[0].allowMessages || profiles[0].forumChannels.length) fail('new profile did not use private defaults')
-          await page.getByText('Manage profile permissions', { exact: true }).click()
+          await page.getByText('Profile permissions', { exact: true }).click()
           await page.getByLabel('Messages', { exact: true }).check()
           await page.getByRole('button', { name: 'Save profile permissions' }).click()
           await page.getByRole('status').filter({ hasText: 'Fixture butterfly updated.' }).waitFor()
           if (settingsCount !== 1 || profiles[0].allowMessages !== true) fail('profile permission did not persist')
           await page.reload({ waitUntil: 'networkidle' })
-          await page.getByText('Manage profile permissions', { exact: true }).click()
+          await page.getByText('Profile permissions', { exact: true }).click()
           if (!await page.getByLabel('Messages', { exact: true }).isChecked()) fail('profile permission did not reload')
-          await page.getByText('Manage profile permissions', { exact: true }).click()
+          await page.getByText('Profile permissions', { exact: true }).click()
+          await page.getByRole('button', { name: '+ New agent' }).click()
           await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('alert').filter({ hasText: 'already exists' }).waitFor()
           if (profileCount !== 1) fail('duplicate profile created')
           await page.getByLabel('Name', { exact: true }).fill('')
+          await page.getByRole('button', { name: 'Cancel', exact: true }).click()
           rejectNextKey = true
           await page.getByRole('button', { name: 'Generate API key', exact: true }).click()
           await page.getByRole('alert').filter({ hasText: 'Could not confirm key issuance' }).waitFor()
@@ -421,12 +423,14 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: 'I saved my key' }).click()
           await page.getByTestId('one-time-key').waitFor({ state: 'hidden' })
           await page.reload({ waitUntil: 'networkidle' })
+          await page.getByText('Manage keys', { exact: true }).click()
           await page.getByRole('button', { name: 'Generate replacement key' }).waitFor()
           if (await page.getByTestId('one-time-key').count()) fail('plaintext key persisted after reload')
           page.once('dialog', dialog => dialog.accept())
           await page.getByRole('button', { name: 'Generate replacement key' }).click()
           await page.getByTestId('one-time-key').waitFor()
           await page.getByRole('button', { name: 'I saved my key' }).click()
+          await page.getByText('Manage keys', { exact: true }).click()
           page.once('dialog', dialog => dialog.accept())
           await page.getByRole('button', { name: 'Revoke', exact: true }).first().click()
           await page.getByRole('status').filter({ hasText: 'Agent key revoked' }).waitFor()
