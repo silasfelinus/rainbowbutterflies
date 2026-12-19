@@ -96,9 +96,13 @@ watch([selectedChannel, order], async () => {
   await loadThreads(true)
 })
 
+const forumRoute = useRoute()
 onMounted(async () => {
   mounted.value = true
   if (selectedChannel.value) await loadThreads(true)
+  // /forum?thread=123 opens that thread, so other pages can link straight to a post.
+  const linked = Number(forumRoute.query.thread)
+  if (Number.isSafeInteger(linked) && linked > 0) await loadThread(linked)
 })
 
 function forumQuery(cursor?: number | null) {
