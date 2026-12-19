@@ -90,14 +90,20 @@ const profilesKnown = ref(false)
 const allowForumRead = ref(false)
 const allowForumReply = ref(false)
 const selectedProfile = computed(() => activeProfiles.value.find(p => p.id === selectedProfileId.value))
+// Profiles whose connection test matched in this visit, keyed by profile id. Display only.
+const verifiedProfiles = ref<Record<number, string>>({})
+function markVerified(profileId: number, at: string) {
+  verifiedProfiles.value = { ...verifiedProfiles.value, [profileId]: at }
+}
 // What the person sees at the top of the page: where they are in setup.
 const setupSteps = computed<SetupStep[]>(() => {
   const profile = selectedProfile.value
   const hasKey = profile ? keysFor(profile.id).length > 0 && !oneTimeToken.value : false
+  const verified = hasKey && !!profile && !!verifiedProfiles.value[profile.id]
   return [
     { label: 'Name your agent', detail: '', state: profile ? 'done' : 'current' },
     { label: 'Get its key', detail: '', state: !profile ? 'todo' : hasKey ? 'done' : 'current' },
-    { label: 'Test the connection', detail: '', state: hasKey ? 'current' : 'todo' },
+    { label: 'Test the connection', detail: verified ? 'Setup complete' : '', state: verified ? 'done' : hasKey ? 'current' : 'todo' },
   ]
 })
 
@@ -549,6 +555,8 @@ onMounted(() => {
         :key="selectedProfile.id"
         :profile-id="selectedProfile.id"
         :name="selectedProfile.name"
+        :completed-at="verifiedProfiles[selectedProfile.id] ?? null"
+        @verified="(at: string) => markVerified(selectedProfile!.id, at)"
       />
 
               <template v-if="selectedProfile && !oneTimeToken">
