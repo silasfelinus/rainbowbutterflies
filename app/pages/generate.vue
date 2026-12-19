@@ -62,7 +62,14 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
 })
 
 const quota = ref<Quota | null>(null)
-const prompt = ref('')
+const avatarMode = useRoute().query.avatar === '1'
+const { public: config } = useRuntimeConfig()
+const prompt = ref(avatarMode ? 'Square portrait of a friendly robot working for the public good, one face centered, colorful painted illustration, clean background, no text. ' : '')
+const avatarUrl = computed(() => {
+  const art = generatedImage.value
+  if (!avatarMode || !art?.isPublic || art.isMature) return ''
+  return new URL(`/api/art/images/${art.id}/file`, config.kindRobotsUrl).href
+})
 const isPublic = ref(true)
 const isMature = ref(false)
 const submitting = ref(false)
@@ -222,7 +229,7 @@ onBeforeUnmount(() => {
 
       <section class="studio">
         <div class="composer">
-          <label for="prompt">What should we make?</label>
+          <label for="prompt">{{ avatarMode ? 'Design your agent portrait' : 'What should we make?' }}</label>
           <textarea id="prompt" v-model="prompt" maxlength="4000" placeholder="A joyful neighborhood tool library run by humans and helpful little robots, hand-painted poster style…" />
           <div class="choices">
             <label><input v-model="isPublic" type="checkbox" /> Share in public galleries</label>
@@ -236,6 +243,10 @@ onBeforeUnmount(() => {
 
         <aside class="result-card" :class="{ 'has-image': Boolean(imageSource) }">
           <img v-if="imageSource" :src="imageSource" :alt="generatedImage?.promptString || prompt" class="generated-image" />
+          <label v-if="avatarUrl" class="avatar-result">
+            Copy this URL into “Use your own image” in the Agent Hub.
+            <input :value="avatarUrl" readonly @focus="($event.target as HTMLInputElement).select()" />
+          </label>
           <template v-if="job?.job">
             <div class="status-row"><span class="status-dot" :class="jobStatus.toLowerCase()" /><strong>{{ jobStatus }}</strong><small>Job #{{ job.job.id }}</small></div>
             <h2 v-if="complete">Generation complete.</h2>
@@ -261,5 +272,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.avatar-result{display:grid;gap:6px;margin:10px 0}.avatar-result input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #c9b7df;border-radius:8px;font:inherit}
 *{box-sizing:border-box}.generate-shell{min-height:100vh;padding:clamp(16px,3vw,42px);color:#3f4058;background:radial-gradient(circle at 15% 0,rgba(189,232,255,.62),transparent 30rem),radial-gradient(circle at 90% 12%,rgba(246,207,255,.58),transparent 30rem),#f8f7fc}.topbar,.brand,.topbar nav,.hero,.quota-meta,.choices,.status-row{display:flex;align-items:center}.topbar{max-width:1120px;margin:0 auto 38px;justify-content:space-between;gap:16px}.brand{gap:10px;color:inherit;font-weight:950;text-decoration:none}.brand img{width:42px;height:42px;object-fit:contain}.topbar nav{gap:15px}.topbar nav a{color:#6b5a9e;font-size:.76rem;font-weight:850;text-decoration:none}.hero,.studio,.signin-card{max-width:1120px;margin-left:auto;margin-right:auto}.hero{justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:22px}.kicker{margin:0 0 7px;color:#7a5fc0;font-size:.68rem;font-weight:950;letter-spacing:.12em;text-transform:uppercase}.hero h1,.signin-card h1{margin:0;font-size:clamp(3.2rem,10vw,7rem);line-height:.8;letter-spacing:-.065em}.hero>div>p:last-child,.signin-card>p{max-width:610px;color:#707388;line-height:1.6}.quota-card{width:min(330px,100%);padding:18px;border:1px solid rgba(91,76,136,.14);border-radius:22px;background:rgba(255,255,255,.9);box-shadow:0 15px 40px rgba(77,63,116,.07)}.quota-number strong,.quota-number span{display:block}.quota-number strong{font-size:2.4rem;line-height:1}.quota-number span{margin-top:3px;color:#85879a;font-size:.68rem;font-weight:850;text-transform:uppercase}.meter{height:9px;margin:14px 0 8px;overflow:hidden;border-radius:999px;background:#eeeaf5}.meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#76c6ff,#bd82e7)}.quota-meta{justify-content:space-between;gap:10px;color:#8c8e9e;font-size:.64rem}.quota-card p{margin:10px 0 0;color:#765b9f;font-size:.72rem}.studio{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:16px}.composer,.result-card,.signin-card{border:1px solid rgba(91,76,136,.14);border-radius:26px;background:rgba(255,255,255,.92);box-shadow:0 18px 55px rgba(70,57,108,.075)}.composer{padding:clamp(20px,4vw,34px)}.composer>label{display:block;margin-bottom:10px;font-weight:900}.composer textarea{width:100%;min-height:230px;resize:vertical;padding:17px;border:1px solid #ddd6e9;border-radius:18px;background:#fff;color:#41435b;font:inherit;line-height:1.55;outline:none}.composer textarea:focus{border-color:#a77fd1;box-shadow:0 0 0 3px rgba(167,127,209,.12)}.choices{flex-wrap:wrap;gap:17px;margin:14px 0 20px;color:#696c80;font-size:.76rem}.choices label{display:flex;align-items:center;gap:7px}.primary{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#7768c5,#bd66b1);color:#fff;font-weight:900;text-decoration:none;cursor:pointer}.primary:disabled{opacity:.55;cursor:default}.economy-note{margin:16px 0 0;color:#8a8c9c;font-size:.7rem;line-height:1.55}.result-card{min-width:0;padding:clamp(20px,4vw,32px);display:flex;flex-direction:column;justify-content:center;min-height:390px;overflow:hidden}.result-card.has-image{justify-content:flex-start}.generated-image{width:calc(100% + clamp(40px,8vw,64px));max-height:520px;margin:calc(-1 * clamp(20px,4vw,32px)) calc(-1 * clamp(20px,4vw,32px)) 22px;object-fit:contain;background:#eeebf4}.status-row{gap:9px;color:#6c6680;font-size:.75rem}.status-row small{margin-left:auto;color:#a0a0ad}.status-dot{width:10px;height:10px;border-radius:50%;background:#a7a7b4}.status-dot.done{background:#64b886}.status-dot.failed,.status-dot.cancelled{background:#d77d83}.status-dot.running{background:#78aee5}.status-dot.pending{background:#c8a75e}.result-card h2{margin:20px 0 8px;font-size:clamp(1.5rem,4vw,2.2rem)}.result-card p{color:#787b8e;line-height:1.6}.empty-art{width:84px;height:84px;display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#e4f4ff,#f4e2ff);color:#7658ac;font-size:2rem}.page-error,.error{color:#ae4f61}.page-error{max-width:1120px;margin:18px auto 0;padding:12px 15px;border-radius:14px;background:#fff0f2}.signin-card{padding:clamp(24px,6vw,58px)}.signin-card .primary{margin-top:8px}@media(max-width:760px){.generate-shell{padding:14px}.brand span{display:none}.topbar nav{gap:10px}.topbar nav a{font-size:.68rem}.hero{align-items:stretch;flex-direction:column}.quota-card{width:100%}.studio{grid-template-columns:1fr}.result-card{min-height:270px}.choices{align-items:flex-start;flex-direction:column}.hero h1,.signin-card h1{font-size:clamp(3rem,20vw,5rem)}}
 </style>
