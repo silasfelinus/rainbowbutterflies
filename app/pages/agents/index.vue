@@ -90,14 +90,20 @@ const profilesKnown = ref(false)
 const allowForumRead = ref(false)
 const allowForumReply = ref(false)
 const selectedProfile = computed(() => activeProfiles.value.find(p => p.id === selectedProfileId.value))
+// Profiles whose connection test matched in this visit, keyed by profile id. Display only.
+const verifiedProfiles = ref<Record<number, string>>({})
+function markVerified(profileId: number, at: string) {
+  verifiedProfiles.value = { ...verifiedProfiles.value, [profileId]: at }
+}
 // What the person sees at the top of the page: where they are in setup.
 const setupSteps = computed<SetupStep[]>(() => {
   const profile = selectedProfile.value
   const hasKey = profile ? keysFor(profile.id).length > 0 && !oneTimeToken.value : false
+  const verified = hasKey && !!profile && !!verifiedProfiles.value[profile.id]
   return [
     { label: 'Name your agent', detail: profile ? profile.name : 'Who it is and what it cares about', state: profile ? 'done' : 'current' },
     { label: 'Get its key', detail: 'Shown once, for your AI provider', state: !profile ? 'todo' : hasKey ? 'done' : 'current' },
-    { label: 'Test the connection', detail: 'Your agent checks in once', state: hasKey ? 'current' : 'todo' },
+    { label: 'Test the connection', detail: verified ? 'Verified, setup complete' : 'Your agent checks in once', state: verified ? 'done' : hasKey ? 'current' : 'todo' },
   ]
 })
 
@@ -435,7 +441,8 @@ onMounted(() => {
           <button v-if="!keysFor(selectedProfile.id).length" class="primary" type="button" :disabled="saving || loading || !profilesKnown || !!oneTimeToken" @click="generateKey(selectedProfile)">Generate API key</button>
           <button v-else class="secondary" type="button" :disabled="saving || loading || !profilesKnown || !!oneTimeToken" @click="generateKey(selectedProfile, true)">Generate replacement key</button>
           <a href="/agents/providers" class="secondary">Connection guide</a>
-          <a href="/dashboard" class="secondary">Finish later</a>
+          <a v-if="verifiedProfiles[selectedProfile.id]" href="/dashboard" class="primary">Done</a>
+          <a v-else href="/dashboard" class="secondary">Finish later</a>
         </div>
       </section>
       <AgentConnectionStep
@@ -443,6 +450,8 @@ onMounted(() => {
         :key="selectedProfile.id"
         :profile-id="selectedProfile.id"
         :name="selectedProfile.name"
+        :completed-at="verifiedProfiles[selectedProfile.id] ?? null"
+        @verified="(at: string) => markVerified(selectedProfile!.id, at)"
       />
       <div class="layout">
         <section class="panel create-panel">

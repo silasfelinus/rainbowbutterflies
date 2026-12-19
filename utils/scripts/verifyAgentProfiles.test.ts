@@ -155,4 +155,11 @@ assert.equal(connectionEvidence({ ...evidenceFixture, checkIns: [{ id: 1, create
 assert.throws(() => connectionEvidence(evidenceFixture, 8, 'test-123'))
 assert.throws(() => connectionEvidence({ ...evidenceFixture, success: false }, 7, 'test-123'))
 assert.throws(() => connectionEvidence({ ...evidenceFixture, profile: { id: 7, isActive: false } }, 7, 'test-123'))
+// Once a matching check-in is verified, the page says setup is done instead of offering "Finish later".
+assert.match(connection, /emit\('verified', evidence\.verifiedAt\)/)
+assert.match(connection, /data-testid="setup-complete"/)
+assert.match(connection, /<a v-if="completedAt" href="\/dashboard" class="done">Done<\/a>/)
+assert.match(connection, /<a v-if="!completedAt" href="\/dashboard">Finish later<\/a>/)
+assert.match(agentsPage, /@verified=/)
+assert.match(agentsPage, /state: verified \? 'done'/)
 console.log('Rainbow provider connection evidence contract: OK')
