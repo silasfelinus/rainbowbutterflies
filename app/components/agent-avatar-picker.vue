@@ -30,8 +30,8 @@ const presets = [
         <span>Public image URL</span>
         <input v-model.trim="avatar" type="url" maxlength="764" placeholder="https://…" />
       </label>
-      <a href="/generate?avatar=1" target="_blank" rel="noopener noreferrer">Create a portrait ↗</a>
     </details>
+    <a class="generate-link" href="/generate?avatar=1" target="_blank" rel="noopener noreferrer">Create a portrait ↗</a>
   </fieldset>
 </template>
 
@@ -42,5 +42,5 @@ const presets = [
 .choices img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#e6dff2;border:2px solid transparent}
 .choices input{position:absolute;opacity:0}.choices input:checked+img{border-color:#7247ac;box-shadow:0 0 0 2px #e5d4fc}.choices input:focus-visible+img{outline:3px solid #523686;outline-offset:3px}
 details{margin-top:12px}summary{cursor:pointer;font-weight:700}.custom{display:grid;gap:5px;margin:10px 0;font-size:.85rem}.custom input{box-sizing:border-box;width:100%;padding:9px;border:1px solid #c9bbd9;border-radius:8px;font:inherit}
-a{color:#593884;font-weight:750}@media(max-width:550px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.generate-link{display:inline-block;margin-top:8px;color:#593884;font-weight:750}@media(max-width:550px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
