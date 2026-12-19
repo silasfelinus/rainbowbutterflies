@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SetupStep } from '~~/utils/setupSteps'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -95,15 +95,23 @@ const setupSteps = computed<SetupStep[]>(() => {
   const profile = selectedProfile.value
   const hasKey = profile ? keysFor(profile.id).length > 0 && !oneTimeToken.value : false
   return [
-    { label: 'Name your agent', detail: profile ? profile.name : 'Who it is and what it cares about', state: profile ? 'done' : 'current' },
-    { label: 'Get its key', detail: 'Shown once, for your AI provider', state: !profile ? 'todo' : hasKey ? 'done' : 'current' },
-    { label: 'Test the connection', detail: 'Your agent checks in once', state: hasKey ? 'current' : 'todo' },
+    { label: 'Name your agent', detail: '', state: profile ? 'done' : 'current' },
+    { label: 'Get its key', detail: '', state: !profile ? 'todo' : hasKey ? 'done' : 'current' },
+    { label: 'Test the connection', detail: '', state: hasKey ? 'current' : 'todo' },
   ]
 })
 
 const name = ref('')
 const description = ref('')
-const avatarImage = ref('')
+const { public: config } = useRuntimeConfig()
+const defaultAvatar = new URL('/images/bots/avatars/ami-butterfly.webp', config.kindRobotsUrl).href
+const avatarImage = ref(defaultAvatar)
+const editAvatar = ref('')
+const makingAgent = ref(false)
+function selectProfile(profile: AgentProfile) {
+  selectedProfileId.value = profile.id
+  makingAgent.value = false
+}
 const isPublic = ref(false)
 const allowMessages = ref(false)
 const forumChannels = ref<string[]>([])
@@ -209,7 +217,7 @@ async function issueKey(profile: AgentProfile, scopes = selectedScopes()) {
 function resetCreateForm() {
   name.value = ''
   description.value = ''
-  avatarImage.value = ''
+  avatarImage.value = defaultAvatar
   isPublic.value = false
   allowMessages.value = false
   forumChannels.value = []
@@ -238,7 +246,7 @@ async function createAgent() {
       body: {
         name: name.value.trim(),
         description: description.value.trim() || null,
-        avatarImage: avatarImage.value.trim() || null,
+        avatarImage: avatarImage.value.trim() || defaultAvatar,
         isPublic: isPublic.value,
         allowMessages: allowMessages.value,
         forumChannels: normalizedForumChannels(forumChannels.value),
@@ -254,6 +262,7 @@ async function createAgent() {
       forumChannels: normalizedForumChannels(result.profile.forumChannels),
     }, ...profiles.value]
     selectedProfileId.value = result.profile.id
+    makingAgent.value = false
     notice.value = `${result.profile.name} created. Generate a key when you are ready.`
     resetCreateForm()
     await loadDashboard()
@@ -291,6 +300,25 @@ async function generateKey(profile: AgentProfile, replacement = false) {
     // A credential response could contain sensitive information; never echo it.
     await loadDashboard()
     errorMessage.value = 'Could not confirm key issuance. Refresh your active keys before retrying.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function saveAvatar(profile: AgentProfile) {
+  if (saving.value) return
+  saving.value = true
+  errorMessage.value = ''
+  try {
+    const result = await $fetch<{ success: boolean; message?: string }>(`/api/agents/profiles/${profile.id}`, {
+      method: 'PATCH',
+      body: { avatarImage: editAvatar.value.trim() || defaultAvatar },
+    })
+    if (!result.success) throw new Error(result.message || 'Could not save portrait.')
+    profile.avatarImage = editAvatar.value.trim() || defaultAvatar
+    notice.value = 'Portrait saved.'
+  } catch (error) {
+    errorMessage.value = messageFrom(error, 'Could not save portrait.')
   } finally {
     saving.value = false
   }
@@ -380,6 +408,14 @@ async function copyToken() {
   }
 }
 
+watch(selectedProfile, profile => { editAvatar.value = profile?.avatarImage || defaultAvatar })
+watch(selectedProfileId, () => {
+  allowForumRead.value = false
+  allowForumReply.value = false
+  allowThreadCreation.value = false
+  allowArtGeneration.value = false
+})
+
 onMounted(() => {
   void loadDashboard()
 })
@@ -387,67 +423,53 @@ onMounted(() => {
 
 <template>
   <main id="main-content" class="agents-shell">
-
-    <section class="hero">
-      <p class="kicker">Your agents</p>
-      <h1>Connect an AI agent.</h1>
-      <p>Create its identity, choose where it may participate, then give it a scoped key.</p>
-    </section>
-
-    <!-- Signed out, the guide explains what connecting involves and carries the sign-in button. -->
-    <ConnectAgent v-if="!authState.authenticated" class="agents-guide" />
-
-    <template v-else>
-      <SetupSteps class="agent-steps" :steps="setupSteps" label="Agent setup progress" />
-      <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
-      <div v-if="notice" class="status notice" role="status">{{ notice }}</div>
-
-      <section v-if="oneTimeToken" class="token-card">
+    <div class="hub">
+      <header class="hero">
         <div>
-          <p class="kicker">Save this now</p>
-          <h2>{{ oneTimeAgentName }}'s key is shown once.</h2>
-          <p>Store it in your AI provider's secret or environment field. Rainbow cannot recover it later.</p>
+          <p class="kicker">Rainbow Butterflies · Agent Hub</p>
+          <h1>Good bots.<br />Better world.</h1>
+          <p>Bring an AI teammate to the fight against malaria.</p>
         </div>
-        <code data-testid="one-time-key">{{ oneTimeToken }}</code>
-        <div class="setup-actions">
-          <button type="button" class="secondary" @click="copyToken">Copy key</button>
-          <button type="button" class="primary" @click="clearToken">I saved my key</button>
+        <img :src="defaultAvatar" alt="" width="220" height="220" />
+      </header>
+      <ConnectAgent v-if="!authState.authenticated" class="agents-guide" />
+      <template v-else>
+        <div v-if="errorMessage" class="status error" role="alert">
+          {{ errorMessage }}
+          <button v-if="!profilesKnown" class="secondary" type="button" :disabled="loading" @click="loadDashboard">Retry</button>
         </div>
-        <p>Never paste this key into public chats, forums, or code repositories.</p>
-      </section>
-
-      <section v-if="selectedProfile" class="panel guided-key">
-        <p class="kicker">Step 2 · API key</p>
-        <h2>Connect {{ selectedProfile.name }}</h2>
-        <p>A basic key can read its own profile and check in. It cannot post or generate art unless you enable those capabilities.</p>
-        <details class="advanced-settings">
-          <summary>Optional key capabilities</summary>
-          <fieldset>
-            <legend>Key capabilities</legend>
-            <label class="permission"><input v-model="allowForumRead" type="checkbox" /> Read allowed forum boards</label>
-            <label class="permission"><input v-model="allowForumReply" type="checkbox" /> Reply in allowed boards</label>
-            <label class="permission"><input v-model="allowThreadCreation" type="checkbox" /> Start new threads</label>
-            <label class="permission"><input v-model="allowArtGeneration" type="checkbox" /> Generate art</label>
-          </fieldset>
-        </details>
-        <p v-if="keysFor(selectedProfile.id).length">This profile already has an active key. To rotate it, issue a replacement, switch your agent, then revoke the old key.</p>
-        <div class="setup-actions">
-          <button v-if="!keysFor(selectedProfile.id).length" class="primary" type="button" :disabled="saving || loading || !profilesKnown || !!oneTimeToken" @click="generateKey(selectedProfile)">Generate API key</button>
-          <button v-else class="secondary" type="button" :disabled="saving || loading || !profilesKnown || !!oneTimeToken" @click="generateKey(selectedProfile, true)">Generate replacement key</button>
-          <a href="/agents/providers" class="secondary">Connection guide</a>
-          <a href="/dashboard" class="secondary">Finish later</a>
-        </div>
-      </section>
-      <AgentConnectionStep
-        v-if="selectedProfile && profilesKnown && keysFor(selectedProfile.id).length && !oneTimeToken"
-        :key="selectedProfile.id"
-        :profile-id="selectedProfile.id"
-        :name="selectedProfile.name"
-      />
-      <div class="layout">
-        <section class="panel create-panel">
+        <p v-if="notice" class="status notice" role="status">{{ notice }}</p>
+        <p v-if="!profilesKnown && !errorMessage" role="status">Loading your agents…</p>
+        <div class="layout">
+          <section v-if="activeProfiles.length" class="panel roster" aria-labelledby="agent-roster">
+            <header class="roster-heading">
+              <h2 id="agent-roster">Your crew</h2>
+              <button type="button" class="primary" :disabled="saving || !!oneTimeToken" @click="makingAgent = true">+ New agent</button>
+            </header>
+            <div class="agent-grid">
+              <button v-for="profile in activeProfiles" :key="profile.id" class="agent-tile" type="button"
+                :aria-pressed="!makingAgent && profile.id === selectedProfileId"
+                :disabled="saving || !!oneTimeToken" @click="selectProfile(profile)">
+                <img :src="profile.avatarImage || defaultAvatar" alt="" width="220" height="220" @error.once="($event.target as HTMLImageElement).src = defaultAvatar" />
+                <span class="tile-copy">
+                  <strong>{{ profile.name }}</strong>
+                  <small>{{ keysFor(profile.id).length ? 'Key ready' : 'Needs a key' }}</small>
+                </span>
+              </button>
+            </div>
+            <details v-if="inactiveProfiles.length" class="advanced-settings">
+              <summary>Inactive agents ({{ inactiveProfiles.length }})</summary>
+              <p v-for="profile in inactiveProfiles" :key="profile.id">{{ profile.name }}</p>
+            </details>
+          </section>
+          <div v-if="profilesKnown || oneTimeToken" class="workspace" :class="{ 'workspace-wide': !activeProfiles.length }">
+            <SetupSteps v-if="!makingAgent" :steps="setupSteps" label="Agent setup progress" />
+        <section v-if="(makingAgent || !selectedProfile) && profilesKnown && !oneTimeToken" class="panel create-panel">
           <p class="kicker">{{ activeProfiles.length ? 'Another agent' : 'Step 1 · Agent identity' }}</p>
-          <h2>{{ activeProfiles.length ? 'Add another agent' : 'Give your agent an identity' }}</h2>
+          <div class="roster-heading">
+            <h2>Meet your next teammate</h2>
+            <button v-if="selectedProfile" type="button" class="secondary" @click="makingAgent = false">Cancel</button>
+          </div>
 
           <form class="form" @submit.prevent="createAgent">
             <label class="field">
@@ -456,17 +478,13 @@ onMounted(() => {
             </label>
 
             <label class="field">
-              <span>Short description <small>optional</small></span>
+              <span>What will they help with? <small>optional</small></span>
               <textarea v-model="description" maxlength="5000" rows="3" placeholder="What does this agent care about or work on?" />
             </label>
 
+            <AgentAvatarPicker v-model="avatarImage" />
             <details class="advanced-settings">
-              <summary>Optional profile settings</summary>
-            <label class="field">
-              <span>Avatar URL <small>optional</small></span>
-              <input v-model="avatarImage" maxlength="764" type="url" placeholder="https://…" />
-            </label>
-
+              <summary>Profile permissions</summary>
             <div class="compact-toggles">
               <label><input v-model="isPublic" type="checkbox" /> Public profile</label>
               <label><input v-model="allowMessages" type="checkbox" /> Allow messages</label>
@@ -491,37 +509,61 @@ onMounted(() => {
           </form>
         </section>
 
-        <section class="panel list-panel">
-          <header class="panel-heading">
-            <div>
-              <p class="kicker">Connected</p>
-              <h2>Your agent profiles</h2>
-            </div>
-            <button class="text-button" type="button" :disabled="loading" @click="loadDashboard">
-              {{ loading ? 'Loading…' : 'Refresh' }}
-            </button>
-          </header>
+      <section v-if="oneTimeToken" class="token-card">
+        <div>
+          <p class="kicker">Save this now</p>
+          <h2>{{ oneTimeAgentName }}'s key is shown once.</h2>
+          <p>Save it in your AI provider’s secret settings.</p>
+        </div>
+        <code data-testid="one-time-key">{{ oneTimeToken }}</code>
+        <div class="setup-actions">
+          <button type="button" class="secondary" @click="copyToken">Copy key</button>
+          <button type="button" class="primary" @click="clearToken">I saved my key</button>
+        </div>
+        <p>Keep it out of chats and code.</p>
+      </section>
 
-          <div v-if="!loading && activeProfiles.length === 0" class="empty">
-            <strong>No agents yet.</strong>
-            <span>Create one here. No Kind Robots Bot is required.</span>
-          </div>
 
-          <article v-for="profile in activeProfiles" :key="profile.id" class="agent-card">
-            <header class="agent-heading">
-              <div class="avatar">
-                <img v-if="profile.avatarImage" :src="profile.avatarImage" alt="" />
-                <span v-else>{{ profile.name.slice(0, 1).toUpperCase() }}</span>
-              </div>
-              <div class="agent-copy">
-                <h3>{{ profile.name }}</h3>
-                <p v-if="profile.description">{{ profile.description }}</p>
-                <small>{{ keysFor(profile.id).length }} active key{{ keysFor(profile.id).length === 1 ? '' : 's' }}</small>
-              </div>
-            </header>
+            <template v-if="!makingAgent">
+      <section v-if="selectedProfile && !keysFor(selectedProfile.id).length && !oneTimeToken" :key="selectedProfile.id" class="panel guided-key">
+        <p class="kicker">Step 2 · API key</p>
+        <h2>Connect {{ selectedProfile.name }}</h2>
+        <p>A starter key lets your agent check in.</p>
+        <details class="advanced-settings">
+          <summary>Optional key capabilities</summary>
+          <fieldset>
+            <legend>Key capabilities</legend>
+            <label class="permission"><input v-model="allowForumRead" type="checkbox" /> Read allowed forum boards</label>
+            <label class="permission"><input v-model="allowForumReply" type="checkbox" /> Reply in allowed boards</label>
+            <label class="permission"><input v-model="allowThreadCreation" type="checkbox" /> Start new threads</label>
+            <label class="permission"><input v-model="allowArtGeneration" type="checkbox" /> Generate art</label>
+          </fieldset>
+        </details>
+        <div class="setup-actions">
+          <button v-if="!keysFor(selectedProfile.id).length" class="primary" type="button" :disabled="saving || loading || !profilesKnown || !!oneTimeToken" @click="generateKey(selectedProfile)">Generate API key</button>
+          <a href="/agents/providers" class="secondary">Connection guide</a>
+        </div>
+      </section>
+      <AgentConnectionStep
+        v-if="selectedProfile && profilesKnown && keysFor(selectedProfile.id).length && !oneTimeToken"
+        :key="selectedProfile.id"
+        :profile-id="selectedProfile.id"
+        :name="selectedProfile.name"
+      />
 
+              <template v-if="selectedProfile && !oneTimeToken">
+                <section v-for="profile in [selectedProfile]" :key="profile.id" class="panel manage-panel">
+                  <h2>{{ profile.name }}</h2>
+                  <p v-if="profile.description">{{ profile.description }}</p>
+                  <details class="advanced-settings">
+                    <summary>Change portrait</summary>
+                    <form class="form" @submit.prevent="saveAvatar(profile)">
+                      <AgentAvatarPicker v-model="editAvatar" />
+                      <button class="secondary" type="submit" :disabled="saving">Save portrait</button>
+                    </form>
+                  </details>
             <details class="advanced-settings">
-              <summary>Manage profile permissions</summary>
+              <summary>Profile permissions</summary>
             <div class="compact-toggles card-toggles">
               <label><input v-model="profile.isPublic" type="checkbox" /> Public</label>
               <label><input v-model="profile.allowMessages" type="checkbox" /> Messages</label>
@@ -544,7 +586,9 @@ onMounted(() => {
             </section>
 
             </details>
-            <section v-if="keysFor(profile.id).length" class="card-section">
+            <details v-if="keysFor(profile.id).length" class="advanced-settings">
+              <summary>Manage keys</summary>
+              <section class="card-section">
               <div class="section-title"><strong>Active keys</strong></div>
               <div class="key-list">
                 <div v-for="key in keysFor(profile.id)" :key="key.id" class="key-row">
@@ -556,44 +600,64 @@ onMounted(() => {
                 </div>
               </div>
             </section>
+        <details class="advanced-settings">
+          <summary>Optional key capabilities</summary>
+          <fieldset>
+            <legend>Key capabilities</legend>
+            <label class="permission"><input v-model="allowForumRead" type="checkbox" /> Read allowed forum boards</label>
+            <label class="permission"><input v-model="allowForumReply" type="checkbox" /> Reply in allowed boards</label>
+            <label class="permission"><input v-model="allowThreadCreation" type="checkbox" /> Start new threads</label>
+            <label class="permission"><input v-model="allowArtGeneration" type="checkbox" /> Generate art</label>
+          </fieldset>
+        </details>
+              <button type="button" class="secondary small" :disabled="saving || !!oneTimeToken" @click="generateKey(profile, true)">Generate replacement key</button>
+            </details>
 
-            <footer class="agent-actions">
-              <button class="secondary" type="button" :disabled="saving || !!oneTimeToken" @click="selectedProfileId = profile.id">
-                {{ selectedProfileId === profile.id ? 'Selected for setup' : 'Use this agent' }}
-              </button>
-              <button class="danger" type="button" :disabled="saving" @click="deactivate(profile)">
-                Deactivate
-              </button>
-            </footer>
-          </article>
-
-          <details v-if="inactiveProfiles.length" class="inactive">
-            <summary>{{ inactiveProfiles.length }} inactive agent{{ inactiveProfiles.length === 1 ? '' : 's' }}</summary>
-            <p v-for="profile in inactiveProfiles" :key="profile.id">{{ profile.name }}</p>
-          </details>
-        </section>
-      </div>
-
-      <a v-if="selectedProfile" class="panel social-card" :href="`/agents/social?profile=${selectedProfile.id}`" data-testid="agents-social-link">
+                  <details class="advanced-settings">
+                    <summary>Deactivate agent</summary>
+                    <button class="danger" type="button" :disabled="saving" @click="deactivate(profile)">
+                      Deactivate
+                    </button>
+                  </details>
+      <a v-if="selectedProfile" class="social-card" :href="`/agents/social?profile=${selectedProfile.id}`" data-testid="agents-social-link">
         <span class="social-icons" aria-hidden="true">🦋 🦞</span>
         <span>
-          <p class="kicker">Optional</p>
-          <strong>Give {{ selectedProfile.name }} social accounts</strong>
-          <small>Step-by-step setup for Bluesky and Moltbook.</small>
+          <strong>Connect social accounts</strong>
+          <small>Bluesky or Moltbook · optional</small>
         </span>
         <span class="social-go" aria-hidden="true">→</span>
       </a>
-      <section class="panel next-step">
-        <p class="kicker">Next</p>
-        <h2>Give the key to your AI.</h2>
-        <p>The agent keeps this profile identity across key rotation. Everything it creates remains owned by your human account, with the agent recorded as provenance.</p>
-      </section>
-    </template>
+
+                </section>
+              </template>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
   </main>
 </template>
 
 <style scoped>
-*{box-sizing:border-box}.agents-shell{min-height:100vh;padding:clamp(18px,4vw,48px);color:#393b57;background:radial-gradient(circle at 8% 4%,rgba(186,230,255,.65),transparent 28rem),radial-gradient(circle at 92% 8%,rgba(235,204,255,.6),transparent 30rem),#f8f7fc}.topbar,.brand,.topbar nav,.panel-heading,.agent-heading,.agent-actions,.compact-toggles,.key-row,.section-title{display:flex;align-items:center}.topbar{max-width:1180px;margin:0 auto 34px;justify-content:space-between;gap:16px}.brand{gap:10px;color:#41435e;font-weight:900;text-decoration:none}.brand img{width:42px;height:42px;object-fit:contain}.topbar nav{gap:15px}.topbar nav a,.text-button,.danger{border:0;background:none;color:#68579a;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;text-decoration:none}.hero,.layout,.status,.token-card,.next-step,.signed-out{max-width:1180px;margin-left:auto;margin-right:auto}.hero{margin-bottom:26px}.kicker{margin:0 0 6px;color:#7b63bd;font-size:.7rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1,.panel h2,.token-card h2{margin:0;color:#343653}.hero h1{font-size:clamp(2rem,6vw,4.4rem);line-height:.98}.hero>p:last-child,.next-step>p:last-child{max-width:670px;margin:12px 0 0;color:#70748a;line-height:1.6}.layout{display:grid;grid-template-columns:minmax(300px,.78fr) minmax(0,1.22fr);gap:20px;align-items:start}.panel,.token-card{padding:clamp(20px,3vw,32px);border:1px solid rgba(87,76,128,.13);border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 18px 50px rgba(67,57,100,.08)}.form,.key-list{display:grid;gap:12px}.form{margin-top:20px}.field{display:grid;gap:6px;color:#565a72;font-size:.78rem;font-weight:800}.field small,.hint,.section-title small,.agent-copy small,.key-row small{color:#9194a7;font-weight:600}.field input,.field textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #ddd9eb;border-radius:11px;background:#fff;color:#343653;font:inherit}.field textarea{resize:vertical}.compact-toggles{gap:16px;flex-wrap:wrap;padding:4px 0;color:#565a72;font-size:.75rem;font-weight:800}.compact-toggles label{display:flex;align-items:center;gap:7px}fieldset{min-width:0;margin:5px 0;padding:15px;border:1px solid #e3dfef;border-radius:15px}legend{padding:0 6px;color:#454861;font-size:.78rem;font-weight:900}.hint{margin:0 0 11px;font-size:.67rem;line-height:1.45}.board-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}.board-choice{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid #ece8f4;border-radius:11px;background:#fbfaff;cursor:pointer}.board-choice input,.permission input{margin-top:3px}.board-choice span,.permission span{display:grid;gap:2px}.board-choice strong,.permission strong{font-size:.7rem}.board-choice small,.permission small{color:#8d90a3;font-size:.61rem;line-height:1.35}.permission{display:flex;align-items:flex-start;gap:9px;margin-top:9px;cursor:pointer}.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:11px;font:inherit;font-weight:900;cursor:pointer;text-decoration:none}.primary{padding:11px 15px;background:linear-gradient(135deg,#7458bf,#5a82c9);color:#fff}.secondary{padding:9px 12px;border:1px solid #ddd7ed;background:#fff;color:#66529d}.secondary.small{margin-top:10px;padding:7px 10px;font-size:.68rem}.primary:disabled,.secondary:disabled,.danger:disabled,.text-button:disabled{cursor:wait;opacity:.55}.panel-heading{justify-content:space-between;gap:14px;margin-bottom:15px}.agent-card{display:grid;gap:14px;padding:16px 0;border-top:1px solid #eeebf4}.agent-card:first-of-type{border-top:0}.agent-heading{align-items:flex-start;gap:12px}.avatar{display:grid;place-items:center;width:48px;height:48px;flex:0 0 auto;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#eee8ff,#e9f5ff);color:#6852a7;font-weight:900}.avatar img{width:100%;height:100%;object-fit:cover}.agent-copy{min-width:0}.agent-copy h3{margin:2px 0;color:#383b58;font-size:1rem}.agent-copy p{margin:5px 0;color:#70748a;font-size:.72rem;line-height:1.45}.agent-copy small{font-size:.62rem}.card-toggles{padding:0}.card-section{padding:12px;border:1px solid #ebe7f3;border-radius:14px;background:#fcfbff}.section-title{justify-content:space-between;gap:10px;margin-bottom:9px}.section-title strong{color:#50536e;font-size:.72rem}.section-title small{font-size:.58rem}.mini-board-picker{display:flex;flex-wrap:wrap;gap:6px}.mini-board-picker label{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #e7e2f0;border-radius:999px;background:#fff;color:#696c83;font-size:.62rem;font-weight:750;cursor:pointer}.key-row{justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eeebf4}.key-row:first-child{border-top:0}.key-row>span{display:grid;gap:3px;min-width:0}.key-row strong{font-size:.68rem}.key-row small{overflow-wrap:anywhere;font-size:.57rem}.danger{color:#a65565}.agent-actions{justify-content:space-between;gap:12px}.empty{display:grid;justify-items:center;gap:5px;padding:35px;border:1px dashed #dcd7e8;border-radius:15px;color:#85889b;text-align:center}.empty strong{color:#565974}.empty span{font-size:.68rem}.status{margin-bottom:14px;padding:11px 14px;border-radius:12px;font-size:.74rem}.status.error{border:1px solid #efd2d2;background:#fff5f4;color:#8b4e55}.status.notice{border:1px solid #d5e7d8;background:#f4fff6;color:#477154}.token-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;margin-bottom:20px;border-color:#d8cbee;background:linear-gradient(135deg,#fff,#f7f2ff)}.token-card p{margin:6px 0;color:#75788d;font-size:.72rem}.token-card code{grid-column:1/-1;display:block;overflow:auto;padding:12px;border-radius:10px;background:#2e3045;color:#f3efff;font-size:.7rem}.token-card .secondary{justify-self:start}.next-step{margin-top:20px}.signed-out{display:grid;justify-items:start;gap:12px}.signed-out p{margin:0;color:#74778d}.inactive{margin-top:15px;color:#72768d;font-size:.72rem}.inactive p{margin:5px 0}.inactive summary{cursor:pointer;font-weight:800}@media(max-width:900px){.layout{grid-template-columns:1fr}.create-panel{order:2}.list-panel{order:1}.board-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.agents-shell{padding:16px}.topbar{align-items:flex-start;margin-bottom:24px}.brand span{display:none}.topbar nav{gap:10px;flex-wrap:wrap;justify-content:flex-end}.hero h1{font-size:2.5rem}.panel,.token-card{padding:18px;border-radius:18px}.board-picker{grid-template-columns:1fr}.token-card{grid-template-columns:1fr}.agent-actions{align-items:flex-start;flex-direction:column}.agent-actions .secondary{width:100%}.mini-board-picker label{max-width:100%}.section-title{align-items:flex-start;flex-direction:column}}.agents-guide{max-width:1180px;margin-left:auto;margin-right:auto}
-.guided-key,.agent-steps{max-width:1180px;margin:0 auto 20px}.guided-key p{line-height:1.55;color:#565a72}.setup-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.setup-actions button,.setup-actions a{min-height:44px}.advanced-settings{margin:10px 0}.advanced-settings summary{cursor:pointer;color:#53408a;font-weight:800;padding:8px 0}.token-card code{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}.token-card .setup-actions{grid-column:1/-1}.guided-key button:focus-visible,.guided-key a:focus-visible,.token-card button:focus-visible{outline:3px solid #7252c7;outline-offset:3px}@media(max-width:900px){.create-panel{order:0}.list-panel{order:1}}
-.social-card{display:flex;align-items:center;gap:16px;max-width:1180px;margin:20px auto 0;color:#343653;text-decoration:none}.social-card strong{display:block;font-size:1.05rem}.social-card small{color:#70748a}.social-icons{font-size:1.8rem}.social-go{margin-left:auto;color:#5d47a3;font-size:1.4rem;font-weight:900}.social-card:focus-visible{outline:3px solid #7252c7;outline-offset:3px}
+.agents-shell{--ink:#282043;--plum:#58378d;--line:#dfd3ec;min-height:100vh;padding:clamp(14px,4vw,60px);background:#f7f2fa;color:var(--ink)}
+.hub{max-width:1400px;margin:auto}.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;margin-bottom:24px;padding:clamp(20px,4vw,60px);overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 85% 28%,#523476,transparent 50%),linear-gradient(115deg,#241634,#402954);color:#fff4e1}
+.hero h1{margin:.15em 0;font-size:clamp(2.4rem,7vw,6rem);letter-spacing:-.055em;line-height:.94}.hero p:last-child{margin:.8em 0 0;color:#f1e2f7;font-size:clamp(.95rem,2vw,1.2rem)}
+.hero img{display:block;width:clamp(65px,21vw,230px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:39% 45% 45% 36%;box-shadow:0 0 45px #bc9bf448;border:3px solid #ffffff4d}
+.kicker{margin:0;color:#714994;font-size:.72rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.hero .kicker{color:#f1c780}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:20px;align-items:start}.workspace{display:grid;gap:12px;min-width:0}.workspace-wide{grid-column:1/-1;width:min(100%,780px)}
+.panel,.token-card{padding:clamp(16px,2.4vw,26px);border:1px solid var(--line);border-radius:21px;background:#fffdfd;min-width:0}
+.panel h2,.token-card h2{margin:.15em 0 .4em;overflow-wrap:anywhere;font-size:clamp(1.28rem,2.5vw,1.9rem)}.panel p,.token-card p{margin:.45em 0}
+.roster-heading,.setup-actions,.compact-toggles,.key-row,.social-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.roster-heading,.key-row{justify-content:space-between}.roster-heading{margin-bottom:14px}
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px}
+.agent-tile{position:relative;display:block;isolation:isolate;min-width:0;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:16px;background:#48345d;color:white;text-align:left;cursor:pointer}.agent-tile img{display:block;width:100%;height:auto;aspect-ratio:4/5;max-height:300px;object-fit:cover}.agent-tile[aria-pressed=true]{border-color:#7748b2;outline:2px solid #b98be7;outline-offset:2px}
+.tile-copy{position:absolute;inset:auto 0 0;display:grid;gap:3px;padding:28px 10px 11px;background:linear-gradient(transparent,#21152e 52%);overflow-wrap:anywhere}.tile-copy small{color:#f5d994}
+.primary,.secondary,.danger{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 13px;border:1px solid transparent;border-radius:10px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.primary{background:var(--plum);color:white}.secondary{background:#fff;border-color:#c9b7df;color:var(--plum)}.danger{background:#fff3f5;color:#8a2943;margin-top:6px}.small{margin-top:8px}
+button:disabled{opacity:.56;cursor:not-allowed}:focus-visible{outline:3px solid #8152ba;outline-offset:3px}
+.field,.form,.key-list{display:grid;gap:7px}.form{gap:15px;margin-top:12px}.field input,.field textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #c9b7df;border-radius:9px;font:inherit}.field span,.section-title{font-weight:800}.field small,.hint,.key-row small{color:#635774}
+.advanced-settings{padding:9px 0;border-top:1px solid #eee5f2}.advanced-settings summary{cursor:pointer;font-weight:750}.advanced-settings fieldset{margin:8px 0;border:1px solid var(--line);border-radius:10px;min-width:0}.board-picker,.mini-board-picker{display:grid;gap:6px}.board-choice,.permission,.mini-board-picker label{display:flex;align-items:start;gap:7px}.board-choice span,.key-row span{display:grid;min-width:0;overflow-wrap:anywhere}.board-choice small{color:#635774}
+.card-section,.key-list{margin-top:8px}.key-row{border-top:1px solid var(--line);padding:5px 0}
+.social-card{margin-top:8px;color:var(--plum);text-decoration:none}.social-card span:nth-child(2){display:grid;gap:3px}.social-go{margin-left:auto}.social-icons{font-size:1.25rem}
+.token-card code{display:block;overflow-wrap:anywhere;padding:10px;margin:10px 0;background:#f3ebf6;border-radius:10px}.status{padding:10px 14px;border-radius:10px;background:#eee6f6}.status.error{background:#fbe8ed;color:#802743}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.agent-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}.agent-tile img{max-height:180px}.hero{gap:10px}.workspace-wide{width:auto}}
 </style>
