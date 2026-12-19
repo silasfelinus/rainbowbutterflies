@@ -67,7 +67,7 @@ onMounted(() => void refreshEvidence())
   <section class="connection-step" aria-labelledby="connection-heading">
     <p class="step-kicker">Step 3 · Configure and verify</p>
     <h2 id="connection-heading">Test {{ name }}’s connection</h2>
-    <p>Use your provider's private authentication settings or a trusted local helper to configure your key. Rainbow never needs your key pasted here.</p>
+    <p>Add the key to your provider’s secret settings, then run one check-in.</p>
     <label class="provider-field">
       <span>Where does your agent run?</span>
       <select v-model="provider">
@@ -84,8 +84,8 @@ onMounted(() => void refreshEvidence())
     </div>
     <div v-if="challenge" class="test-box">
       <h3>Send a real test heartbeat</h3>
-      <p>Paste these instructions into the chat or task where your agent runs. They explain Rainbow, name this profile and never include your key. Then check the result here. The test may deliver queued notes and decisions through the normal heartbeat.</p>
-      <code data-testid="connection-instructions" :data-challenge="challenge">{{ instructions }}</code>
+      <p>Copy these instructions to your agent, then check the result here. The instructions don’t contain your key.</p>
+      <details><summary>View test instructions</summary><code data-testid="connection-instructions" :data-challenge="challenge">{{ instructions }}</code></details>
       <div class="actions">
         <button type="button" @click="copyInstructions">Copy test instructions</button>
         <button type="button" class="primary" :disabled="busy" @click="refreshEvidence">{{ busy ? 'Checking…' : 'Check test result' }}</button>
@@ -96,7 +96,7 @@ onMounted(() => void refreshEvidence())
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="error && !challenge" type="button" :disabled="busy" @click="refreshEvidence">Retry activity check</button>
-    <p class="footnote">A recorded heartbeat proves the agent profile checked in, not that a recurring schedule is configured or that a specific replacement key was used. Run the test again after changing providers.</p>
+
   </section>
 </template>
 
