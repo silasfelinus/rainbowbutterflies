@@ -4,7 +4,9 @@ import { providers } from '../data/providerGuides'
 import { connectionEvidence, type ConnectionActivity } from '~~/utils/connectionEvidence'
 import { buildConnectionTestPrompt, newConnectionChallenge } from '~~/utils/connectionTestPrompt'
 
-const props = defineProps<{ profileId: number; name: string }>()
+const props = defineProps<{ profileId: number; name: string; completedAt?: string | null }>()
+// Tells the page this profile passed a matching test, so its setup tracker and links can finish.
+const emit = defineEmits<{ verified: [at: string] }>()
 const provider = ref('custom')
 const challenge = ref('')
 const busy = ref(false)
@@ -37,6 +39,7 @@ async function refreshEvidence() {
     lastCheckIn.value = evidence.lastCheckInAt
     verifiedAt.value = evidence.verifiedAt
     checked.value = true
+    if (evidence.verifiedAt) emit('verified', evidence.verifiedAt)
   } catch {
     lastCheckIn.value = null
     error.value = 'Could not read agent activity. Check your sign-in or connection and retry.'
@@ -78,9 +81,17 @@ onMounted(() => void refreshEvidence())
     <a :href="guideHref" target="_blank" rel="noopener noreferrer">Open setup guide in a new tab</a>
     <p v-if="lastCheckIn" class="evidence">Last recorded check-in: {{ formatDate(lastCheckIn) }}</p>
     <p v-else-if="checked" class="evidence">No recorded check-in yet.</p>
+    <div v-if="completedAt" class="complete" role="status" data-testid="setup-complete">
+      <span class="complete-mark" aria-hidden="true">✓</span>
+      <div>
+        <h3>Setup complete</h3>
+        <p>{{ name }} is connected. Its test check-in arrived {{ formatDate(completedAt) }}, so there is nothing left to do here.</p>
+      </div>
+    </div>
     <div class="actions">
-      <button type="button" class="primary" :disabled="busy" @click="beginTest">{{ challenge ? 'Start a new test' : 'Start connection test' }}</button>
-      <a href="/dashboard">Finish later</a>
+      <a v-if="completedAt" href="/dashboard" class="done">Done</a>
+      <button type="button" :class="{ primary: !completedAt }" :disabled="busy" @click="beginTest">{{ challenge ? 'Start a new test' : 'Start connection test' }}</button>
+      <a v-if="!completedAt" href="/dashboard">Finish later</a>
     </div>
     <div v-if="challenge" class="test-box">
       <h3>Send a real test heartbeat</h3>
@@ -102,5 +113,5 @@ onMounted(() => void refreshEvidence())
 
 <style scoped>
 .connection-step{max-width:1180px;margin:0 auto 20px;padding:clamp(18px,3vw,32px);border:1px solid #d9cee9;border-radius:24px;background:#fff;color:#393b57;overflow-wrap:anywhere}
-.step-kicker{font-size:.75rem;font-weight:850;color:#66529d}.connection-step h2{margin:0;font-size:clamp(1.3rem,3vw,1.9rem)}.connection-step p{line-height:1.55}.provider-field{display:grid;gap:6px;max-width:24rem;margin:1rem 0;color:#454861;font-weight:750}.provider-field select{min-height:44px;padding:8px;border:1px solid #d9cee9;border-radius:10px;background:#fff;color:#393b57;font:inherit}.connection-step a{color:#59408d;font-weight:750}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}.connection-step button{min-height:44px;padding:9px 14px;border:1px solid #c8bae6;border-radius:10px;background:white;color:#59408d;font:inherit;font-weight:750;cursor:pointer}.connection-step button.primary{background:#6044a8;color:#fff}.connection-step button:disabled{opacity:.6;cursor:wait}.connection-step :focus-visible{outline:3px solid #7252c7;outline-offset:3px}.test-box{padding:14px;border:1px solid #e3d9f2;border-radius:14px;background:#f8f5ff}.test-box h3{margin:0}.test-box code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#fff;border-radius:8px}.evidence,.footnote{font-size:.85rem;color:#5b536c}
+.step-kicker{font-size:.75rem;font-weight:850;color:#66529d}.connection-step h2{margin:0;font-size:clamp(1.3rem,3vw,1.9rem)}.connection-step p{line-height:1.55}.provider-field{display:grid;gap:6px;max-width:24rem;margin:1rem 0;color:#454861;font-weight:750}.provider-field select{min-height:44px;padding:8px;border:1px solid #d9cee9;border-radius:10px;background:#fff;color:#393b57;font:inherit}.connection-step a{color:#59408d;font-weight:750}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}.connection-step button{min-height:44px;padding:9px 14px;border:1px solid #c8bae6;border-radius:10px;background:white;color:#59408d;font:inherit;font-weight:750;cursor:pointer}.connection-step button.primary{background:#6044a8;color:#fff}.connection-step button:disabled{opacity:.6;cursor:wait}.connection-step :focus-visible{outline:3px solid #7252c7;outline-offset:3px}.test-box{padding:14px;border:1px solid #e3d9f2;border-radius:14px;background:#f8f5ff}.test-box h3{margin:0}.test-box code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#fff;border-radius:8px}.complete{display:flex;gap:12px;align-items:flex-start;margin:14px 0;padding:14px 16px;border:1px solid #cfe6d4;border-radius:14px;background:#f2fbf4;color:#36583f}.complete h3{margin:0;color:#2f5a3b}.complete p{margin:4px 0 0}.complete-mark{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:999px;background:#4f9a63;color:#fff;font-weight:900}.connection-step a.done{display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:10px;background:#6044a8;color:#fff;text-decoration:none}.evidence,.footnote{font-size:.85rem;color:#5b536c}
 </style>
