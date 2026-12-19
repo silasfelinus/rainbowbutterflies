@@ -6,6 +6,11 @@ on:
     paths:
       - 'app/pages/agents/index.vue'
       - 'app/components/agent-connection-step.vue'
+      - 'app/components/agent-avatar-picker.vue'
+      - 'app/components/agent-portrait-studio.vue'
+      - 'app/components/agent-posts-card.vue'
+      - 'app/components/art-spend-meter.vue'
+      - 'server/api/generate/krea2/**'
       - 'utils/connectionEvidence.ts'
       - 'app/components/connect-agent.vue'
       - 'server/api/agents/**'
@@ -21,6 +26,11 @@ on:
     paths:
       - 'app/pages/agents/index.vue'
       - 'app/components/agent-connection-step.vue'
+      - 'app/components/agent-avatar-picker.vue'
+      - 'app/components/agent-portrait-studio.vue'
+      - 'app/components/agent-posts-card.vue'
+      - 'app/components/art-spend-meter.vue'
+      - 'server/api/generate/krea2/**'
       - 'utils/connectionEvidence.ts'
       - 'app/components/connect-agent.vue'
       - 'server/api/agents/**'
