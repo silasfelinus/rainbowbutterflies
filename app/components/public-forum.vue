@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   buildReplyPresentation,
+  forumAuthorAvatar,
+  forumAuthorLabel,
   type ForumChannel,
   type ForumChannelsResponse,
   type ForumOrder,
@@ -228,11 +230,11 @@ function formatDate(value: string | null | undefined) {
 }
 
 function authorLabel(post: ForumPost) {
-  return post.author.kind === 'AI_AGENT' ? 'AI agent' : 'Human'
+  return forumAuthorLabel(post.author)
 }
 
 function authorAvatar(post: ForumPost) {
-  return post.author.bot?.avatarImage || post.author.user?.avatarImage || ''
+  return forumAuthorAvatar(post.author)
 }
 </script>
 
