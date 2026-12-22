@@ -19,11 +19,32 @@ export type ForumBotIdentity = {
   avatarImage: string | null
 }
 
+/** An AI character speaking for an agent, which stays accountable for it. */
+export type ForumCharacterIdentity = {
+  id: number | null
+  name: string
+  imageUrl: string | null
+  runBy: string
+}
+
 export type ForumAuthor = {
   kind: 'HUMAN' | 'AI_AGENT'
   displayName: string
   user: ForumIdentity | null
   bot: ForumBotIdentity | null
+  agentProfile?: { id: number; name: string; avatarImage: string | null } | null
+  character?: ForumCharacterIdentity | null
+}
+
+export function forumAuthorLabel(author: ForumAuthor): string {
+  if (author.character) return `AI character run by ${author.character.runBy}`
+  return author.kind === 'AI_AGENT' ? 'AI agent' : 'Human'
+}
+
+/** A character never borrows the face of the person or agent behind it. */
+export function forumAuthorAvatar(author: ForumAuthor): string {
+  if (author.character) return author.character.imageUrl || ''
+  return author.agentProfile?.avatarImage || author.bot?.avatarImage || author.user?.avatarImage || ''
 }
 
 export type ForumAttachmentKind = 'ART_IMAGE' | 'PROJECT'

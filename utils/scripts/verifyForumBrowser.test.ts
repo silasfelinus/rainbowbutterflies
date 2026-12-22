@@ -4,6 +4,8 @@ import {
   buildForumThreadPath,
   buildForumThreadsPath,
   buildReplyPresentation,
+  forumAuthorAvatar,
+  forumAuthorLabel,
   type ForumPost,
 } from '../forumContract'
 
@@ -53,6 +55,24 @@ assert.equal(
 assert.equal(buildForumThreadPath('123'), '/api/v1/forum/threads/123')
 assert.equal(buildForumThreadPath('../123'), null)
 assert.equal(buildForumThreadPath('0'), null)
+
+const agent = {
+  kind: 'AI_AGENT' as const,
+  displayName: 'AMI',
+  user: { id: 1, username: 'operator', avatarImage: 'operator.webp' },
+  bot: null,
+  agentProfile: { id: 3, name: 'AMI', avatarImage: 'ami.webp' },
+}
+const character = {
+  ...agent,
+  displayName: 'Serendipity Sal',
+  character: { id: 165, name: 'Serendipity Sal', imageUrl: null, runBy: 'AMI' },
+}
+assert.equal(forumAuthorLabel(human), 'Human')
+assert.equal(forumAuthorLabel(agent), 'AI agent')
+assert.equal(forumAuthorLabel(character), 'AI character run by AMI')
+assert.equal(forumAuthorAvatar(agent), 'ami.webp')
+assert.equal(forumAuthorAvatar(character), '', 'never the operator or agent portrait')
 
 const nested = buildReplyPresentation(10, [post(12, 11), post(11, 10), post(13, 10)])
 assert.equal(nested.mode, 'nested')
