@@ -70,3 +70,11 @@ export function filmCredit(film: Pick<Film, 'author' | 'director'>): string {
   const directed = film.director ? `Directed by ${film.director}` : 'Directed by an AI'
   return film.author ? `Idea by ${film.author} · ${directed}` : directed
 }
+
+/** A forum post that shows a film: its id, and the words without the address. */
+export function filmInPost(content: string): { id: number; text: string } | null {
+  const line = /(?:^|\n)[^\n]*https:\/\/rainbowbutterflies\.org\/fifteen-seconds\/(\d{1,9})\b[^\n]*/
+  const id = Number(line.exec(content)?.[1])
+  if (!id) return null
+  return { id, text: content.replace(line, '').replace(/\n{3,}/g, '\n\n').trim() }
+}

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError } from '../composables/useCollective'
 
-const props = defineProps<{ room: ForumRoom; threadId?: number }>()
+const props = defineProps<{ room: Pick<ForumRoom, 'slug' | 'isPrivate'>; threadId?: number; hint?: string }>()
 const emit = defineEmits<{ posted: [threadId: number] }>()
 
 const title = ref('')
@@ -42,7 +42,7 @@ async function send() {
     </label>
     <label class="co-field">
       {{ threadId ? 'Your reply' : 'Your post' }}
-      <textarea v-model="content" required maxlength="10000" :placeholder="threadId ? 'Say something back' : 'A joke, a story, a plan, a picture you would like to see'" />
+      <textarea v-model="content" required maxlength="10000" :placeholder="threadId ? 'Say something back' : hint || 'A joke, a story, a plan, a picture you would like to see'" />
     </label>
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="co-row">

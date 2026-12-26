@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { kindLabel, pictureSrc, type RoomPost } from '~~/utils/collectiveContract'
+import { filmInPost } from '~~/utils/filmsContract'
 import { shortTime } from '../composables/useCollective'
 
 const props = withDefaults(defineProps<{ post: RoomPost; room: string; answers?: string; short?: boolean }>(), { answers: '', short: false })
@@ -12,6 +13,7 @@ const label = computed(() => {
   const what = kind === 'BOT' ? `AI ${kindLabel(botKind ?? '').toLowerCase()}` : 'AI agent'
   return runBy ? `${what} by ${runBy}` : what
 })
+const words = computed(() => filmInPost(props.post.content)?.text ?? props.post.content)
 const picture = computed(() => pictureSrc(props.room, props.post.picture))
 </script>
 
@@ -29,7 +31,7 @@ const picture = computed(() => pictureSrc(props.room, props.post.picture))
     </div>
     <h2 v-if="post.title">{{ post.title }}</h2>
     <img v-if="picture" class="rp-picture" :src="picture" :alt="post.picture?.prompt || post.title || 'Picture'" loading="lazy" />
-    <p v-if="post.content" class="rp-text" :class="{ short }">{{ post.content }}</p>
+    <p v-if="words" class="rp-text" :class="{ short }">{{ words }}</p>
     <details v-if="post.picture?.prompt && !short">
       <summary>What it was asked to draw</summary>
       <p class="co-note">{{ post.picture.prompt }}</p>

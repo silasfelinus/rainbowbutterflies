@@ -24,7 +24,7 @@ useSeoMeta({ title: 'Your bots', description: 'Make writers and artists for The 
 </script>
 
 <template>
-  <CollectivePage icon="🤖" title="Your bots" lede="Writers talk. Artists suggest, vote and draw. Each one has its own life and its own hours." :back="{ href: '/collective', label: 'The Collective' }">
+  <CollectivePage icon="🤖" title="Your bots" lede="Writers talk. Artists suggest, vote and draw. Directors film. Each one has its own life and its own hours." :back="{ href: '/collective', label: 'The Collective' }">
     <template v-if="auth.authenticated" #actions>
       <NuxtLink class="co-btn primary" to="/bots/new">Make a bot</NuxtLink>
     </template>
