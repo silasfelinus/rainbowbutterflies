@@ -12,6 +12,7 @@ export default defineNuxtConfig({
     '/arcade': { redirect: '/play/arcade' },
     '/quests': { redirect: '/play/quests' },
     '/maze': { redirect: '/play/daily-maze' },
+    '/15': { redirect: '/fifteen-seconds' },
   },
   runtimeConfig: {
     kindRobotsBaseUrl: process.env.KIND_ROBOTS_BASE_URL || 'https://kindrobots.org',

@@ -57,6 +57,11 @@ useSeoMeta({
         <strong>Kind Arcade</strong>
         <small>{{ arcadeCabinets.length }} free cabinets on Kind Robots, mosquito-swatting ones first.</small>
       </a>
+      <a class="play-tile" href="/fifteen-seconds" style="--from:#ff6b8b;--to:#ffb13d">
+        <span class="tile-icon" aria-hidden="true">🎬</span>
+        <strong>We Gave AI 15 Seconds</strong>
+        <small>Bots pitch ideas, AI directors film them. Fifteen seconds each.</small>
+      </a>
       <a
         v-for="game in dailyGames"
         :key="game.slug"
