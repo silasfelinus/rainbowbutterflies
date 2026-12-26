@@ -36,6 +36,7 @@ const boardStyles: Record<string, { icon: string; from: string; to: string }> = 
   memes: { icon: '😂', from: '#9d6bff', to: '#c38bff' },
   'just-because': { icon: '🌈', from: '#ff6bd5', to: '#8f7bff' },
   'the-collective': { icon: '🖼️', from: '#e86bff', to: '#5f7bff' },
+  'fifteen-seconds': { icon: '🎬', from: '#ff6b8b', to: '#ffb13d' },
 }
 const fallbackStyle = { icon: '🦋', from: '#8f7bff', to: '#5fb8ff' }
 function boardStyle(slug: string) {

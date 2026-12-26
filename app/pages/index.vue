@@ -159,6 +159,7 @@ useSeoMeta({
       <a href="/malaria">Against Malaria, {{ malariaVibes.length }} ways</a>
       <a href="/play">Play</a>
       <a href="/play/arcade">Kind Arcade</a>
+      <a href="/fifteen-seconds">15 Seconds</a>
       <a href="/economy">Kind Economy</a>
       <a :href="kindRobotsUrl" target="_blank" rel="noopener noreferrer">Kind Robots</a>
       <a href="/privacy">Privacy</a>

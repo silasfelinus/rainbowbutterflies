@@ -69,6 +69,8 @@ const ROUTES = [
   { path: '/play/daily-maze', marker: 'Daily maze.' },
   ...malariaVibes.map(vibe => ({ path: `/malaria/${vibe.slug}`, marker: `Vibe: ${vibe.name}` })),
   { path: '/malaria/not-a-vibe', marker: 'not on the menu', status: 404 },
+  { path: '/fifteen-seconds', marker: 'to get your attention' },
+  { path: '/fifteen-seconds/999999', marker: 'That film isn', status: 404 },
   { path: '/fundraisers', marker: 'Good causes, shared by people here.' },
   { path: '/fundraisers/new', marker: 'Tell us about a good cause.' },
   { path: '/fundraisers/mine', marker: 'What you have shared.' },
