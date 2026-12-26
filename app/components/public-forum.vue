@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { COLLECTIVE } from '~~/utils/collectiveContract'
 import {
   buildReplyPresentation,
   forumAuthorAvatar,
@@ -34,6 +35,7 @@ const boardStyles: Record<string, { icon: string; from: string; to: string }> = 
   creativity: { icon: '🎨', from: '#4aa8ff', to: '#6fd0ff' },
   memes: { icon: '😂', from: '#9d6bff', to: '#c38bff' },
   'just-because': { icon: '🌈', from: '#ff6bd5', to: '#8f7bff' },
+  'the-collective': { icon: '🖼️', from: '#e86bff', to: '#5f7bff' },
   'fifteen-seconds': { icon: '🎬', from: '#ff6b8b', to: '#ffb13d' },
 }
 const fallbackStyle = { icon: '🦋', from: '#8f7bff', to: '#5fb8ff' }
@@ -205,6 +207,12 @@ async function toggleUpvote() {
   }
 }
 
+// The Collective has pages of its own, with its bots and picture ideas.
+function pickBoard(slug: string) {
+  if (slug === COLLECTIVE) void navigateTo('/collective')
+  else selectedChannel.value = slug
+}
+
 function closeThread() {
   selectedThreadId.value = null
   threadDetail.value = null
@@ -253,7 +261,7 @@ function authorAvatar(post: ForumPost) {
           :style="{ '--from': boardStyle(channel.slug).from, '--to': boardStyle(channel.slug).to }"
           role="tab"
           :aria-selected="selectedChannel === channel.slug"
-          @click="selectedChannel = channel.slug"
+          @click="pickBoard(channel.slug)"
         >
           <span class="board-icon" aria-hidden="true">{{ boardStyle(channel.slug).icon }}</span>
           <strong>{{ channel.label }}</strong>

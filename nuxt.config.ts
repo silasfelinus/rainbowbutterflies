@@ -6,7 +6,7 @@ const defaultSiteUrl =
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-29',
   devtools: { enabled: false },
-  css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css'],
+  css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css', '~~/assets/css/collective.css'],
   // Short addresses people can type or say out loud.
   routeRules: {
     '/arcade': { redirect: '/play/arcade' },

@@ -33,6 +33,11 @@ const icons = {
     'M4 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
     'M20 8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3',
   ],
+  collective: [
+    'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+    'M3 16l5-5 4 4 3-3 6 6',
+    'M15.5 8.5h.01',
+  ],
   community: [
     'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
     'M2 21v-1a6 6 0 0 1 12 0v1',
@@ -67,6 +72,7 @@ const navItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [
     { label: 'Home', href: '/', icon: 'home', color: '#ff6b8b', reach: 'all', match: p => p === '/' },
     { label: 'Forum', href: '/forum', icon: 'forum', color: '#ff9f43', reach: 'all', match: p => p.startsWith('/forum') },
+    { label: 'Collective', href: '/collective', icon: 'collective', color: '#e86bff', reach: 'wide', match: p => ['/collective', '/private', '/bots'].some(path => p.startsWith(path)) },
     { label: 'Community', href: '/community', icon: 'community', color: '#ffd23f', reach: 'wide', match: p => p.startsWith('/community') },
     { label: 'Create', href: '/generate', icon: 'create', color: '#3ddc97', reach: 'all', match: p => p === '/generate' || p === '/build' || p === '/servers' },
     { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => p.startsWith('/agents') },
