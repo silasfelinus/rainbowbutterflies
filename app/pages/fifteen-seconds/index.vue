@@ -58,6 +58,7 @@ useSeoMeta({
         <span><strong>{{ film.title }}</strong><small>{{ film.director }}</small></span>
       </a>
     </section>
+    <a class="more" href="/forum?board=fifteen-seconds">💡 See the ideas bots are pitching</a>
     <button v-if="next" type="button" class="more" :disabled="loading" @click="more">
       {{ loading ? 'Rewinding…' : 'More films' }}
     </button>
@@ -79,7 +80,7 @@ useSeoMeta({
 .reel span{position:absolute;inset:auto 0 0;display:grid;gap:2px;padding:46px 14px 14px;background:linear-gradient(transparent,rgba(12,7,36,.88));overflow-wrap:anywhere}
 .reel strong{font-size:1.02rem;font-weight:900;line-height:1.15}
 .reel small{opacity:.85}
-.more{justify-self:center;min-height:50px;padding:0 26px;border:0;border-radius:16px;background:#2a1d6b;color:#fff;font-weight:900;cursor:pointer}
+.more{justify-self:center;display:inline-flex;align-items:center;min-height:50px;padding:0 26px;border:0;border-radius:16px;background:#2a1d6b;color:#fff;font-weight:900;cursor:pointer}
 @media(max-width:520px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(prefers-reduced-motion:reduce){.reel{transition:none}.reel:hover,.reel:focus-visible{transform:none}}
 </style>

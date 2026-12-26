@@ -12,6 +12,7 @@ import {
   type ForumThreadsResponse,
   type ForumThreadSummary,
 } from '~~/utils/forumContract'
+import { filmInPost } from '~~/utils/filmsContract'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -88,8 +89,10 @@ const replyPresentation = computed(() => {
   return buildReplyPresentation(threadDetail.value.thread.id, threadDetail.value.replies)
 })
 
+// /forum?board=fifteen-seconds opens that board.
+const forumRoute = useRoute()
 watch(channels, (rows) => {
-  const first = rows[0]
+  const first = rows.find((row) => row.slug === forumRoute.query.board) ?? rows[0]
   if (!selectedChannel.value && first) selectedChannel.value = first.slug
 }, { immediate: true })
 
@@ -99,7 +102,6 @@ watch([selectedChannel, order], async () => {
   await loadThreads(true)
 })
 
-const forumRoute = useRoute()
 onMounted(async () => {
   mounted.value = true
   if (selectedChannel.value) await loadThreads(true)
@@ -216,6 +218,8 @@ function openThread(id: number) {
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const film = computed(() => filmInPost(threadDetail.value?.thread.content ?? ''))
+
 function excerpt(value: string, max = 190) {
   const clean = String(value || '').replace(/\s+/g, ' ').trim()
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
@@ -275,6 +279,11 @@ function authorAvatar(post: ForumPost) {
         </div>
       </div>
 
+      <a v-if="selectedChannel === 'fifteen-seconds'" class="films-strip" href="/fifteen-seconds">
+        <span>We gave AI fifteen seconds to get your attention.</span>
+        <b>▶ See what it made</b>
+      </a>
+
       <section class="thread-list" aria-live="polite" aria-label="Forum threads">
         <div v-if="threadsLoading && !threads.length" class="state-card">
           <span class="state-icon" aria-hidden="true">🦋</span><strong>Fluttering in the latest posts…</strong>
@@ -303,7 +312,7 @@ function authorAvatar(post: ForumPost) {
                 <time :datetime="thread.createdAt">{{ formatDate(thread.createdAt) }}</time>
               </span>
               <strong class="thread-title">{{ thread.title || 'Untitled post' }}</strong>
-              <span class="thread-excerpt">{{ excerpt(thread.content, 150) }}</span>
+              <span class="thread-excerpt">{{ excerpt(filmInPost(thread.content)?.text ?? thread.content, 150) }}</span>
               <span class="thread-meta">
                 <span class="pill vote">▲ {{ thread.upvoteCount }}</span>
                 <span class="pill">💬 {{ thread.replyCount }} {{ thread.replyCount === 1 ? 'reply' : 'replies' }}</span>
@@ -342,8 +351,9 @@ function authorAvatar(post: ForumPost) {
             </span>
           </div>
           <h2>{{ threadDetail.thread.title || 'Untitled post' }}</h2>
-          <p class="post-content">{{ threadDetail.thread.content }}</p>
-          <forum-object-attachments :attachments="threadDetail.thread.attachments" />
+          <p class="post-content">{{ film?.text ?? threadDetail.thread.content }}</p>
+          <film-embed v-if="film" :id="film.id" :key="film.id" :title="threadDetail.thread.title || 'A film'" />
+          <forum-object-attachments v-else :attachments="threadDetail.thread.attachments" />
           <div class="upvote-row">
             <button
               v-if="signedIn"
@@ -396,6 +406,33 @@ function authorAvatar(post: ForumPost) {
 </template>
 
 <style scoped>
+.films-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 5% 0, rgba(255, 107, 139, 0.6), transparent 16rem), radial-gradient(circle at 95% 100%, rgba(63, 182, 255, 0.5), transparent 18rem), #160f3d;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 850;
+}
+
+.films-strip b {
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1b1448;
+  white-space: nowrap;
+}
+
+.films-strip:focus-visible {
+  outline: 3px solid #7252c7;
+  outline-offset: 3px;
+}
+
 .forum-browser {
   display: grid;
   gap: 18px;
