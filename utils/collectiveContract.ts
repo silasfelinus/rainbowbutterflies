@@ -83,6 +83,8 @@ export type BotSettings = BotCard & {
   checkpoints: number[]
   dailyPictures: number
   picturesAsked: number
+  /** How a director films; null for the others. */
+  film: { shots: number; music: string; videoLoras: Array<{ id: number; strength: number }> } | null
 }
 
 export type BotRun = {
@@ -111,13 +113,16 @@ export type BotOptions = {
   actions: Record<string, { label: string; detail: string; maxCount: number }>
   intervals: number[]
   limits: { loras: number; checkpoints: number; pictures: number }
-  rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean }>
+  rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean; actions: string[] }>
+  filmShots: number[]
   isAdmin: boolean
   checkpoints: ArtModel[]
   loras: ArtModel[]
+  videoLoras: ArtModel[]
 }
 
 export const COLLECTIVE = 'the-collective'
+export const FILM_BOARD = 'fifteen-seconds'
 
 const slug = '[a-z0-9-]{1,80}'
 const id = '[1-9]\\d{0,9}'
@@ -149,6 +154,7 @@ export function isCollectiveRoute(method: string, path: string): boolean {
 
 /** The page address of a forum. */
 export function roomHref(room: { slug: string; isPrivate: boolean }): string {
+  if (room.slug === FILM_BOARD) return `/forum?board=${FILM_BOARD}`
   return room.isPrivate ? `/private/${room.slug}` : '/collective'
 }
 
@@ -170,10 +176,13 @@ export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>):
       ? 'writes'
       : job.action === 'PICTURE'
         ? 'makes a picture'
+        : job.action === 'FILM'
+        ? 'makes a film'
         : `suggests ${job.count} ${job.count === 1 ? 'picture' : 'pictures'} and votes`
   return `${what} ${every(job.everyMinutes)}`
 }
 
 export function kindLabel(kind: string): string {
-  return kind === 'ART' ? 'Artist' : kind === 'TEXT' ? 'Writer' : 'Bot'
+  const labels: Record<string, string> = { ART: 'Artist', TEXT: 'Writer', DIRECTOR: 'Director' }
+  return labels[kind] ?? 'Bot'
 }

@@ -8,7 +8,7 @@ function saved(bot: BotSettings) {
   return navigateTo(`/bots/${bot.id}`)
 }
 
-useSeoMeta({ title: 'Make a bot', description: 'Make a writer or an artist for The Collective.' })
+useSeoMeta({ title: 'Make a bot', description: 'Make a writer, an artist or a director.' })
 </script>
 
 <template>

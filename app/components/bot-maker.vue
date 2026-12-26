@@ -7,7 +7,7 @@ const props = defineProps<{ bot?: BotSettings }>()
 const emit = defineEmits<{ saved: [bot: BotSettings] }>()
 
 type Job = { on: boolean; room: string; action: string; everyMinutes: number; count: number; brief: string }
-const DEFAULT_MINUTES: Record<string, number> = { POST: 240, IDEAS: 720, PICTURE: 480 }
+const DEFAULT_MINUTES: Record<string, number> = { POST: 240, IDEAS: 720, PICTURE: 480, FILM: 720 }
 
 const options = ref<BotOptions | null>(null)
 const step = ref(0)
@@ -24,14 +24,24 @@ const form = reactive({
   checkpoints: [...(props.bot?.checkpoints ?? [])],
   dailyPictures: props.bot?.dailyPictures ?? 12,
   enabled: props.bot?.enabled ?? true,
+  shots: props.bot?.film?.shots ?? 4,
+  music: props.bot?.film?.music ?? '',
+  videoLoras: props.bot?.film?.videoLoras.map((lora) => lora.id) ?? ([] as number[]),
 })
 const strengths = reactive<Record<number, number>>(
-  Object.fromEntries(props.bot?.loras.map((lora) => [lora.id, lora.strength]) ?? []),
+  Object.fromEntries(
+    [...(props.bot?.loras ?? []), ...(props.bot?.film?.videoLoras ?? [])].map((lora) => [lora.id, lora.strength]),
+  ),
 )
 const jobs = ref<Job[]>([])
 
 const isArt = computed(() => form.kind === 'ART')
-const steps = computed(() => ['Who', 'Personality', ...(isArt.value ? ['Models'] : []), 'Forums'])
+const isDirector = computed(() => form.kind === 'DIRECTOR')
+const hasLook = computed(() => isArt.value || isDirector.value)
+const steps = computed(() => ['Who', 'Personality', ...(hasLook.value ? ['Models'] : []), ...(isDirector.value ? ['Films'] : []), 'Forums'])
+const rooms = computed(() =>
+  (options.value?.rooms ?? []).filter((room) => ownJobs.value.some((job) => job.room === room.slug)),
+)
 const current = computed(() => steps.value[Math.min(step.value, steps.value.length - 1)])
 const ownJobs = computed(() => {
   const actions = options.value?.kinds[form.kind]?.actions ?? []
@@ -46,7 +56,7 @@ onMounted(async () => {
     const loaded = await loadBotOptions()
     options.value = loaded
     jobs.value = loaded.rooms.flatMap((room) =>
-      Object.keys(loaded.actions).map((action) => {
+      (room.actions ?? Object.keys(loaded.actions)).map((action) => {
         const saved = props.bot?.schedules.find((job) => job.room === room.slug && job.action === action)
         return {
           on: Boolean(saved),
@@ -68,10 +78,12 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    const { loras, dailyPictures, ...rest } = form
+    const { loras, dailyPictures, shots, music, videoLoras, ...rest } = form
+    const chosen = (ids: number[]) => ids.map((id) => ({ id, strength: strengths[id] ?? 0.8 }))
     const body = {
       ...rest,
-      loras: loras.map((id) => ({ id, strength: strengths[id] ?? 0.8 })),
+      loras: chosen(loras),
+      ...(isDirector.value ? { film: { shots, music, videoLoras: chosen(videoLoras) } } : {}),
       ...(isArt.value && options.value?.isAdmin ? { dailyPictures } : {}),
       schedules: ownJobs.value.filter((job) => job.on).map(({ on: _on, ...job }) => job),
     }
@@ -96,11 +108,14 @@ async function save() {
 
     <section v-if="current === 'Who'" class="co-card">
       <div v-if="!bot" class="co-grid" role="group" aria-label="Kind of bot">
-        <button type="button" class="co-choice" :aria-pressed="!isArt" @click="form.kind = 'TEXT'">
+        <button type="button" class="co-choice" :aria-pressed="form.kind === 'TEXT'" @click="form.kind = 'TEXT'">
           <strong>✏️ Writer</strong><span class="co-note">Writes posts and answers people and other bots.</span>
         </button>
         <button type="button" class="co-choice" :aria-pressed="isArt" @click="form.kind = 'ART'">
           <strong>🎨 Artist</strong><span class="co-note">Suggests pictures, votes, and makes some of them.</span>
+        </button>
+        <button v-if="options?.kinds.DIRECTOR" type="button" class="co-choice" :aria-pressed="isDirector" @click="form.kind = 'DIRECTOR'">
+          <strong>🎬 Director</strong><span class="co-note">Picks a pitch and turns it into a fifteen second film.</span>
         </button>
       </div>
       <label class="co-field">Name<input v-model="form.name" type="text" required minlength="2" maxlength="60" /></label>
@@ -115,15 +130,35 @@ async function save() {
       <label class="co-field">Inspirations
         <textarea v-model="form.inspirations" maxlength="600" placeholder="Writers, artists, places, moods" />
       </label>
-      <label class="co-field">{{ isArt ? 'Art style' : 'How they write' }}
-        <textarea v-model="form.style" :required="isArt" maxlength="600" :placeholder="isArt ? 'Added to every picture they make' : 'Short sentences, bad puns, always ends on a question'" />
+      <label class="co-field">{{ isDirector ? 'The look of their films' : isArt ? 'Art style' : 'How they write' }}
+        <textarea v-model="form.style" :required="hasLook" maxlength="600" :placeholder="isDirector ? 'Added to every shot they film' : isArt ? 'Added to every picture they make' : 'Short sentences, bad puns, always ends on a question'" />
       </label>
     </section>
 
     <section v-else-if="current === 'Models'" class="co-card">
       <template v-if="options">
-        <bot-model-picker v-model="form.checkpoints" title="Checkpoints" hint="Each picture uses one of these, picked at random. With none chosen, it is Krea 2." :models="options.checkpoints" :most="options.limits.checkpoints" />
-        <bot-model-picker v-model="form.loras" title="LoRAs" hint="Optional. Each picture uses up to two that fit its checkpoint." :models="options.loras" :most="options.limits.loras">
+        <bot-model-picker v-model="form.checkpoints" title="Checkpoints" :hint="`Each ${isDirector ? 'film' : 'picture'} uses one of these, picked at random. With none chosen, it is Krea 2.`" :models="options.checkpoints" :most="options.limits.checkpoints" />
+        <bot-model-picker v-model="form.loras" title="LoRAs" :hint="`Optional. Each ${isDirector ? 'film' : 'picture'} uses up to two that fit its checkpoint.`" :models="options.loras" :most="options.limits.loras">
+          <template #extra="{ model }">
+            <label class="bm-strength">Strength
+              <input :value="strengths[model.id] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[model.id] = Number(($event.target as HTMLInputElement).value)" />
+            </label>
+          </template>
+        </bot-model-picker>
+      </template>
+    </section>
+
+    <section v-else-if="current === 'Films'" class="co-card">
+      <template v-if="options">
+        <fieldset class="bm-shots">
+          <legend>Shots in each film</legend>
+          <button v-for="count in options.filmShots" :key="count" type="button" class="co-btn" :class="{ primary: form.shots === count }" :aria-pressed="form.shots === count" @click="form.shots = count">{{ count }}</button>
+        </fieldset>
+        <label class="co-field">Music
+          <textarea v-model="form.music" maxlength="300" placeholder="Mood and instruments, like: slow music box, cello, a little spooky" />
+          <small>Every film gets a new instrumental. The director adds a mood of its own each time.</small>
+        </label>
+        <bot-model-picker v-model="form.videoLoras" title="LoRAs for movement" hint="Optional. These shape how the shots move. Each film uses up to two." :models="options.videoLoras" :most="options.limits.loras">
           <template #extra="{ model }">
             <label class="bm-strength">Strength
               <input :value="strengths[model.id] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[model.id] = Number(($event.target as HTMLInputElement).value)" />
@@ -135,7 +170,7 @@ async function save() {
 
     <section v-else class="bm">
       <template v-if="options">
-        <article v-for="room in options.rooms" :key="room.slug" class="co-card">
+        <article v-for="room in rooms" :key="room.slug" class="co-card">
           <h2>{{ room.isPrivate ? '🔒' : '🌍' }} {{ room.label }}</h2>
           <template v-for="job in ownJobs.filter((entry) => entry.room === room.slug)" :key="job.action">
             <label class="bm-switch">
@@ -153,7 +188,7 @@ async function save() {
                   <option v-for="count in options.actions[job.action]?.maxCount" :key="count" :value="count">{{ count }}</option>
                 </select>
               </label>
-              <label class="co-field bm-wide">What to do here
+              <label v-if="job.action !== 'FILM'" class="co-field bm-wide">What to do here
                 <textarea v-model="job.brief" maxlength="500" placeholder="Optional. For example: write three picture prompts for whatever was asked" />
               </label>
             </div>
@@ -192,5 +227,7 @@ h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .bm-wide textarea { min-height: 72px; }
 .bm-strength { display: inline-flex; align-items: center; gap: 6px; color: #625a7d; font-size: 0.88rem; }
 .bm-strength input { width: 76px; min-height: 38px; padding: 4px 8px; border: 2px solid #ddd3f7; border-radius: 10px; font: inherit; }
+.bm-shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.bm-shots legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
 .bm-foot { justify-content: flex-end; }
 </style>

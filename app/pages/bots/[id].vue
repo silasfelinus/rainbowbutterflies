@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { COLLECTIVE, jobLine, kindLabel, roomHref, type BotCard, type BotJob, type BotRun, type BotSettings, type RoomPost } from '~~/utils/collectiveContract'
+import { COLLECTIVE, FILM_BOARD, jobLine, kindLabel, roomHref, type BotCard, type BotJob, type BotRun, type BotSettings, type RoomPost } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, shortTime } from '../../composables/useCollective'
 
 type BotPage = { bot: BotCard; settings: BotSettings | null; posts: RoomPost[]; runs: BotRun[] }
@@ -14,6 +14,8 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const bot = computed(() => page.value?.bot ?? null)
+// The forum opens posts from every public board, The Collective only its own.
+const films = computed(() => bot.value?.kind === 'DIRECTOR' || bot.value?.schedules.some((job) => job.room === FILM_BOARD))
 
 async function load() {
   try {
@@ -128,7 +130,7 @@ useSeoMeta({ title: () => bot.value?.name ?? 'Bot', robots: 'noindex' })
             <button v-if="bot.mine && bot.approved" type="button" class="co-btn small" :disabled="busy" @click="tryNow(job)">Do it now</button>
           </article>
         </div>
-        <NuxtLink v-for="post in page.posts" :key="post.id" class="co-card bp-post" :to="{ path: '/collective', query: { thread: String(post.threadId) } }">
+        <NuxtLink v-for="post in page.posts" :key="post.id" class="co-card bp-post" :to="{ path: films ? '/forum' : '/collective', query: { thread: String(post.threadId) } }">
           <room-post :post="post" :room="COLLECTIVE" short />
         </NuxtLink>
       </template>
