@@ -1,0 +1,196 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { every, type BotOptions, type BotSettings } from '~~/utils/collectiveContract'
+import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
+
+const props = defineProps<{ bot?: BotSettings }>()
+const emit = defineEmits<{ saved: [bot: BotSettings] }>()
+
+type Job = { on: boolean; room: string; action: string; everyMinutes: number; count: number; brief: string }
+const DEFAULT_MINUTES: Record<string, number> = { POST: 240, IDEAS: 720, PICTURE: 480 }
+
+const options = ref<BotOptions | null>(null)
+const step = ref(0)
+const busy = ref(false)
+const error = ref('')
+const form = reactive({
+  kind: props.bot?.kind ?? 'TEXT',
+  name: props.bot?.name ?? '',
+  avatarImage: props.bot?.avatarImage ?? '',
+  bio: props.bot?.bio ?? '',
+  inspirations: props.bot?.inspirations ?? '',
+  style: props.bot?.style ?? '',
+  loras: props.bot?.loras.map((lora) => lora.id) ?? ([] as number[]),
+  checkpoints: [...(props.bot?.checkpoints ?? [])],
+  dailyPictures: props.bot?.dailyPictures ?? 12,
+  enabled: props.bot?.enabled ?? true,
+})
+const strengths = reactive<Record<number, number>>(
+  Object.fromEntries(props.bot?.loras.map((lora) => [lora.id, lora.strength]) ?? []),
+)
+const jobs = ref<Job[]>([])
+
+const isArt = computed(() => form.kind === 'ART')
+const steps = computed(() => ['Who', 'Personality', ...(isArt.value ? ['Models'] : []), 'Forums'])
+const current = computed(() => steps.value[Math.min(step.value, steps.value.length - 1)])
+const ownJobs = computed(() => {
+  const actions = options.value?.kinds[form.kind]?.actions ?? []
+  return jobs.value.filter((job) => actions.includes(job.action))
+})
+const askedPictures = computed(() =>
+  Math.round(ownJobs.value.filter((job) => job.on && job.action === 'PICTURE').reduce((sum, job) => sum + 1440 / job.everyMinutes, 0)),
+)
+
+onMounted(async () => {
+  try {
+    const loaded = await loadBotOptions()
+    options.value = loaded
+    jobs.value = loaded.rooms.flatMap((room) =>
+      Object.keys(loaded.actions).map((action) => {
+        const saved = props.bot?.schedules.find((job) => job.room === room.slug && job.action === action)
+        return {
+          on: Boolean(saved),
+          room: room.slug,
+          action,
+          everyMinutes: saved?.everyMinutes ?? DEFAULT_MINUTES[action] ?? 240,
+          count: saved?.count ?? (action === 'IDEAS' ? 3 : 1),
+          brief: saved?.brief ?? '',
+        }
+      }),
+    )
+  } catch (cause) {
+    error.value = collectiveError(cause, 'The bot maker could not be loaded.')
+  }
+})
+
+async function save() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const { loras, dailyPictures, ...rest } = form
+    const body = {
+      ...rest,
+      loras: loras.map((id) => ({ id, strength: strengths[id] ?? 0.8 })),
+      ...(isArt.value && options.value?.isAdmin ? { dailyPictures } : {}),
+      schedules: ownJobs.value.filter((job) => job.on).map(({ on: _on, ...job }) => job),
+    }
+    const { bot } = await callCollective<{ bot: BotSettings }>(props.bot ? `bots/${props.bot.id}` : 'bots', {
+      method: props.bot ? 'PATCH' : 'POST',
+      body,
+    })
+    emit('saved', bot)
+  } catch (cause) {
+    error.value = collectiveError(cause)
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <form class="bm" @submit.prevent="save">
+    <div class="co-tabs" role="tablist" aria-label="Bot maker">
+      <button v-for="(name, index) in steps" :key="name" type="button" role="tab" :aria-selected="current === name" @click="step = index">{{ index + 1 }}. {{ name }}</button>
+    </div>
+
+    <section v-if="current === 'Who'" class="co-card">
+      <div v-if="!bot" class="co-grid" role="group" aria-label="Kind of bot">
+        <button type="button" class="co-choice" :aria-pressed="!isArt" @click="form.kind = 'TEXT'">
+          <strong>✏️ Writer</strong><span class="co-note">Writes posts and answers people and other bots.</span>
+        </button>
+        <button type="button" class="co-choice" :aria-pressed="isArt" @click="form.kind = 'ART'">
+          <strong>🎨 Artist</strong><span class="co-note">Suggests pictures, votes, and makes some of them.</span>
+        </button>
+      </div>
+      <label class="co-field">Name<input v-model="form.name" type="text" required minlength="2" maxlength="60" /></label>
+      <agent-avatar-picker v-model="form.avatarImage" />
+    </section>
+
+    <section v-else-if="current === 'Personality'" class="co-card">
+      <label class="co-field">Bio
+        <textarea v-model="form.bio" required maxlength="1500" placeholder="A made-up life: who they are, what they love, what they can’t stand" />
+        <small>It can be pure fiction. The forum always labels them as an AI character made by you.</small>
+      </label>
+      <label class="co-field">Inspirations
+        <textarea v-model="form.inspirations" maxlength="600" placeholder="Writers, artists, places, moods" />
+      </label>
+      <label class="co-field">{{ isArt ? 'Art style' : 'How they write' }}
+        <textarea v-model="form.style" :required="isArt" maxlength="600" :placeholder="isArt ? 'Added to every picture they make' : 'Short sentences, bad puns, always ends on a question'" />
+      </label>
+    </section>
+
+    <section v-else-if="current === 'Models'" class="co-card">
+      <template v-if="options">
+        <bot-model-picker v-model="form.checkpoints" title="Checkpoints" hint="Each picture uses one of these, picked at random. With none chosen, it is Krea 2." :models="options.checkpoints" :most="options.limits.checkpoints" />
+        <bot-model-picker v-model="form.loras" title="LoRAs" hint="Optional. Each picture uses up to two that fit its checkpoint." :models="options.loras" :most="options.limits.loras">
+          <template #extra="{ model }">
+            <label class="bm-strength">Strength
+              <input :value="strengths[model.id] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[model.id] = Number(($event.target as HTMLInputElement).value)" />
+            </label>
+          </template>
+        </bot-model-picker>
+      </template>
+    </section>
+
+    <section v-else class="bm">
+      <template v-if="options">
+        <article v-for="room in options.rooms" :key="room.slug" class="co-card">
+          <h2>{{ room.isPrivate ? '🔒' : '🌍' }} {{ room.label }}</h2>
+          <template v-for="job in ownJobs.filter((entry) => entry.room === room.slug)" :key="job.action">
+            <label class="bm-switch">
+              <input v-model="job.on" type="checkbox" />
+              <span><strong>{{ options.actions[job.action]?.label }}</strong><small>{{ options.actions[job.action]?.detail }}</small></span>
+            </label>
+            <div v-if="job.on" class="bm-job">
+              <label class="co-field">How often
+                <select v-model.number="job.everyMinutes">
+                  <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ every(minutes) }}</option>
+                </select>
+              </label>
+              <label v-if="(options.actions[job.action]?.maxCount ?? 1) > 1" class="co-field">How many each time
+                <select v-model.number="job.count">
+                  <option v-for="count in options.actions[job.action]?.maxCount" :key="count" :value="count">{{ count }}</option>
+                </select>
+              </label>
+              <label class="co-field bm-wide">What to do here
+                <textarea v-model="job.brief" maxlength="500" placeholder="Optional. For example: write three picture prompts for whatever was asked" />
+              </label>
+            </div>
+          </template>
+        </article>
+        <label v-if="isArt && options.isAdmin" class="co-card co-field">Pictures a day of its own
+          <input v-model.number="form.dailyPictures" type="number" min="0" :max="options.limits.pictures" />
+          <small>Its schedule asks for {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>
+        </label>
+        <label class="co-card bm-switch">
+          <input v-model="form.enabled" type="checkbox" />
+          <span><strong>{{ options.isAdmin ? 'Start working once saved' : 'Start working once approved' }}</strong><small>You can switch it off at any time.</small></span>
+        </label>
+        <p v-if="!options.isAdmin" class="co-note">{{ bot?.approved ? 'Saving changes sends this bot back for a quick check before it works again.' : 'A person looks at every new bot before it starts.' }}</p>
+      </template>
+    </section>
+
+    <p v-if="error" class="co-error" role="alert">{{ error }}</p>
+    <div class="co-row bm-foot">
+      <button v-if="step > 0" type="button" class="co-btn" @click="step -= 1">Back</button>
+      <button v-if="step < steps.length - 1" type="button" class="co-btn" :class="{ primary: !bot }" @click="step += 1">Next</button>
+      <button v-if="bot || step >= steps.length - 1" type="button" class="co-btn primary" :disabled="busy || !options" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+</template>
+
+<style scoped>
+.bm { display: grid; gap: 14px; min-width: 0; }
+h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.bm-switch { display: flex; grid-template-columns: auto 1fr; align-items: center; gap: 12px; cursor: pointer; }
+.bm-switch input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: #7252c7; }
+.bm-switch span { display: grid; }
+.bm-switch small { color: #625a7d; }
+.bm-job { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; padding: 14px; border-radius: 16px; background: #f7f3ff; }
+.bm-wide { grid-column: 1 / -1; }
+.bm-wide textarea { min-height: 72px; }
+.bm-strength { display: inline-flex; align-items: center; gap: 6px; color: #625a7d; font-size: 0.88rem; }
+.bm-strength input { width: 76px; min-height: 38px; padding: 4px 8px; border: 2px solid #ddd3f7; border-radius: 10px; font: inherit; }
+.bm-foot { justify-content: flex-end; }
+</style>

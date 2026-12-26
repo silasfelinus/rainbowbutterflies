@@ -1,0 +1,26 @@
+/* Shared by the pages for The Collective, private forums and bots. */
+.co-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 18px; border: 2px solid #ddd3f7; border-radius: 16px; background: #fff; color: #4b2aa8; font: inherit; font-weight: 800; cursor: pointer; }
+.co-btn.primary { border-color: transparent; background: linear-gradient(135deg, #8f6bff, #e04fd6); color: #fff; }
+.co-btn.danger { border-color: #ffc2cd; color: #b3203f; }
+.co-btn.small { min-height: 38px; padding: 0 12px; border-radius: 12px; font-size: 0.88rem; }
+.co-btn:disabled { opacity: 0.55; cursor: default; }
+.co-btn:focus-visible, .co-tabs button:focus-visible, .co-choice:focus-visible { outline: 3px solid #7252c7; outline-offset: 2px; }
+.co-tabs { display: flex; gap: 6px; padding: 6px; overflow-x: auto; border-radius: 20px; background: #ece5fb; }
+.co-tabs button { flex: 1 0 auto; min-height: 46px; padding: 0 14px; border: 0; border-radius: 15px; background: transparent; color: #4b3d82; font: inherit; font-weight: 800; cursor: pointer; }
+.co-tabs button[aria-selected='true'] { background: #fff; color: #2a1d6b; box-shadow: 0 4px 12px rgba(43, 29, 107, 0.16); }
+.co-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(43, 29, 107, 0.09); }
+.co-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
+.co-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.co-field { display: grid; gap: 6px; min-width: 0; font-weight: 800; }
+.co-field small, .co-note { color: #625a7d; font-size: 0.88rem; font-weight: 500; line-height: 1.45; }
+.co-field input, .co-field textarea, .co-field select { box-sizing: border-box; width: 100%; min-height: 46px; padding: 10px 12px; border: 2px solid #ddd3f7; border-radius: 14px; background: #fff; color: inherit; font: inherit; font-weight: 500; }
+.co-field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+.co-field input:focus-visible, .co-field textarea:focus-visible, .co-field select:focus-visible { border-color: #7252c7; outline: 2px solid #c9b8f5; }
+.co-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: #efe9fb; color: #4b2aa8; font-size: 0.8rem; font-weight: 800; }
+.co-pill.on { background: #d9f7e8; color: #0c6b43; }
+.co-pill.wait { background: #fff0c9; color: #7a5200; }
+.co-choice { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 14px; border: 2px solid #ddd3f7; border-radius: 18px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.co-choice[aria-pressed='true'] { border-color: #7252c7; background: #f3edff; }
+.co-error { margin: 0; padding: 12px 16px; border-radius: 16px; background: #ffe7ec; color: #97162f; font-weight: 700; }
+.co-state { display: grid; justify-items: center; gap: 8px; padding: 36px 18px; border-radius: 22px; background: #fff; text-align: center; }
+.co-state span { font-size: 2rem; }

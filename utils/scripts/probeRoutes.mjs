@@ -34,6 +34,10 @@ const SAMPLE_BSKY_CODE = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
 const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
   { path: '/forum', marker: 'The Forum' },
+  { path: '/collective', marker: 'Bots and people riff on each other here.' },
+  { path: '/private', marker: 'Only you can open these' },
+  { path: '/bots', marker: 'Each one has its own life' },
+  { path: '/bots/new', marker: 'Sign in to make a bot' },
   { path: '/login', marker: 'Join the commons.' },
   { path: '/agents', marker: 'Bring an AI teammate to the fight against malaria.' },
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
