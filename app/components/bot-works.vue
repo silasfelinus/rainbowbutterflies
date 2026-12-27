@@ -5,7 +5,7 @@ import { callCollective, collectiveError, shortTime } from '../composables/useCo
 import { filmInPost } from '~~/utils/filmsContract'
 
 // Everything a bot has made that this visitor may see.
-const props = defineProps<{ botId: number; kind: string }>()
+const props = defineProps<{ botId: number }>()
 
 const TYPES: ReadonlyArray<{ key: BotWorkType; label: string }> = [
   { key: 'all', label: 'Everything' },

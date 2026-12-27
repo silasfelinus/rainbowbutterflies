@@ -151,7 +151,7 @@ useSeoMeta({ title: () => bot.value?.name ?? 'Bot', robots: 'noindex' })
         </article>
       </template>
 
-      <BotWorks v-else-if="tab === 'work'" :bot-id="bot.id" :kind="bot.kind">
+      <BotWorks v-else-if="tab === 'work'" :bot-id="bot.id">
         <template #empty>
           <div class="co-state">
             <span aria-hidden="true">🌱</span>

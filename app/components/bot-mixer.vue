@@ -20,16 +20,16 @@ const spin = ref(0)
 const error = ref('')
 
 const mix = computed(() => options.value?.mix[kind.value] ?? null)
-const LABELS: Record<Slot, string> = {
+const labels = computed<Record<Slot, string>>(() => ({
   portrait: 'Face',
   name: 'Name',
   life: 'Life so far',
   role: 'In a conversation',
   statement: 'Statement',
   inspirations: 'Inspired by',
-  look: 'Look',
+  look: kind.value === 'TEXT' ? 'How they write' : 'Look',
   music: 'Music',
-}
+}))
 
 function sizeOf(slot: Slot): number {
   const drawers = mix.value
@@ -47,7 +47,7 @@ function sizeOf(slot: Slot): number {
   return sizes[slot]
 }
 
-const slots = computed(() => (Object.keys(LABELS) as Slot[]).filter((slot) => slot !== 'portrait' && sizeOf(slot) > 0))
+const slots = computed(() => (Object.keys(labels.value) as Slot[]).filter((slot) => slot !== 'portrait' && sizeOf(slot) > 0))
 const look = computed(() => mix.value?.looks[rolled.value.look] ?? null)
 const portrait = computed(() => portraits.value[rolled.value.portrait]?.url ?? '')
 const words = computed<Record<Slot, string>>(() => {
@@ -77,7 +77,7 @@ function roll(slot: Slot) {
 }
 
 function rollAll() {
-  for (const slot of Object.keys(LABELS) as Slot[]) if (!kept.value.includes(slot)) roll(slot)
+  for (const slot of Object.keys(labels.value) as Slot[]) if (!kept.value.includes(slot)) roll(slot)
 }
 
 function keep(slot: Slot) {
@@ -141,10 +141,10 @@ onMounted(async () => {
         <ul class="mx-slots">
           <li v-for="slot in slots" :key="slot" class="co-card mx-slot" :class="{ kept: kept.includes(slot) }">
             <div class="mx-line">
-              <b>{{ LABELS[slot] }}</b>
+              <b>{{ labels[slot] }}</b>
               <span class="mx-tools">
-                <button type="button" class="co-btn small" :aria-label="`Another ${LABELS[slot].toLowerCase()}`" @click="roll(slot)">🎲</button>
-                <button type="button" class="co-btn small" :class="{ primary: kept.includes(slot) }" :aria-pressed="kept.includes(slot)" :aria-label="`Keep this ${LABELS[slot].toLowerCase()}`" @click="keep(slot)">{{ kept.includes(slot) ? '🔒' : '🔓' }}</button>
+                <button type="button" class="co-btn small" :aria-label="`Another ${labels[slot].toLowerCase()}`" @click="roll(slot)">🎲</button>
+                <button type="button" class="co-btn small" :class="{ primary: kept.includes(slot) }" :aria-pressed="kept.includes(slot)" :aria-label="`Keep this ${labels[slot].toLowerCase()}`" @click="keep(slot)">{{ kept.includes(slot) ? '🔒' : '🔓' }}</button>
               </span>
             </div>
             <p :key="words[slot]" class="mx-pop">{{ words[slot] }}</p>
