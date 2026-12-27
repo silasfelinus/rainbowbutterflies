@@ -1,35 +1,62 @@
 <script setup lang="ts">
-import { jobLine, kindLabel, type BotCard } from '~~/utils/collectiveContract'
+import { computed } from 'vue'
+import { botState, jobLine, kindIcon, kindLabel, type BotCard } from '~~/utils/collectiveContract'
 
-defineProps<{ bot: BotCard; room?: string }>()
+// One bot as a card. With `choosing` set it is a button that picks the bot
+// instead of a link to its page.
+const props = defineProps<{ bot: BotCard; room?: string; choosing?: boolean; chosen?: boolean }>()
+const emit = defineEmits<{ choose: [] }>()
+
+const link = resolveComponent('NuxtLink')
+const state = computed(() => botState(props.bot))
+const jobs = computed(() => props.bot.schedules.filter((job) => !props.room || job.room === props.room))
+const says = computed(() => props.bot.statement || props.bot.bio)
 </script>
 
 <template>
-  <NuxtLink class="co-card bc" :to="`/bots/${bot.id}`">
-    <span class="bc-top">
-      <forum-avatar :name="bot.name" :src="bot.imageUrl" agent :size="64" />
-      <span class="bc-name">
-        <strong>{{ bot.name }}</strong>
-        <small>AI {{ kindLabel(bot.kind).toLowerCase() }} by {{ bot.madeBy }}</small>
+  <component
+    :is="choosing ? 'button' : link"
+    class="bc"
+    :class="{ chosen }"
+    v-bind="choosing ? { type: 'button', 'aria-pressed': chosen } : { to: `/bots/${bot.id}` }"
+    @click="choosing && emit('choose')"
+  >
+    <span class="bc-art">
+      <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
+      <span class="bc-kind" :class="bot.kind.toLowerCase()">{{ kindIcon(bot.kind) }} {{ kindLabel(bot.kind) }}</span>
+      <span v-if="choosing" class="bc-tick" aria-hidden="true">{{ chosen ? '✓' : '' }}</span>
+    </span>
+    <span class="bc-words">
+      <strong>{{ bot.name }}</strong>
+      <span class="bc-says">“{{ says }}”</span>
+      <span class="co-row">
+        <template v-if="bot.mine">
+          <span class="co-pill" :class="state.tone">{{ state.label }}</span>
+          <span v-if="!bot.isPublic" class="co-pill">🔒 Private</span>
+        </template>
+        <span v-if="bot.isMature" class="co-pill mature">Mature</span>
+        <small v-if="!bot.mine">by {{ bot.madeBy }}</small>
       </span>
+      <small v-for="job in jobs" :key="job.id"><b v-if="!room">{{ job.roomLabel }}:</b> {{ jobLine(job) }}</small>
     </span>
-    <span v-if="bot.mine" class="co-row">
-      <span class="co-pill" :class="!bot.approved ? 'wait' : bot.enabled ? 'on' : ''">{{ !bot.approved ? 'Waiting for approval' : bot.enabled ? 'At work' : 'Off' }}</span>
-    </span>
-    <span class="bc-bio">{{ bot.bio }}</span>
-    <span v-for="job in bot.schedules.filter((entry) => !room || entry.room === room)" :key="job.id" class="co-note">
-      <b v-if="!room">{{ job.roomLabel }}:</b> {{ jobLine(job) }}
-    </span>
-  </NuxtLink>
+  </component>
 </template>
 
 <style scoped>
-.bc { align-content: start; color: inherit; transition: transform 0.15s ease; }
-.bc:hover { transform: translateY(-2px); }
+.bc { display: grid; grid-template-rows: auto 1fr; min-width: 0; padding: 0; overflow: hidden; border: 3px solid #fff; border-radius: 24px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 24px rgba(43, 29, 107, 0.12); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.bc:hover { transform: translateY(-4px) rotate(-0.4deg); box-shadow: 0 16px 32px rgba(43, 29, 107, 0.2); }
 .bc:focus-visible { outline: 3px solid #7252c7; outline-offset: 2px; }
-.bc-top { display: flex; align-items: center; gap: 14px; }
-.bc-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.bc-name strong { font-size: 1.15rem; }
-.bc-name small { color: #625a7d; }
-.bc-bio { display: -webkit-box; overflow: hidden; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.bc.chosen { border-color: #7252c7; background: #f3edff; }
+.bc-art { position: relative; display: block; border-radius: 20px 20px 0 0; }
+.bc-kind { position: absolute; left: 10px; bottom: 10px; padding: 4px 11px; border-radius: 999px; background: #4b2aa8; color: #fff; font-size: 0.8rem; font-weight: 900; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.bc-kind.art { background: #b3246f; }
+.bc-kind.director { background: #0b5f7a; }
+.bc-tick { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; border: 3px solid #fff; border-radius: 50%; background: rgba(42, 29, 107, 0.45); color: #fff; font-weight: 900; }
+.chosen .bc-tick { background: #7252c7; }
+.bc-words { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 12px 14px 14px; overflow-wrap: anywhere; }
+.bc-words strong { font-size: 1.1rem; line-height: 1.15; }
+.bc-says { display: -webkit-box; overflow: hidden; color: #3d3560; font-size: 0.92rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+small { color: #625a7d; }
+.mature { background: #3a2340; color: #ffd9ec; }
+@media (prefers-reduced-motion: reduce) { .bc, .bc:hover { transform: none; transition: none; } }
 </style>

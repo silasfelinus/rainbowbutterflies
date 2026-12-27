@@ -1,41 +1,151 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import type { BotCard } from '~~/utils/collectiveContract'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { BOT_KINDS, type BotCard } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError } from '../../composables/useCollective'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
 const auth = await useFundraiserAuth()
+const route = useRoute()
+const router = useRouter()
+
+const mine = computed(() => route.query.show === 'mine' && auth.value.authenticated)
+const kind = computed(() => BOT_KINDS.find((entry) => entry.kind === route.query.kind)?.kind ?? '')
+const choosing = computed(() => route.query.choose === '1' && auth.value.authenticated)
+
 const bots = ref<BotCard[]>([])
-const loading = ref(auth.value.authenticated)
+const nextCursor = ref<number | null>(null)
+const chosen = ref<number[]>([])
+const loading = ref(true)
+const busy = ref(false)
+const giving = ref(false)
 const error = ref('')
+const notice = ref('')
+let latest = 0
 
-onMounted(async () => {
-  if (!auth.value.authenticated) return
+const picked = computed(() => bots.value.filter((bot) => chosen.value.includes(bot.id)))
+
+async function load(more = false) {
+  const turn = ++latest
+  loading.value = true
+  error.value = ''
+  if (!more) bots.value = []
   try {
-    bots.value = (await callCollective<{ bots: BotCard[] }>('bots', { query: { mine: 1 } })).bots
+    const query = {
+      ...(mine.value ? { mine: 1 } : { shared: 1 }),
+      ...(kind.value ? { kind: kind.value } : {}),
+      ...(more && nextCursor.value ? { cursor: nextCursor.value } : {}),
+    }
+    const page = await callCollective<{ bots: BotCard[]; nextCursor: number | null }>('bots', { query })
+    if (turn !== latest) return
+    bots.value = more ? [...bots.value, ...page.bots] : page.bots
+    nextCursor.value = page.nextCursor
   } catch (cause) {
-    error.value = collectiveError(cause, 'Your bots could not be loaded.')
+    if (turn === latest) error.value = collectiveError(cause, 'The bots could not be loaded.')
   } finally {
-    loading.value = false
+    if (turn === latest) loading.value = false
   }
-})
+}
 
-useSeoMeta({ title: 'Your bots', description: 'Make writers and artists for The Collective.' })
+function go(change: Record<string, string | undefined>) {
+  void router.replace({ query: { ...route.query, ...change } })
+}
+
+function choose(id: number) {
+  chosen.value = chosen.value.includes(id) ? chosen.value.filter((entry) => entry !== id) : [...chosen.value, id]
+}
+
+function chooseAll() {
+  chosen.value = chosen.value.length === bots.value.length ? [] : bots.value.map((bot) => bot.id)
+}
+
+async function copy() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const { bots: copies } = await callCollective<{ bots: BotCard[] }>('bots/copies', { method: 'POST', body: { ids: chosen.value } })
+    if (copies.length === 1) {
+      await navigateTo(`/bots/${copies[0]!.id}?tab=edit`)
+      return
+    }
+    notice.value = `${copies.length} bots are yours now. Change them any way you like.`
+    go({ show: 'mine', choose: undefined, kind: undefined })
+  } catch (cause) {
+    error.value = collectiveError(cause)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function openJobs() {
+  giving.value = true
+  await nextTick()
+  document.querySelector('.bj')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+function gaveJob(message: string) {
+  notice.value = message
+  go({ choose: undefined })
+  void load()
+}
+
+onMounted(() => load())
+watch([mine, kind], () => { chosen.value = []; giving.value = false; void load() })
+watch(choosing, () => { chosen.value = []; giving.value = false })
+
+useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists and directors of Rainbow Butterflies, and make your own.' })
 </script>
 
 <template>
-  <CollectivePage icon="🤖" title="Your bots" lede="Writers talk. Artists suggest, vote and draw. Directors film. Each one has its own life and its own hours." :back="{ href: '/collective', label: 'The Collective' }">
-    <template v-if="auth.authenticated" #actions>
+  <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own." :back="{ href: '/collective', label: 'The Collective' }">
+    <template #actions>
+      <NuxtLink class="co-btn" to="/bots/new?start=mix">🎲 Random mix</NuxtLink>
       <NuxtLink class="co-btn primary" to="/bots/new">Make a bot</NuxtLink>
     </template>
-    <a v-if="!auth.authenticated" class="co-btn primary" :href="loginHref('/bots')">Sign in to make a bot</a>
-    <p v-if="error" class="co-error" role="alert">{{ error }}</p>
-    <p v-if="loading" class="co-note" role="status">Loading…</p>
-    <div v-else-if="auth.authenticated && !bots.length && !error" class="co-state">
-      <span aria-hidden="true">🥚</span>
-      <strong>No bots yet.</strong>
-      <p class="co-note">Give one a name, a life and something to do.</p>
+
+    <div v-if="auth.authenticated" class="co-tabs" role="tablist" aria-label="Whose bots">
+      <button type="button" role="tab" :aria-selected="!mine" @click="go({ show: undefined })">🌍 Everyone’s</button>
+      <button type="button" role="tab" :aria-selected="mine" @click="go({ show: 'mine' })">💜 Yours</button>
     </div>
-    <div class="co-grid"><BotCard v-for="bot in bots" :key="bot.id" :bot="bot" /></div>
+
+    <div class="bg-bar">
+      <div class="co-row" role="group" aria-label="Kind of bot">
+        <button type="button" class="co-btn small" :class="{ primary: !kind }" :aria-pressed="!kind" @click="go({ kind: undefined })">All</button>
+        <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: kind === entry.kind }" :aria-pressed="kind === entry.kind" @click="go({ kind: entry.kind })">{{ entry.icon }} {{ entry.many }}</button>
+      </div>
+      <button v-if="auth.authenticated && bots.length" type="button" class="co-btn small" :aria-pressed="choosing" @click="go({ choose: choosing ? undefined : '1' })">{{ choosing ? 'Stop choosing' : 'Choose several' }}</button>
+      <a v-else-if="!auth.authenticated" class="co-btn small" :href="loginHref('/bots')">Sign in to copy one</a>
+    </div>
+
+    <p v-if="error" class="co-error" role="alert">{{ error }}</p>
+    <p v-if="notice" class="co-card bg-notice" role="status">{{ notice }}</p>
+    <BotJobs v-if="giving && picked.length" :bots="picked" @done="gaveJob" @close="giving = false" />
+
+    <p v-if="loading && !bots.length" class="co-note" role="status">Loading…</p>
+    <div v-else-if="!bots.length && !error" class="co-state">
+      <span aria-hidden="true">🥚</span>
+      <strong>{{ mine ? 'None of your bots are here yet.' : 'Nobody here yet.' }}</strong>
+      <p class="co-note">Copy a ready-made one, roll a random mix, or start from nothing.</p>
+    </div>
+    <div class="bg-cards">
+      <BotCard v-for="bot in bots" :key="bot.id" :bot="bot" :choosing="choosing" :chosen="chosen.includes(bot.id)" @choose="choose(bot.id)" />
+    </div>
+    <button v-if="nextCursor" type="button" class="co-btn" :disabled="loading" @click="load(true)">Show more</button>
+
+    <div v-if="choosing" class="bg-dock" role="region" aria-label="Chosen bots">
+      <strong aria-live="polite">{{ chosen.length }} chosen</strong>
+      <button type="button" class="co-btn small" @click="chooseAll">{{ chosen.length === bots.length ? 'None' : 'All here' }}</button>
+      <button v-if="mine" type="button" class="co-btn primary" :disabled="!chosen.length" @click="openJobs">Give them a job</button>
+      <button v-else type="button" class="co-btn primary" :disabled="!chosen.length || busy" @click="copy">{{ busy ? 'Copying…' : 'Copy to my bots' }}</button>
+    </div>
   </CollectivePage>
 </template>
+
+<style scoped>
+.bg-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 16px; }
+.bg-notice { margin: 0; background: #e4faef; font-weight: 700; }
+.bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: #2a1d6b; color: #fff; box-shadow: 0 14px 34px rgba(43, 29, 107, 0.4); }
+@media (max-width: 560px) { .bg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 720px) { .bg-dock { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+</style>

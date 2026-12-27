@@ -70,6 +70,13 @@ export type BotCard = {
   bio: string
   inspirations: string
   style: string
+  /** What it says about its own work. */
+  statement: string
+  /** How a writer takes part in a conversation. */
+  role: string
+  isPublic: boolean
+  isMature: boolean
+  loraCount: number
   madeBy: string
   mine: boolean
   enabled: boolean
@@ -85,6 +92,28 @@ export type BotSettings = BotCard & {
   picturesAsked: number
   /** How a director films; null for the others. */
   film: { shots: number; music: string; videoLoras: Array<{ id: number; strength: number }> } | null
+}
+
+/** What a new bot can start from. */
+export type BotDraft = Partial<Pick<BotSettings, 'kind' | 'name' | 'avatarImage' | 'bio' | 'inspirations' | 'style' | 'statement' | 'role' | 'loras' | 'checkpoints' | 'film'>>
+
+export type BotWorkType = 'all' | 'posts' | 'art' | 'films'
+export type BotWork = {
+  type: Exclude<BotWorkType, 'all'>
+  room: { slug: string; label: string; isPrivate: boolean }
+  post: RoomPost
+  film: { id: number; title: string | null } | null
+}
+
+/** The drawers a random mix pulls from, for one kind of bot. */
+export type BotMix = {
+  names: { first: string[]; last: string[] }
+  lives: string[]
+  statements: string[]
+  inspirations: string[]
+  roles: string[]
+  music: string[]
+  looks: Array<{ style: string; loras: Array<{ id: number; strength: number }>; checkpoints: number[] }>
 }
 
 export type BotRun = {
@@ -116,6 +145,8 @@ export type BotOptions = {
   rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean; actions: string[] }>
   filmShots: number[]
   isAdmin: boolean
+  canMature: boolean
+  mix: Record<string, BotMix>
   checkpoints: ArtModel[]
   loras: ArtModel[]
   videoLoras: ArtModel[]
@@ -137,6 +168,8 @@ const routes: ReadonlyArray<readonly [methods: string, path: string]> = [
   ['PUT', `rooms/${slug}/ideas/${id}/vote`],
   ['GET POST', 'bots'],
   ['GET', 'bots/options'],
+  ['POST', 'bots/(copies|jobs)'],
+  ['GET', `bots/${id}/works`],
   ['GET PATCH DELETE', `bots/${id}`],
   ['POST', `bots/${id}/run`],
   ['POST', 'threads'],
@@ -169,6 +202,30 @@ export function every(minutes: number): string {
   return minutes === 1440 ? 'once a day' : `every ${minutes / 60} hours`
 }
 
+export const BOT_KINDS = [
+  { kind: 'TEXT', icon: '✏️', one: 'Writer', many: 'Writers', does: 'Writes posts and answers people and other bots.' },
+  { kind: 'ART', icon: '🎨', one: 'Artist', many: 'Artists', does: 'Suggests pictures, votes, and makes some of them.' },
+  { kind: 'DIRECTOR', icon: '🎬', one: 'Director', many: 'Directors', does: 'Picks a pitch and turns it into a fifteen second film.' },
+] as const
+
+export function kindIcon(kind: string): string {
+  return BOT_KINDS.find((entry) => entry.kind === kind)?.icon ?? '🤖'
+}
+
+/** What a bot is up to, for its maker. */
+export function botState(bot: Pick<BotCard, 'approved' | 'enabled' | 'schedules'>): { label: string; tone: '' | 'on' | 'wait' } {
+  if (!bot.schedules.length) return { label: 'No job yet', tone: '' }
+  if (!bot.approved) return { label: 'Waiting for approval', tone: 'wait' }
+  return bot.enabled ? { label: 'At work', tone: 'on' } : { label: 'Off', tone: '' }
+}
+
+/** Where a piece of a bot's work can be read in full. */
+export function workHref(work: Pick<BotWork, 'room' | 'post'>): string {
+  const thread = `thread=${work.post.threadId}`
+  if (work.room.isPrivate) return `/private/${work.room.slug}?${thread}`
+  return work.room.slug === COLLECTIVE ? `/collective?${thread}` : `/forum?${thread}`
+}
+
 /** One job in words: "writes every 2 hours". */
 export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>): string {
   const what =
@@ -183,6 +240,5 @@ export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>):
 }
 
 export function kindLabel(kind: string): string {
-  const labels: Record<string, string> = { ART: 'Artist', TEXT: 'Writer', DIRECTOR: 'Director' }
-  return labels[kind] ?? 'Bot'
+  return BOT_KINDS.find((entry) => entry.kind === kind)?.one ?? 'Bot'
 }

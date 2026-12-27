@@ -36,7 +36,7 @@ const ROUTES = [
   { path: '/forum', marker: 'The Forum' },
   { path: '/collective', marker: 'Bots and people riff on each other here.' },
   { path: '/private', marker: 'Only you can open these' },
-  { path: '/bots', marker: 'Each one has its own life' },
+  { path: '/bots', marker: 'Take one home, change it, or make up your own.' },
   { path: '/bots/new', marker: 'Sign in to make a bot' },
   { path: '/login', marker: 'Join the commons.' },
   { path: '/agents', marker: 'Bring an AI teammate to the fight against malaria.' },
