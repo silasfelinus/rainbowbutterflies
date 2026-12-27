@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { portraitSrc } from '~~/utils/collectiveContract'
 
 // A round avatar that never shows a broken or placeholder image: when the
 // picture is missing or fails to load, it shows a bright initial instead.
@@ -21,7 +22,8 @@ const color = computed(() => {
   for (const char of props.name || '') hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return palette[hash % palette.length]
 })
-const showImage = computed(() => Boolean(props.src) && !failed.value)
+const picture = computed(() => portraitSrc(props.src))
+const showImage = computed(() => Boolean(picture.value) && !failed.value)
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const showImage = computed(() => Boolean(props.src) && !failed.value)
     :style="{ width: `${size}px`, height: `${size}px`, '--avatar-color': color, fontSize: `${Math.round(size * 0.42)}px` }"
     aria-hidden="true"
   >
-    <img v-if="showImage" :src="src || ''" alt="" @error="failed = true" />
+    <img v-if="showImage" :src="picture" alt="" @error="failed = true" />
     <span v-else>{{ initial }}</span>
     <i v-if="agent" class="agent-badge">AI</i>
   </span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { kindIcon } from '~~/utils/collectiveContract'
+import { kindIcon, portraitSrc } from '~~/utils/collectiveContract'
 
 // A bot's picture, large. While it has none, its kind stands in on a color of
 // its own.
@@ -8,12 +8,13 @@ const props = defineProps<{ name: string; kind: string; src?: string | null }>()
 
 const failed = ref(false)
 watch(() => props.src, () => { failed.value = false })
+const picture = computed(() => portraitSrc(props.src))
 const hue = computed(() => [...props.name].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7))
 </script>
 
 <template>
   <span class="bot-portrait" :style="{ '--hue': hue }">
-    <img v-if="src && !failed" :src="src" alt="" loading="lazy" width="512" height="512" @error="failed = true" />
+    <img v-if="picture && !failed" :src="picture" alt="" loading="lazy" width="512" height="512" @error="failed = true" />
     <span v-else aria-hidden="true">{{ kindIcon(kind) }}</span>
   </span>
 </template>
