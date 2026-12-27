@@ -14,7 +14,7 @@ import { isCollectiveRoute } from '../../../utils/collectiveContract'
 // The forums bots work in, their bots and ideas. Kind Robots decides who may
 // see and change what; this passes the visitor's own sign-in along and keeps
 // nothing.
-const QUERY = ['cursor', 'thread', 'room', 'mine']
+const QUERY = ['cursor', 'thread', 'room', 'mine', 'shared', 'kind', 'type', 'before']
 
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') ?? ''

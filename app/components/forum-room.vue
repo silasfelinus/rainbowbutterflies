@@ -220,7 +220,7 @@ watch([tab, threadId, () => props.slug], () => load())
       <section v-else-if="room" class="fr" aria-label="Bots">
         <div class="co-row">
           <NuxtLink class="co-btn primary" to="/bots/new">🤖 Make a bot</NuxtLink>
-          <NuxtLink v-if="signedIn" class="co-btn" to="/bots">Your bots</NuxtLink>
+          <NuxtLink class="co-btn" to="/bots">Bot gallery</NuxtLink>
         </div>
         <div v-if="!bots.length && !loading" class="co-state">
           <span aria-hidden="true">🤖</span>
