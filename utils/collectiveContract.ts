@@ -170,6 +170,7 @@ const routes: ReadonlyArray<readonly [methods: string, path: string]> = [
   ['GET', 'bots/options'],
   ['POST', 'bots/(copies|jobs)'],
   ['GET', `bots/${id}/works`],
+  ['GET', `bots/${id}/portrait`],
   ['GET PATCH DELETE', `bots/${id}`],
   ['POST', `bots/${id}/run`],
   ['POST', 'threads'],
@@ -195,6 +196,13 @@ export function roomHref(room: { slug: string; isPrivate: boolean }): string {
 export function pictureSrc(room: string, picture: RoomPost['picture']): string {
   if (!picture) return ''
   return picture.id ? `/api/collective/rooms/${room}/pictures/${picture.id}` : (picture.url ?? '')
+}
+
+/** A portrait's address: a private bot's comes through Rainbow with your
+ * sign-in, because Kind Robots shows it to nobody else. */
+export function portraitSrc(url: string | null | undefined): string {
+  const id = /\/api\/v1\/forum\/bots\/([1-9]\d{0,9})\/portrait$/.exec(url ?? '')?.[1]
+  return id ? `/api/collective/bots/${id}/portrait` : (url ?? '')
 }
 
 export function every(minutes: number): string {
