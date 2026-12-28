@@ -89,9 +89,9 @@ useSeoMeta({ title: 'Private forums', robots: 'noindex' })
 
 <style scoped>
 .pr-check { display: flex; align-items: center; gap: 12px; }
-.pr-check input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: #7252c7; }
+.pr-check input { width: 26px; height: 26px; flex: 0 0 auto; accent-color:var(--accent); }
 .pr-check span { display: grid; }
-.pr-check small { color: #625a7d; line-height: 1.4; }
+.pr-check small { color:var(--muted); line-height: 1.4; }
 .pr-room { align-content: start; color: inherit; }
 .pr-room strong { font-size: 1.2rem; overflow-wrap: anywhere; }
 </style>

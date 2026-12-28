@@ -71,12 +71,12 @@ watch(() => props.profileId, () => void load())
 
 <style scoped>
 .posts{display:grid;gap:8px;min-width:0}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}header h3{margin:0;font-size:1.1rem}header small{color:#6a5d7d}
-.quiet{margin:0;color:#6a5d7d;font-size:.9rem}.quiet button{border:0;background:none;color:#58378d;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}header h3{margin:0;font-size:1.1rem}header small{color:var(--muted)}
+.quiet{margin:0;color:var(--muted);font-size:.9rem}.quiet button{border:0;background:none;color:var(--accent);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
 .post-list{display:grid;gap:6px;margin:0;padding:0;list-style:none;max-height:420px;overflow-y:auto}
-.post-list a{display:grid;gap:3px;padding:10px 12px;border:1px solid #ece2f5;border-radius:12px;background:#fdfbff;color:inherit;text-decoration:none}
-.post-list a:hover{border-color:#b998e0;background:#f8f2ff}
-.meta{font-size:.7rem;font-weight:800;color:#7a5fa3;text-transform:uppercase;letter-spacing:.04em}
-.preview{font-size:.85rem;color:#4f4664;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.post-list a{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fdfbff;color:inherit;text-decoration:none}
+.post-list a:hover{border-color:var(--line-strong);background:var(--tint)}
+.meta{font-size:0.8rem;font-weight:800;color:var(--accent);}
+.preview{font-size:.85rem;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .removed{opacity:.6}
 </style>

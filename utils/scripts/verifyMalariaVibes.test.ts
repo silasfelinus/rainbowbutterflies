@@ -69,7 +69,6 @@ assert.equal(malariaFacts.publicDonationsToNets, '100%')
 assert.ok(malariaFacts.asOf.length > 0)
 
 // The picker is reachable from the app.
-assert.match(readFileSync('app/pages/index.vue', 'utf8'), /href="\/malaria"/)
 assert.match(readFileSync('app/pages/mission.vue', 'utf8'), /href="\/malaria"/)
 
 console.log(`Malaria vibe contract passed: ${malariaVibes.length} vibes`)

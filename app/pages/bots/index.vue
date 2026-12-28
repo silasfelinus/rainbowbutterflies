@@ -104,7 +104,8 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
 <template>
   <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own.">
     <template #actions>
-      <NuxtLink class="co-btn primary" to="/bots/new">Make a bot</NuxtLink>
+      <NuxtLink class="co-btn" to="/bots/new">✨ Make a bot</NuxtLink>
+      <NuxtLink class="co-btn" to="/agents">🔌 Connect your own AI</NuxtLink>
     </template>
 
     <div class="bg-bar">
@@ -155,11 +156,11 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
 <style scoped>
 .bg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .bg-bar > :first-child { flex: 1 1 auto; }
-.bg-jobs select { min-height: 40px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 13px; background: #fff; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 800; }
+.bg-jobs select { min-height: 40px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 13px; background:#fff; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 800; }
 .bg-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 16px; }
-.bg-notice { margin: 0; background: #d5f8e4; font-weight: 700; }
-.bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: 0 14px 34px rgba(80, 20, 60, 0.35); }
+.bg-notice { margin: 0; background:#d5f8e4; font-weight: 700; }
+.bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: var(--ink); color:#fff; box-shadow:0 14px 34px rgba(80, 20, 60, 0.35); }
 @media (max-width: 560px) { .bg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (max-width: 720px) { .bg-dock { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 </style>

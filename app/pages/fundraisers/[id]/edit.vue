@@ -30,6 +30,6 @@ useSeoMeta({ title: 'Edit fundraiser · Rainbow Butterflies', robots: 'noindex' 
 </template>
 
 <style scoped>
-.fre-note{margin:0;padding:20px;border-radius:20px;background:rgba(255,255,255,.9);color:#6c7088}
-.fre-note a{color:#6954a3;font-weight:900}
+.fre-note{margin:0;padding:20px;border-radius:20px;background:rgba(255,255,255,.9);color:var(--muted)}
+.fre-note a{color:var(--accent);font-weight:900}
 </style>

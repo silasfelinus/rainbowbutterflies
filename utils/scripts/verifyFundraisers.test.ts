@@ -1,3 +1,4 @@
+import { sectionOf } from '../siteSections.ts'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -102,6 +103,6 @@ assert.ok(detail.includes('rel="noopener noreferrer nofollow"'), 'donate link op
 assert.ok(detail.includes("Rainbow Butterflies doesn't collect money"), 'money copy stays honest')
 assert.ok(detail.includes('isn\'t a guarantee'), 'review is not presented as a guarantee')
 assert.ok(source('app/components/fundraiser-form.vue').includes('An administrator reviews every fundraiser'))
-assert.ok(source('app/components/app-nav.vue').includes("p.startsWith('/fundraisers')"))
+assert.equal(sectionOf('/fundraisers/new'), 'mission')
 
 console.log('rainbow fundraisers ok')

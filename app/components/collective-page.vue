@@ -21,7 +21,7 @@ defineProps<{ icon: string; title: string; lede?: string; back?: { href: string;
 .co-page { display: grid; align-content: start; gap: 16px; width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: clamp(16px, 3vh, 32px) 0 40px; }
 .co-back { justify-self: start; color: var(--accent); font-weight: 800; }
 .co-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: clamp(16px, 2.6vw, 24px); border-radius: 26px; background: linear-gradient(120deg, var(--tone), var(--tone-2)); color: var(--ink); box-shadow: 0 6px 0 var(--edge); }
-.co-art { display: grid; place-items: center; width: 64px; height: 64px; flex: 0 0 auto; border-radius: 20px; background: #fff; font-size: 2.1rem; }
+.co-art { display: grid; place-items: center; width: 64px; height: 64px; flex: 0 0 auto; border-radius: 20px; background:#fff; font-size: 2.1rem; }
 .co-words { flex: 1 1 14rem; min-width: 0; }
 h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.05; overflow-wrap: anywhere; }
 .co-words p { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import logoUrl from '~~/assets/logo.png'
+import { MENU, sectionOf, type SiteSection } from '~~/utils/siteSections'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -15,84 +16,26 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
   default: (): AuthState => ({ authenticated: false, user: null, expiresAt: null }),
 })
 
-// Where an item shows. Phones get a five-tab bar, tablets a slim rail with
-// small labels, desktops a full sidebar with the account card at the bottom.
-type Reach = 'all' | 'wide' | 'compact'
-type NavItem = {
-  label: string
-  href: string
-  icon: keyof typeof icons
-  color: string
-  reach: Reach
-  match: (path: string) => boolean
-}
-
-const icons = {
-  home: ['M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
-  forum: [
-    'M4 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
-    'M20 8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3',
-  ],
-  collective: [
-    'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
-    'M3 16l5-5 4 4 3-3 6 6',
-    'M15.5 8.5h.01',
-  ],
-  community: [
-    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-    'M2 21v-1a6 6 0 0 1 12 0v1',
-    'M16 3.2a4 4 0 0 1 0 7.6',
-    'M22 21v-1a6 6 0 0 0-4-5.6',
-  ],
+const icons: Record<Exclude<SiteSection, 'home'>, string[]> = {
+  forum: ['M4 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M20 8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3'],
+  bots: ['M12 2v3', 'M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z', 'M9 12.5h.01', 'M15 12.5h.01', 'M9 16.5h6'],
   create: ['M12 2.5 14.4 9l6.6 2.5-6.6 2.4L12 20.5 9.6 14 3 11.5 9.6 9z', 'M19 2v4', 'M17 4h4'],
-  agents: [
-    'M12 2v3',
-    'M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
-    'M9 12.5h.01',
-    'M15 12.5h.01',
-    'M9 16.5h6',
-  ],
-  play: [
-    'M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z',
-    'M7 11v3',
-    'M5.5 12.5h3',
-    'M16 12h.01',
-    'M18 13.5h.01',
-  ],
-  films: ['M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M17 10l5-3v10l-5-3z'],
+  play: ['M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z', 'M7 11v3', 'M5.5 12.5h3', 'M16 12h.01', 'M18 13.5h.01'],
   mission: ['M12 20.5s-8-5-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6-8 11-8 11z'],
-  workspace: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
   you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
 }
 
-const accountPaths = ['/settings', '/notifications', '/login', '/messages', '/my-page']
-
-const navItems = computed<NavItem[]>(() => {
-  const signedIn = authState.value.authenticated
-  const items: NavItem[] = [
-    { label: 'Home', href: '/', icon: 'home', color: '#ff6b8b', reach: 'all', match: p => p === '/' },
-    { label: 'Forum', href: '/forum', icon: 'forum', color: '#ff9f43', reach: 'all', match: p => p.startsWith('/forum') },
-    { label: 'Collective', href: '/collective', icon: 'collective', color: '#e86bff', reach: 'wide', match: p => ['/collective', '/private', '/bots'].some(path => p.startsWith(path)) },
-    { label: 'Community', href: '/community', icon: 'community', color: '#ffd23f', reach: 'wide', match: p => p.startsWith('/community') },
-    { label: 'Create', href: '/generate', icon: 'create', color: '#3ddc97', reach: 'all', match: p => p === '/generate' || p === '/build' || p === '/servers' },
-    { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => p.startsWith('/agents') },
-    { label: 'Play', href: '/play', icon: 'play', color: '#3ddc97', reach: 'wide', match: p => p.startsWith('/play') },
-    { label: '15 Seconds', href: '/fifteen-seconds', icon: 'films', color: '#ff8a5c', reach: 'wide', match: p => p.startsWith('/fifteen-seconds') },
-    { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'wide', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') || p.startsWith('/fundraisers') },
-  ]
-  if (signedIn) {
-    items.splice(1, 0, { label: 'Workspace', href: '/dashboard', icon: 'workspace', color: '#e86bff', reach: 'wide', match: p => p === '/dashboard' })
-  }
-  items.push({
-    label: 'You',
-    href: signedIn ? '/settings' : '/login?returnTo=%2Fsettings',
-    icon: 'you',
-    color: '#ff6bd5',
-    reach: 'compact',
-    match: p => accountPaths.some(path => p.startsWith(path)),
-  })
-  return items
-})
+// The same six places on every screen. The logo goes home.
+const here = computed(() => sectionOf(route.path))
+const items = computed(() =>
+  MENU.map((item) => {
+    const icon = icons[item.section as keyof typeof icons]
+    if (item.section !== 'you') return { ...item, icon }
+    return authState.value.authenticated
+      ? { ...item, icon, title: `Signed in as ${authState.value.user.username}` }
+      : { ...item, icon, label: 'Sign in', href: '/login?returnTo=%2Fdashboard' }
+  }),
+)
 </script>
 
 <template>
@@ -113,26 +56,22 @@ const navItems = computed<NavItem[]>(() => {
 
     <nav class="rail-nav" aria-label="Primary navigation">
       <a
-        v-for="item in navItems"
-        :key="item.label"
+        v-for="item in items"
+        :key="item.section"
         :href="item.href"
         class="rail-link"
-        :class="`reach-${item.reach}`"
-        :style="{ '--tone': item.color }"
-        :aria-current="item.match(route.path) ? 'page' : undefined"
+        :data-section="item.section"
+        :title="'title' in item ? item.title : undefined"
+        :aria-current="here === item.section ? 'page' : undefined"
       >
         <span class="rail-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path v-for="d in icons[item.icon]" :key="d" :d="d" />
+            <path v-for="d in item.icon" :key="d" :d="d" />
           </svg>
         </span>
         <span class="rail-label">{{ item.label }}</span>
       </a>
     </nav>
-
-    <div class="rail-identity">
-      <IdentityControl />
-    </div>
   </aside>
 </template>
 
@@ -143,16 +82,13 @@ const navItems = computed<NavItem[]>(() => {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
   height: 100vh;
   height: 100dvh;
   padding: 20px 14px;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(255, 107, 139, 0.35), transparent 14rem),
-    radial-gradient(circle at 100% 100%, rgba(63, 182, 255, 0.3), transparent 16rem),
-    linear-gradient(180deg, #2a1d6b, #1b1448);
-  color: #fff;
+  background: linear-gradient(180deg, #ff7fb2, #ffa55c 24%, #ffd84a 46%, #6fe3a4 66%, #63cdf8 84%, #c09bff);
+  color: var(--ink);
 }
 
 .rail-brand {
@@ -160,81 +96,75 @@ const navItems = computed<NavItem[]>(() => {
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 900;
   line-height: 1.05;
 }
 
-.rail-brand img {
-  width: 46px;
-  height: 46px;
+.rail-brand img,
+.phone-brand img {
   flex: 0 0 auto;
-  border-radius: 14px;
   background: #fff;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.rail-brand img {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
 }
 
 .rail-nav {
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
 
 .rail-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 10px;
-  border-radius: 16px;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 1rem;
-  font-weight: 800;
+  gap: 13px;
+  min-height: 58px;
+  padding: 7px 10px;
+  border-radius: 19px;
+  font-size: 1.08rem;
+  font-weight: 850;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .rail-link:hover {
-  background: rgba(255, 255, 255, 0.1);
-  transform: translateX(2px);
+  background: rgba(255, 255, 255, 0.4);
+  transform: translateX(3px);
 }
 
+.rail-brand:focus-visible,
+.phone-brand:focus-visible,
 .rail-link:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
 .rail-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
-  border-radius: 13px;
-  background: var(--tone);
-  color: #1b1448;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+  border-radius: 15px;
+  background: #fff;
+  color: var(--ink);
 }
 
 .rail-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
 .rail-link[aria-current='page'] {
   background: #fff;
-  color: #1b1448;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 5px 0 rgba(43, 18, 48, 0.22);
 }
 
-.reach-compact {
-  display: none;
-}
-
-.rail-identity {
-  margin-top: auto;
-  padding: 10px;
-  border-radius: 18px;
-  background: #fff;
-  color: #2b2160;
+.rail-link[aria-current='page'] .rail-icon {
+  background: linear-gradient(140deg, var(--tone), var(--tone-2));
 }
 
 .phone-bar {
@@ -262,52 +192,40 @@ const navItems = computed<NavItem[]>(() => {
 
   .rail-link {
     flex-direction: column;
+    justify-content: center;
     gap: 4px;
-    min-height: 66px;
+    min-height: 74px;
     padding: 6px 2px;
-    font-size: 0.7rem;
-    text-align: center;
+    font-size: 0.82rem;
   }
 
   .rail-link:hover {
     transform: none;
   }
-
-  .reach-compact {
-    display: flex;
-  }
-
-  .rail-identity {
-    display: none;
-  }
 }
 
-/* Phone: a slim brand bar on top and a five-tab bar at the bottom. */
+/* Phone: the same six as a tab bar. */
 @media (max-width: 720px) {
   .phone-bar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    height: 54px;
-    padding: 0 14px;
-    background: linear-gradient(90deg, #2a1d6b, #3a2590);
-    color: #fff;
+    display: block;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: linear-gradient(90deg, #ff7fb2, #ffa55c 24%, #ffd84a 46%, #6fe3a4 66%, #63cdf8 84%, #c09bff);
   }
 
   .phone-brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 1.05rem;
     font-weight: 900;
   }
 
   .phone-brand img {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    background: #fff;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
   }
 
   .app-rail {
@@ -316,11 +234,13 @@ const navItems = computed<NavItem[]>(() => {
     right: 0;
     bottom: 0;
     left: 0;
+    display: block;
     height: auto;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     overflow: visible;
     border-radius: 22px 22px 0 0;
-    box-shadow: 0 -10px 30px rgba(27, 20, 72, 0.25);
+    background: #fff;
+    box-shadow: 0 -6px 24px rgba(150, 50, 90, 0.18);
   }
 
   .rail-brand {
@@ -328,29 +248,39 @@ const navItems = computed<NavItem[]>(() => {
   }
 
   .rail-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2px;
   }
 
-  .reach-wide {
-    display: none;
-  }
-
   .rail-link {
-    min-height: 60px;
-    border-radius: 14px;
-    font-size: 0.68rem;
+    min-height: 62px;
+    border-radius: 16px;
+    font-size: 0.75rem;
   }
 
   .rail-icon {
-    width: 34px;
+    width: 38px;
     height: 34px;
-    border-radius: 11px;
+    border-radius: 12px;
+    background: linear-gradient(140deg, var(--tone), var(--tone-2));
   }
 
   .rail-icon svg {
-    width: 19px;
-    height: 19px;
+    width: 21px;
+    height: 21px;
+  }
+
+  .rail-link[aria-current='page'] {
+    background: var(--tint);
+    box-shadow: inset 0 0 0 2px var(--tone);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-link,
+  .rail-link:hover {
+    transform: none;
+    transition: none;
   }
 }
 </style>

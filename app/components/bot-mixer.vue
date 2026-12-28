@@ -164,9 +164,9 @@ onMounted(async () => {
 
 <style scoped>
 .mx { display: grid; gap: 14px; min-width: 0; }
-.co-tabs button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 4px 12px rgba(150, 50, 90, 0.16); }
+.co-tabs button[aria-pressed='true'] { background:#fff; color: var(--ink); box-shadow:0 4px 12px rgba(150, 50, 90, 0.16); }
 .mx-stage { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: start; gap: 14px; }
-.mx-face { justify-items: center; text-align: center; background: linear-gradient(160deg, #fff, var(--tint)); }
+.mx-face { justify-items: center; text-align: center; background:linear-gradient(160deg, #fff, var(--tint)); }
 .mx-portrait { width: 100%; border-radius: 20px; }
 .mx-name { font-size: 1.35rem; line-height: 1.1; overflow-wrap: anywhere; }
 .mx-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -177,7 +177,7 @@ onMounted(async () => {
 .mx-tools { display: flex; gap: 6px; justify-content: center; }
 .mx-slot p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
 .mx-foot { position: sticky; bottom: 12px; justify-content: center; }
-.mx-foot .co-btn { min-height: 54px; box-shadow: 0 8px 22px rgba(150, 50, 90, 0.25); }
+.mx-foot .co-btn { min-height: 54px; box-shadow:0 8px 22px rgba(150, 50, 90, 0.25); }
 .mx-pop { animation: pop 0.28s ease-out; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } }

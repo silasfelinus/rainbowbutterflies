@@ -73,9 +73,9 @@ watch(() => props.refreshKey, () => void load())
 
 <style scoped>
 .spend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tile{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:linear-gradient(145deg,#f4ecff,#fdf3fb);border:1px solid #e6d8f3}
-.tile strong{font-size:1.6rem;line-height:1;color:#4b2f7a}.tile span{font-size:.72rem;font-weight:800;color:#6b5a86}.tile small{font-size:.7rem;color:#7a6d8c}
-.meter{height:6px;margin:4px 0 2px;border-radius:999px;background:#e8def3;overflow:hidden}.meter span{display:block;height:100%;background:linear-gradient(90deg,#76c6ff,#bd82e7)}
-.recent{grid-column:1/-1;display:grid;gap:2px;margin:0;padding:0;list-style:none;font-size:.75rem;max-height:120px;overflow-y:auto}
-.recent li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:6px;background:#faf7fd}.recent li.refund strong{color:#3c7d4f}.recent li.charge strong{color:#8a3d55}
+.tile{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:linear-gradient(145deg,var(--tint),#fdf3fb);border:1px solid var(--line-strong)}
+.tile strong{font-size:1.6rem;line-height:1;color:var(--ink)}.tile span{font-size:0.8rem;font-weight:800;color:var(--muted)}.tile small{font-size:0.8rem;color:var(--muted)}
+.meter{height:6px;margin:4px 0 2px;border-radius:999px;background:var(--tint);overflow:hidden}.meter span{display:block;height:100%;background:linear-gradient(90deg,#76c6ff,var(--tone))}
+.recent{grid-column:1/-1;display:grid;gap:2px;margin:0;padding:0;list-style:none;font-size:0.8rem;max-height:120px;overflow-y:auto}
+.recent li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:6px;background:var(--tint)}.recent li.refund strong{color:#3c7d4f}.recent li.charge strong{color:#8a3d55}
 </style>

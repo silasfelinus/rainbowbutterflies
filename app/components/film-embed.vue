@@ -38,9 +38,9 @@ const gone = ref(false)
 
 <style scoped>
 .film-embed{display:grid;justify-items:start;gap:12px;margin:18px 0 0}
-video{width:min(100%,300px);height:auto;aspect-ratio:9/16;border:6px solid #160f3d;border-radius:28px;background:#160f3d;object-fit:cover}
+video{width:min(100%,300px);height:auto;aspect-ratio:9/16;border:6px solid var(--accent);border-radius:28px;background:var(--ink);object-fit:cover}
 p{margin:0;font-weight:750}
 .save{display:flex;flex-wrap:wrap;gap:10px}
-a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:16px;background:#2a1d6b;color:#fff;font-weight:900}
-a:focus-visible{outline:3px solid #7252c7;outline-offset:3px}
+a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:16px;background:var(--ink);color:#fff;font-weight:900}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style>

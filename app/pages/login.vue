@@ -205,9 +205,8 @@ async function join() {
   place-items: center;
   gap: 1.25rem;
   padding: clamp(1rem, 4vw, 3rem);
-  background:
-    radial-gradient(circle at 15% 12%, rgba(247, 176, 217, 0.22), transparent 30rem),
-    radial-gradient(circle at 85% 82%, rgba(134, 196, 255, 0.2), transparent 34rem),
+  background:radial-gradient(circle at 15% 12%, rgba(247, 176, 217, 0.22), transparent 30rem),
+    radial-gradient(circle at 85% 82%, var(--tint), transparent 34rem),
     #fffafb;
 }
 
@@ -215,7 +214,7 @@ async function join() {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  color: #43384f;
+  color:var(--ink);
   font-weight: 900;
   text-decoration: none;
 }
@@ -229,22 +228,22 @@ async function join() {
 .login-card {
   width: min(100%, 31rem);
   padding: clamp(1.25rem, 4vw, 2.25rem);
-  border: 1px solid rgba(112, 82, 145, 0.14);
+  border:1px solid var(--line);
   border-radius: 1.75rem;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 24px 70px rgba(88, 63, 108, 0.12);
+  background:rgba(255, 255, 255, 0.92);
+  box-shadow:0 24px 70px rgba(150, 50, 90, 0.12);
 }
 
 .login-heading h1 {
   margin: 0.2rem 0 0.5rem;
-  color: #382d45;
-  font-size: clamp(2rem, 8vw, 3rem);
+  color:var(--ink);
+  font-size:clamp(1.9rem,4.4vw,2.8rem);
   line-height: 0.98;
 }
 
 .login-heading p:last-child {
   margin: 0 0 1.5rem;
-  color: #71677d;
+  color:var(--muted);
   line-height: 1.55;
 }
 
@@ -255,17 +254,17 @@ async function join() {
   justify-content: center;
   gap: 0.7rem;
   padding: 0.7rem 1rem;
-  border: 1px solid rgba(70, 58, 83, 0.2);
+  border:1px solid var(--line);
   border-radius: 0.9rem;
   background: white;
-  color: #40364a;
+  color:var(--ink);
   font-weight: 850;
   text-decoration: none;
 }
 
 .google-button:hover {
-  border-color: rgba(103, 75, 135, 0.4);
-  box-shadow: 0 7px 18px rgba(79, 57, 97, 0.08);
+  border-color:var(--line-strong);
+  box-shadow:0 7px 18px rgba(150, 50, 90, 0.08);
 }
 
 .google-mark {
@@ -274,7 +273,7 @@ async function join() {
   height: 1.5rem;
   place-items: center;
   border-radius: 50%;
-  background: #f6f2fa;
+  background:var(--tint);
   font-weight: 900;
 }
 
@@ -283,8 +282,8 @@ async function join() {
   align-items: center;
   gap: 0.75rem;
   margin: 1rem 0;
-  color: #9a91a2;
-  font-size: 0.78rem;
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 800;
 }
 
@@ -292,7 +291,7 @@ async function join() {
 .login-divider::after {
   height: 1px;
   flex: 1;
-  background: rgba(89, 70, 105, 0.12);
+  background:var(--tint);
   content: '';
 }
 
@@ -302,7 +301,7 @@ async function join() {
   gap: 0.35rem;
   padding: 0.3rem;
   border-radius: 0.85rem;
-  background: #f6f1f8;
+  background:var(--tint);
 }
 
 .login-tabs button {
@@ -310,7 +309,7 @@ async function join() {
   border: 0;
   border-radius: 0.65rem;
   background: transparent;
-  color: #746a7c;
+  color:var(--muted);
   cursor: pointer;
   font: inherit;
   font-weight: 850;
@@ -318,8 +317,8 @@ async function join() {
 
 .login-tabs button.active {
   background: white;
-  color: #473752;
-  box-shadow: 0 3px 10px rgba(67, 50, 80, 0.08);
+  color:var(--ink);
+  box-shadow:0 3px 10px rgba(150, 50, 90, 0.08);
 }
 
 .login-form {
@@ -331,7 +330,7 @@ async function join() {
 .login-form label {
   display: grid;
   gap: 0.4rem;
-  color: #4e4358;
+  color:var(--ink);
   font-size: 0.82rem;
   font-weight: 850;
 }
@@ -341,20 +340,20 @@ async function join() {
   min-width: 0;
   min-height: 2.85rem;
   padding: 0.65rem 0.8rem;
-  border: 1px solid rgba(85, 68, 97, 0.2);
+  border:1px solid var(--line);
   border-radius: 0.8rem;
   background: white;
-  color: #332b39;
+  color:var(--ink);
   font: inherit;
 }
 
 .login-form input:focus {
-  border-color: #9e6cc2;
-  outline: 3px solid rgba(158, 108, 194, 0.12);
+  border-color:var(--accent);
+  outline:3px solid var(--line);
 }
 
 .login-form small {
-  color: #8c8293;
+  color:var(--muted);
   font-weight: 600;
 }
 
@@ -368,21 +367,21 @@ async function join() {
   margin: 1rem 0 0;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: #fff0f2;
-  color: #9a3344;
+  background:#fff0f2;
+  color:#9a3344;
   font-size: 0.85rem;
   font-weight: 750;
 }
 
 .login-footnote {
   margin: 1.25rem 0 0;
-  color: #8a8091;
-  font-size: 0.75rem;
+  color:var(--muted);
+  font-size:0.8rem;
   line-height: 1.45;
 }
 
 .login-footnote a {
-  color: #73558d;
+  color:var(--accent);
   font-weight: 800;
 }
 

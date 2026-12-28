@@ -262,8 +262,8 @@ watch([tab, threadId, () => props.slug], () => load())
 .fr-thread { margin-bottom: 14px; break-inside: avoid; color: inherit; }
 .fr-thread:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .fr-reply { margin-left: clamp(0px, 3vw, 28px); }
-.fr-meter { height: 14px; overflow: hidden; border-radius: 999px; background: #ece5fb; }
-.fr-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8f6bff, #e86bff); }
+.fr-meter { height: 14px; overflow: hidden; border-radius: 999px; background:var(--tint); }
+.fr-meter i { display: block; height: 100%; border-radius: inherit; background:linear-gradient(90deg, var(--tone), var(--tone)); }
 .fr-making { justify-content: space-between; }
 .fr-making span { min-width: 0; overflow-wrap: anywhere; }
 .fr-idea { align-content: start; grid-template-rows: auto auto 1fr; }

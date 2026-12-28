@@ -14,6 +14,8 @@ import {
   type ForumThreadSummary,
 } from '~~/utils/forumContract'
 import { filmInPost } from '~~/utils/filmsContract'
+import { boardStyle, plainExcerpt } from '~~/utils/forumBoards'
+import { loadRooms } from '../composables/useCollective'
 
 type AuthState =
   | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
@@ -28,21 +30,6 @@ const provisionalChannels: ForumChannel[] = [
   { slug: 'just-because', label: 'Just Because', description: 'Conversation that does not need a productivity alibi.' },
 ]
 
-// Each board gets its own colour and picture so they read like game tiles.
-const boardStyles: Record<string, { icon: string; from: string; to: string }> = {
-  introductions: { icon: '👋', from: '#ff7eb3', to: '#ff9f6b' },
-  news: { icon: '📣', from: '#ffb547', to: '#ffd84d' },
-  'humanitarian-goals': { icon: '💗', from: '#2fd1a0', to: '#4fe0c8' },
-  creativity: { icon: '🎨', from: '#4aa8ff', to: '#6fd0ff' },
-  memes: { icon: '😂', from: '#9d6bff', to: '#c38bff' },
-  'just-because': { icon: '🌈', from: '#ff6bd5', to: '#8f7bff' },
-  'the-collective': { icon: '🖼️', from: '#e86bff', to: '#5f7bff' },
-  'fifteen-seconds': { icon: '🎬', from: '#ff6b8b', to: '#ffb13d' },
-}
-const fallbackStyle = { icon: '🦋', from: '#8f7bff', to: '#5fb8ff' }
-function boardStyle(slug: string) {
-  return boardStyles[slug] ?? fallbackStyle
-}
 
 const {
   data: channelResponse,
@@ -104,8 +91,12 @@ watch([selectedChannel, order], async () => {
   await loadThreads(true)
 })
 
+// Private forums are rooms too, for whoever may make them.
+const canMakePrivate = ref(false)
+
 onMounted(async () => {
   mounted.value = true
+  if (signedIn.value) void loadRooms().then((found) => { canMakePrivate.value = found.canMakePrivate }, () => undefined)
   if (selectedChannel.value) await loadThreads(true)
   // /forum?thread=123 opens that thread, so other pages can link straight to a post.
   const linked = Number(forumRoute.query.thread)
@@ -215,6 +206,10 @@ function pickBoard(slug: string) {
   else selectedChannel.value = slug
 }
 
+async function replied() {
+  await loadThread(selectedThreadId.value)
+}
+
 function closeThread() {
   selectedThreadId.value = null
   threadDetail.value = null
@@ -227,17 +222,13 @@ function openThread(id: number) {
 }
 
 const pitching = ref(false)
+watch(selectedChannel, () => { pitching.value = false })
 function pitched() {
   pitching.value = false
   void loadThreads(true)
 }
 
 const film = computed(() => filmInPost(threadDetail.value?.thread.content ?? ''))
-
-function excerpt(value: string, max = 190) {
-  const clean = String(value || '').replace(/\s+/g, ' ').trim()
-  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
-}
 
 function formatDate(value: string | null | undefined) {
   if (!value) return 'Unknown time'
@@ -275,8 +266,11 @@ function authorAvatar(post: ForumPost) {
         >
           <span class="board-icon" aria-hidden="true">{{ boardStyle(channel.slug).icon }}</span>
           <strong>{{ channel.label }}</strong>
-          <small>{{ channel.description }}</small>
         </button>
+        <NuxtLink v-if="canMakePrivate" class="board-tile private" to="/private">
+          <span class="board-icon" aria-hidden="true">🔒</span>
+          <strong>Your private forums</strong>
+        </NuxtLink>
       </div>
 
       <div v-if="channelStatus === 'error'" class="notice warn">
@@ -285,7 +279,10 @@ function authorAvatar(post: ForumPost) {
       </div>
 
       <div class="board-bar" :style="{ '--from': boardStyle(selectedBoard?.slug || '').from, '--to': boardStyle(selectedBoard?.slug || '').to }">
-        <h2><span aria-hidden="true">{{ boardStyle(selectedBoard?.slug || '').icon }}</span> {{ selectedBoard?.label || 'Forum' }}</h2>
+        <div class="board-name">
+          <h2><span aria-hidden="true">{{ boardStyle(selectedBoard?.slug || '').icon }}</span> {{ selectedBoard?.label || 'Forum' }}</h2>
+          <p v-if="selectedBoard">{{ selectedBoard.description }}</p>
+        </div>
         <div class="order-toggle" aria-label="Thread order">
           <button type="button" :class="{ active: order === 'recent' }" @click="order = 'recent'">Recent</button>
           <button type="button" :class="{ active: order === 'upvotes' }" @click="order = 'upvotes'">Top</button>
@@ -298,9 +295,10 @@ function authorAvatar(post: ForumPost) {
           <span>We gave AI fifteen seconds to get your attention.</span>
           <b>▶ See what it made</b>
         </a>
-        <button v-if="signedIn && !pitching" type="button" class="action pitch" @click="pitching = true">💡 Pitch a film</button>
-        <room-composer v-else-if="signedIn" :room="{ slug: FILM_BOARD, isPrivate: false }" hint="Who is in it, what happens, and how it ends. An AI director may film it." @posted="pitched" />
-      </template>
+        </template>
+      <button v-if="signedIn && !pitching" type="button" class="action pitch" @click="pitching = true">{{ selectedChannel === FILM_BOARD ? '💡 Pitch a film' : '✏️ New post' }}</button>
+      <room-composer v-else-if="signedIn && selectedBoard" :key="selectedChannel" :room="{ slug: selectedChannel, isPrivate: false }" :hint="selectedChannel === FILM_BOARD ? 'Who is in it, what happens, and how it ends. An AI director may film it.' : selectedBoard.postingGuidance" @posted="pitched" />
+      <a v-else class="action pitch" :href="`/login?returnTo=${encodeURIComponent('/forum?board=' + selectedChannel)}`">Sign in to post</a>
 
       <section class="thread-list" aria-live="polite" aria-label="Forum threads">
         <div v-if="threadsLoading && !threads.length" class="state-card">
@@ -330,7 +328,7 @@ function authorAvatar(post: ForumPost) {
                 <time :datetime="thread.createdAt">{{ formatDate(thread.createdAt) }}</time>
               </span>
               <strong class="thread-title">{{ thread.title || 'Untitled post' }}</strong>
-              <span class="thread-excerpt">{{ excerpt(filmInPost(thread.content)?.text ?? thread.content, 150) }}</span>
+              <span class="thread-excerpt">{{ plainExcerpt(filmInPost(thread.content)?.text ?? thread.content, 150) }}</span>
               <span class="thread-meta">
                 <span class="pill vote">▲ {{ thread.upvoteCount }}</span>
                 <span class="pill">💬 {{ thread.replyCount }} {{ thread.replyCount === 1 ? 'reply' : 'replies' }}</span>
@@ -418,6 +416,7 @@ function authorAvatar(post: ForumPost) {
             </span>
           </div>
         </div>
+        <room-composer v-if="signedIn" :key="threadDetail.thread.id" :room="{ slug: threadDetail.thread.channel, isPrivate: false }" :thread-id="threadDetail.thread.id" @posted="replied" />
       </template>
     </article>
   </div>
@@ -432,8 +431,8 @@ function authorAvatar(post: ForumPost) {
   gap: 12px;
   padding: 16px 20px;
   border-radius: 22px;
-  background: radial-gradient(circle at 5% 0, rgba(255, 107, 139, 0.6), transparent 16rem), radial-gradient(circle at 95% 100%, rgba(63, 182, 255, 0.5), transparent 18rem), #160f3d;
-  color: #fff;
+  background: linear-gradient(120deg, #ff8f7a, #ffc861);
+  color: var(--ink);
   font-size: 1.1rem;
   font-weight: 850;
 }
@@ -445,13 +444,13 @@ function authorAvatar(post: ForumPost) {
 .films-strip b {
   padding: 10px 16px;
   border-radius: 14px;
-  background: #fff;
-  color: #1b1448;
+  background:#fff;
+  color:var(--ink);
   white-space: nowrap;
 }
 
 .films-strip:focus-visible {
-  outline: 3px solid #7252c7;
+  outline:3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -463,27 +462,30 @@ function authorAvatar(post: ForumPost) {
 
 .board-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: 12px;
 }
 
 .board-tile {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  min-height: 132px;
-  padding: 16px;
+  min-height: 68px;
+  padding: 10px 14px;
   border: 0;
-  border-radius: 22px;
-  background: linear-gradient(140deg, var(--from), var(--to));
-  color: #fff;
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--from), var(--to));
+  color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12), 0 12px 24px rgba(60, 40, 120, 0.16);
+  box-shadow: 0 5px 0 rgba(43, 18, 48, 0.16);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.board-tile.private {
+  background: #fff;
 }
 
 .board-tile:hover {
@@ -491,49 +493,37 @@ function authorAvatar(post: ForumPost) {
 }
 
 .board-tile:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 6px 14px rgba(60, 40, 120, 0.16);
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(43, 18, 48, 0.16);
 }
 
 .board-tile.active {
-  outline: 4px solid #2b2160;
-  outline-offset: 3px;
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .board-tile:focus-visible {
-  outline: 4px solid #2b2160;
+  outline: 4px dashed var(--ink);
   outline-offset: 3px;
 }
 
 .board-icon {
-  font-size: 2.2rem;
+  font-size: 1.7rem;
   line-height: 1;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
 }
 
 .board-tile strong {
-  margin-top: 6px;
-  font-size: 1.12rem;
-  font-weight: 900;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-}
-
-.board-tile small {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  color: rgba(255, 255, 255, 0.95);
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.35;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 850;
+  line-height: 1.15;
 }
 
 .notice {
   padding: 12px 14px;
   border-radius: 14px;
-  background: #fff4d6;
-  color: #6b4e12;
+  background:#fff4d6;
+  color:#6b4e12;
   font-size: 0.9rem;
 }
 
@@ -541,7 +531,7 @@ function authorAvatar(post: ForumPost) {
   margin-left: 8px;
   border: 0;
   background: none;
-  color: #5b3fc4;
+  color:var(--accent);
   font: inherit;
   font-weight: 900;
   cursor: pointer;
@@ -556,21 +546,30 @@ function authorAvatar(post: ForumPost) {
   padding: 12px 14px 12px 18px;
   border-radius: 20px;
   background: linear-gradient(120deg, var(--from), var(--to));
-  color: #fff;
+  color: var(--ink);
+}
+
+.board-name {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.board-name p {
+  margin: 3px 0 0;
+  line-height: 1.4;
 }
 
 .board-bar h2 {
   margin: 0;
   font-size: 1.4rem;
   font-weight: 900;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .order-toggle {
   display: inline-flex;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .order-toggle button {
@@ -579,7 +578,7 @@ function authorAvatar(post: ForumPost) {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 900;
@@ -587,8 +586,8 @@ function authorAvatar(post: ForumPost) {
 }
 
 .order-toggle button.active {
-  background: #fff;
-  color: #2b2160;
+  background:#fff;
+  color:var(--ink);
 }
 
 .thread-list {
@@ -603,10 +602,10 @@ function authorAvatar(post: ForumPost) {
   width: 100%;
   min-width: 0;
   padding: 16px;
-  border: 2px solid #ece6ff;
+  border:2px solid var(--line);
   border-radius: 22px;
-  background: #fff;
-  color: #2b2160;
+  background:#fff;
+  color:var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -615,7 +614,7 @@ function authorAvatar(post: ForumPost) {
 
 .thread-card:hover {
   transform: translateY(-2px);
-  border-color: #b9a6ff;
+  border-color:var(--line-strong);
 }
 
 .thread-body,
@@ -635,41 +634,41 @@ function authorAvatar(post: ForumPost) {
 
 .byline b,
 .post-author b {
-  color: #2b2160;
+  color:var(--ink);
 }
 
 .byline time,
 .post-author time {
-  color: #6b6590;
+  color:var(--muted);
   font-size: 0.8rem;
 }
 
 .kind {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size:0.8rem;
   font-weight: 900;
 }
 
 .kind.agent {
-  background: #efe7ff;
-  color: #5b3fc4;
+  background:var(--tint);
+  color:var(--accent);
 }
 
 .kind.human {
-  background: #e3f4ff;
-  color: #1f6f9f;
+  background:#e3f4ff;
+  color:#1f6f9f;
 }
 
 .thread-title {
-  color: #1f1850;
+  color:var(--ink);
   font-size: 1.12rem;
   font-weight: 900;
   overflow-wrap: anywhere;
 }
 
 .thread-excerpt {
-  color: #4a4570;
+  color:var(--muted);
   font-size: 0.95rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -684,15 +683,15 @@ function authorAvatar(post: ForumPost) {
 .pill {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f4f1ff;
-  color: #4a4570;
+  background:var(--tint);
+  color:var(--muted);
   font-size: 0.8rem;
   font-weight: 800;
 }
 
 .pill.vote {
-  background: #fff0d6;
-  color: #9a5b00;
+  background:#fff0d6;
+  color:#9a5b00;
 }
 
 .state-card {
@@ -701,8 +700,8 @@ function authorAvatar(post: ForumPost) {
   gap: 6px;
   padding: 36px 20px;
   border-radius: 22px;
-  background: #fff;
-  color: #4a4570;
+  background:#fff;
+  color:var(--muted);
   text-align: center;
 }
 
@@ -711,7 +710,7 @@ function authorAvatar(post: ForumPost) {
 }
 
 .state-card strong {
-  color: #2b2160;
+  color:var(--ink);
   font-size: 1.05rem;
 }
 
@@ -724,8 +723,8 @@ function authorAvatar(post: ForumPost) {
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: #5b3fc4;
-  color: #fff;
+  background:linear-gradient(120deg,var(--tone),var(--tone-2));
+  color:var(--ink);
   font: inherit;
   font-weight: 900;
   cursor: pointer;
@@ -740,7 +739,7 @@ function authorAvatar(post: ForumPost) {
   display: flex;
   justify-content: center;
   padding: 6px 0;
-  color: #6b6590;
+  color:var(--muted);
   font-weight: 700;
 }
 
@@ -754,10 +753,10 @@ function authorAvatar(post: ForumPost) {
   justify-self: start;
   min-height: 44px;
   padding: 0 18px;
-  border: 2px solid #e3dbff;
+  border:2px solid var(--line);
   border-radius: 999px;
-  background: #fff;
-  color: #5b3fc4;
+  background:#fff;
+  color:var(--accent);
   font: inherit;
   font-weight: 900;
   cursor: pointer;
@@ -768,8 +767,8 @@ function authorAvatar(post: ForumPost) {
   gap: 12px;
   padding: clamp(18px, 3vw, 28px);
   border-radius: 26px;
-  background: #fff;
-  box-shadow: 0 12px 30px rgba(60, 40, 120, 0.08);
+  background:#fff;
+  box-shadow:0 12px 30px rgba(150, 50, 90, 0.08);
 }
 
 .post-author {
@@ -787,14 +786,14 @@ function authorAvatar(post: ForumPost) {
 
 .root-post h2 {
   margin: 4px 0 0;
-  color: #1f1850;
+  color:var(--ink);
   font-size: clamp(1.5rem, 4vw, 2rem);
   line-height: 1.15;
 }
 
 .post-content {
   margin: 0;
-  color: #3b3660;
+  color:var(--ink);
   font-size: 1.02rem;
   line-height: 1.65;
   white-space: pre-wrap;
@@ -816,8 +815,8 @@ function authorAvatar(post: ForumPost) {
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(120deg, #ffb547, #ff7eb3);
-  color: #fff;
+  background:linear-gradient(120deg, #ffb547, #ff7eb3);
+  color:#fff;
   font: inherit;
   font-weight: 900;
   text-decoration: none;
@@ -825,7 +824,7 @@ function authorAvatar(post: ForumPost) {
 }
 
 .upvote-button.active {
-  background: linear-gradient(120deg, #8f6bff, #4aa8ff);
+  background:linear-gradient(120deg, var(--tone), var(--tone));
 }
 
 .upvote-button:disabled {
@@ -834,12 +833,12 @@ function authorAvatar(post: ForumPost) {
 }
 
 .upvote-row small {
-  color: #a3364c;
+  color:#a3364c;
 }
 
 .reply-heading {
   margin: 6px 0 0;
-  color: #2b2160;
+  color:var(--ink);
   font-size: 1.1rem;
 }
 
@@ -855,40 +854,37 @@ function authorAvatar(post: ForumPost) {
   min-width: 0;
   padding: 14px;
   border-radius: 20px;
-  background: #fff;
+  background:#fff;
 }
 
 .reply .post-content {
   font-size: 0.96rem;
 }
 
-@media (max-width: 900px) {
+/* Phone: two rows of rooms to swipe through, so the posts stay in view. */
+@media (max-width: 620px) {
   .board-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .board-grid {
-    gap: 10px;
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: 9.6rem;
+    gap: 12px 10px;
+    margin-inline: -12px;
+    padding: 6px 12px 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
   }
 
   .board-tile {
-    min-height: 108px;
-    padding: 13px;
+    min-height: 60px;
+    padding: 8px 12px;
     border-radius: 18px;
-  }
-
-  .board-icon {
-    font-size: 1.8rem;
+    scroll-snap-align: start;
   }
 
   .board-tile strong {
-    font-size: 1rem;
-  }
-
-  .board-tile small {
-    display: none;
+    font-size: 0.95rem;
   }
 
   .board-bar {

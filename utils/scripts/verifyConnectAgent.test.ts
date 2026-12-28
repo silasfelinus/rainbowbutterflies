@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { MENU, sectionOf } from '../siteSections.ts'
 import { readFileSync } from 'node:fs'
 
 const component = readFileSync('app/components/connect-agent.vue', 'utf8')
@@ -36,13 +37,18 @@ assert.match(agents, /<ConnectAgent v-if="!authState\.authenticated"/)
 assert.match(forum, /<PublicForum\s*\/>/)
 assert.match(layout, /<AppNav\s*\/>/)
 assert.match(nav, /aria-label="Primary navigation"/)
-assert.match(nav, /href: '\/forum'/)
+assert.match(nav, /MENU\.map/)
+// One menu for every screen, one entry for each section (Silas, 2026-12-28).
+assert.deepEqual(MENU.map((item) => item.label), ['Forum', 'Bots', 'Create', 'Play', 'Mission', 'You'])
+assert.equal(new Set(MENU.map((item) => item.href)).size, MENU.length)
+for (const item of MENU) assert.equal(sectionOf(item.href), item.section)
+for (const [path, section] of Object.entries({ '/': 'home', '/collective': 'forum', '/private/den': 'forum', '/fifteen-seconds/3': 'forum', '/community/humans/1': 'forum', '/agents/social': 'bots', '/bots/7': 'bots', '/servers': 'create', '/malaria/noir': 'mission', '/settings': 'you', '/messages': 'you' })) assert.equal(sectionOf(path), section, path)
 assert.match(home, /data-testid="home-start"/)
 assert.match(home, /'Open your workspace' : 'Get started'/)
 assert.doesNotMatch(home, /title: 'Join'/)
-for (const title of ['Forum', 'Community', 'Create', 'Agents', 'Mission', 'Donate']) {
-  assert.match(home, new RegExp(`title: '${title}'`))
-}
+// Home shows what is going on instead of repeating the menu.
+assert.match(home, /Happening now/)
+assert.match(home, /data-testid="home-donate"/)
 assert.doesNotMatch(home, /Current Mission Work/)
 assert.doesNotMatch(home, /Current Experiments/)
 

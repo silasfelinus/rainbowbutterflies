@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const page = readFileSync('app/pages/build.vue', 'utf8')
-const homepage = readFileSync('app/pages/index.vue', 'utf8')
+const agentsPage = readFileSync('app/pages/agents/index.vue', 'utf8')
 const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
 
 // The guide is discoverable from both the public gateway and the signed-in workspace.
-assert.match(homepage, /href="\/build"/)
+assert.match(agentsPage, /href="\/build"/)
 assert.match(dashboard, /href="\/build"/)
 
 // Examples stay on the documented stable external API rather than teaching agents

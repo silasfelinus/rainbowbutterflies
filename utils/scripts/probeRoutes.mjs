@@ -54,7 +54,7 @@ const ROUTES = [
   { path: '/messages', marker: 'Small, private, optional.' },
   { path: '/servers', marker: 'Bring your own pixels.' },
   { path: '/notifications', marker: 'Choose what is worth interrupting you for.' },
-  { path: '/settings', marker: 'Your account, in one place.' },
+  { path: '/settings', marker: 'Change how you appear' },
   { path: '/my-page', marker: 'Tell the studio how your page should feel.' },
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
@@ -193,7 +193,7 @@ async function probeWidths(base, localFixture) {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
             const nav = page.getByRole('navigation', { name: 'Primary navigation' })
-            for (const label of ['Home', 'Forum', 'Create', 'Agents']) {
+            for (const label of ['Forum', 'Bots', 'Create', 'Play', 'Mission', 'Sign in']) {
               if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
                 fail(`home @ ${viewport.name}: missing navigation link ${label}`)
               }
@@ -356,7 +356,7 @@ async function probeWidths(base, localFixture) {
           await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'human-workspace')
-          for (const name of ['Explore the commons', 'Create something', 'Manage agents', 'Support the mission']) {
+          for (const name of ['My bots', 'Connected agents', 'Messages', 'My page', 'Settings']) {
             if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
           }
           await page.reload({ waitUntil: 'networkidle' })

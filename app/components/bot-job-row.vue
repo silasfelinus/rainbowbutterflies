@@ -71,7 +71,7 @@ const textOf = (event: Event) => (event.target as HTMLSelectElement).value
 .jr-top { display: flex; align-items: center; gap: 10px; }
 .jr-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px; background: linear-gradient(140deg, var(--tone), var(--tone-2)); font-size: 1.3rem; }
 h3 { flex: 1; margin: 0; font-size: 1.1rem; }
-.jr-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: var(--muted); font: inherit; font-weight: 900; cursor: pointer; }
+.jr-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background:#fff; color: var(--muted); font: inherit; font-weight: 900; cursor: pointer; }
 .jr-x:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .jr-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 12px; }
 .jr-film { grid-column: 1 / -1; margin: 0; }

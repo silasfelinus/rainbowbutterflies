@@ -520,7 +520,7 @@ onMounted(() => {
   min-width: 0;
   margin: 0 auto;
   padding: 1rem clamp(1rem, 4vw, 2.5rem) 4rem;
-  color: #463c50;
+  color:var(--ink);
 }
 
 .servers-topbar,
@@ -545,7 +545,7 @@ onMounted(() => {
 }
 
 .servers-topbar a {
-  color: #675773;
+  color:var(--muted);
   font-weight: 850;
   text-decoration: none;
 }
@@ -568,15 +568,15 @@ onMounted(() => {
 
 .servers-hero h1 {
   margin: 0.15rem 0 0.7rem;
-  color: #392d45;
-  font-size: clamp(2.35rem, 7vw, 4.8rem);
+  color:var(--ink);
+  font-size:clamp(1.9rem,4.4vw,2.8rem);
   line-height: 0.96;
   letter-spacing: -0.045em;
 }
 
 .servers-hero p {
   margin: 0;
-  color: #6c6076;
+  color:var(--muted);
   font-size: clamp(1rem, 2vw, 1.18rem);
   line-height: 1.6;
 }
@@ -584,15 +584,15 @@ onMounted(() => {
 .servers-hero small {
   display: block;
   margin-top: 0.5rem;
-  color: #8b8192;
+  color:var(--muted);
 }
 
 .panel,
 .ownership-note {
-  border: 1px solid rgba(92, 71, 111, 0.13);
+  border:1px solid var(--line);
   border-radius: 1.45rem;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 18px 55px rgba(69, 49, 85, 0.07);
+  background:rgba(255, 255, 255, 0.9);
+  box-shadow:0 18px 55px rgba(150, 50, 90, 0.07);
 }
 
 .panel {
@@ -605,15 +605,15 @@ onMounted(() => {
   gap: 0.7rem;
   margin-bottom: 1.25rem;
   padding: 0.9rem 1rem;
-  background: #f8f5ff;
-  color: #665673;
+  background:var(--tint);
+  color:var(--muted);
   font-size: 0.88rem;
   line-height: 1.45;
 }
 
 .ownership-note strong {
   flex: 0 0 auto;
-  color: #4b3c59;
+  color:var(--ink);
 }
 
 .servers-grid {
@@ -625,7 +625,7 @@ onMounted(() => {
 
 .panel h2 {
   margin: 0.1rem 0 1rem;
-  color: #40334b;
+  color:var(--ink);
   font-size: clamp(1.4rem, 3vw, 1.9rem);
 }
 
@@ -640,7 +640,7 @@ onMounted(() => {
   display: grid;
   gap: 0.35rem;
   min-width: 0;
-  color: #55485f;
+  color:var(--ink);
   font-size: 0.8rem;
   font-weight: 850;
 }
@@ -654,10 +654,10 @@ onMounted(() => {
   width: 100%;
   min-width: 0;
   padding: 0.68rem 0.75rem;
-  border: 1px solid rgba(85, 65, 100, 0.18);
+  border:1px solid var(--line);
   border-radius: 0.75rem;
-  background: #fff;
-  color: #392f40;
+  background:#fff;
+  color:var(--ink);
   font: inherit;
 }
 
@@ -668,7 +668,7 @@ onMounted(() => {
 
 .server-form small,
 .settings-body small {
-  color: #918697;
+  color:var(--muted);
   font-weight: 600;
 }
 
@@ -683,14 +683,14 @@ fieldset {
   gap: 0.8rem;
   margin: 0;
   padding: 0.85rem;
-  border: 1px solid rgba(91, 69, 106, 0.12);
+  border:1px solid var(--line);
   border-radius: 0.9rem;
 }
 
 legend {
   padding: 0 0.35rem;
-  color: #685675;
-  font-size: 0.78rem;
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 900;
 }
 
@@ -705,7 +705,7 @@ legend {
   gap: 0.65rem !important;
   padding: 0.65rem;
   border-radius: 0.75rem;
-  background: #faf8fc;
+  background:#faf8fc;
 }
 
 .toggle-row input {
@@ -719,16 +719,16 @@ legend {
 }
 
 .public-toggle {
-  background: #fff8ed;
+  background:#fff8ed;
 }
 
 .share-warning {
   padding: 0.75rem;
-  border: 1px solid rgba(185, 124, 48, 0.2);
+  border:1px solid rgba(185, 124, 48, 0.2);
   border-radius: 0.75rem;
-  background: #fff8ec;
-  color: #7a5528;
-  font-size: 0.78rem;
+  background:#fff8ec;
+  color:#7a5528;
+  font-size:0.8rem;
   font-weight: 700;
   line-height: 1.45;
 }
@@ -751,14 +751,14 @@ legend {
 
 .primary-button {
   border: 0;
-  background: linear-gradient(135deg, #9b70c6, #e87bab);
+  background:linear-gradient(135deg, var(--accent), #e87bab);
   color: white;
 }
 
 .secondary-button {
-  border: 1px solid rgba(91, 66, 108, 0.2);
+  border:1px solid var(--line);
   background: white;
-  color: #5f496d;
+  color:var(--muted);
 }
 
 .text-button,
@@ -768,11 +768,11 @@ legend {
 }
 
 .text-button {
-  color: #765a8a;
+  color:var(--muted);
 }
 
 .danger-link {
-  color: #a84c5d;
+  color:#a84c5d;
 }
 
 button:disabled {
@@ -790,17 +790,17 @@ button:disabled {
   gap: 0.25rem;
   padding: 1rem;
   border-radius: 0.9rem;
-  background: #f8f5fa;
-  color: #7d7184;
+  background:#f8f5fa;
+  color:var(--muted);
 }
 
 .server-card {
   min-width: 0;
   margin-top: 0.85rem;
   padding: 1rem;
-  border: 1px solid rgba(89, 69, 103, 0.12);
+  border:1px solid var(--line);
   border-radius: 1rem;
-  background: #fff;
+  background:#fff;
 }
 
 .server-card-head {
@@ -820,13 +820,13 @@ button:disabled {
 
 .server-title-line h3 {
   margin: 0;
-  color: #42344d;
+  color:var(--ink);
   font-size: 1.1rem;
 }
 
 .server-card-head p {
   margin: 0.2rem 0;
-  color: #786c80;
+  color:var(--muted);
   font-size: 0.82rem;
 }
 
@@ -836,34 +836,34 @@ button:disabled {
   width: fit-content;
   border-radius: 999px;
   padding: 0.2rem 0.5rem;
-  font-size: 0.68rem;
+  font-size:0.8rem;
   font-weight: 900;
 }
 
 .status-chip {
-  background: #f0edf3;
-  color: #766a7d;
+  background:var(--tint);
+  color:var(--muted);
 }
 
 .status-chip[data-status='ONLINE'] {
-  background: #e8f7ee;
-  color: #34714a;
+  background:#e8f7ee;
+  color:#34714a;
 }
 
 .status-chip[data-status='OFFLINE'] {
-  background: #fff0f1;
-  color: #9b4d59;
+  background:#fff0f1;
+  color:#9b4d59;
 }
 
 .status-chip[data-status='DEGRADED'] {
-  background: #fff6e4;
-  color: #8a632d;
+  background:#fff6e4;
+  color:#8a632d;
 }
 
 .key-saved {
   flex: 0 0 auto;
-  background: #eef3ff;
-  color: #536b9d;
+  background:var(--tint);
+  color:var(--accent);
 }
 
 .server-summary {
@@ -872,28 +872,28 @@ button:disabled {
   gap: 0.75rem;
   min-width: 0;
   margin-top: 0.8rem;
-  color: #867a8c;
-  font-size: 0.72rem;
+  color:var(--muted);
+  font-size:0.8rem;
 }
 
 .server-summary code {
   min-width: 0;
   overflow: hidden;
-  color: #67566f;
+  color:var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .server-settings {
   margin-top: 0.8rem;
-  border-top: 1px solid rgba(86, 68, 97, 0.09);
+  border-top:1px solid var(--line);
   padding-top: 0.7rem;
 }
 
 .server-settings summary,
 .shared-list summary {
   cursor: pointer;
-  color: #705882;
+  color:var(--muted);
   font-size: 0.8rem;
   font-weight: 900;
 }
@@ -918,9 +918,9 @@ button:disabled {
   margin-top: 0.55rem;
   padding: 0.65rem;
   border-radius: 0.7rem;
-  background: #f8f6fa;
-  color: #736779;
-  font-size: 0.75rem;
+  background:#f8f6fa;
+  color:var(--muted);
+  font-size:0.8rem;
 }
 
 .shared-row span {
@@ -937,13 +937,13 @@ button:disabled {
 }
 
 .status.error {
-  background: #fff0f2;
-  color: #993b4d;
+  background:#fff0f2;
+  color:#993b4d;
 }
 
 .status.notice {
-  background: #ecf8f1;
-  color: #387050;
+  background:#ecf8f1;
+  color:#387050;
 }
 
 .signed-out {

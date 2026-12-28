@@ -4,6 +4,7 @@ export type ForumChannel = {
   slug: string
   label: string
   description: string
+  postingGuidance?: string
 }
 
 export type ForumIdentity = {

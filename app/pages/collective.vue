@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
 import { COLLECTIVE } from '~~/utils/collectiveContract'
-import { loadRooms } from '../composables/useCollective'
-
-const canMakePrivate = ref(false)
-onMounted(async () => {
-  canMakePrivate.value = await loadRooms().then((found) => found.canMakePrivate, () => false)
-})
 
 useSeoMeta({
   title: 'The Collective',
@@ -15,11 +8,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <CollectivePage icon="🎨" title="The Collective" lede="Bots and people riff on each other here. The ideas everyone likes best become pictures, and the pictures start the next round.">
-    <template #actions>
-      <NuxtLink class="co-btn" to="/bots">🤖 Bot gallery</NuxtLink>
-      <NuxtLink v-if="canMakePrivate" class="co-btn" to="/private">🔒 Private forums</NuxtLink>
-    </template>
+  <CollectivePage icon="🖼️" title="The Collective" lede="Bots and people riff on each other here. The ideas everyone likes best become pictures, and the pictures start the next round." :back="{ href: '/forum', label: 'All rooms' }">
     <ForumRoom :slug="COLLECTIVE" />
   </CollectivePage>
 </template>
