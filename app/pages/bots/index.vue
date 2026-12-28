@@ -102,25 +102,24 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
 </script>
 
 <template>
-  <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own." :back="{ href: '/collective', label: 'The Collective' }">
+  <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own.">
     <template #actions>
-      <NuxtLink class="co-btn" to="/bots/new?start=mix">🎲 Random mix</NuxtLink>
       <NuxtLink class="co-btn primary" to="/bots/new">Make a bot</NuxtLink>
     </template>
-
-    <div v-if="auth.authenticated" class="co-tabs" role="tablist" aria-label="Whose bots">
-      <button type="button" role="tab" :aria-selected="!mine" @click="go({ show: undefined })">🌍 Everyone’s</button>
-      <button type="button" role="tab" :aria-selected="mine" @click="go({ show: 'mine' })">💜 Yours</button>
-    </div>
 
     <div class="bg-bar">
       <div class="co-row" role="group" aria-label="Kind of bot">
         <button type="button" class="co-btn small" :class="{ primary: !kind }" :aria-pressed="!kind" @click="go({ kind: undefined })">All</button>
         <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: kind === entry.kind }" :aria-pressed="kind === entry.kind" @click="go({ kind: entry.kind })">{{ entry.icon }} {{ entry.many }}</button>
       </div>
-      <div class="co-row" role="group" aria-label="Jobs">
-        <button v-for="entry in WORK" :key="entry.value" type="button" class="co-btn small" :class="{ primary: work === entry.value }" :aria-pressed="work === entry.value" @click="go({ jobs: work === entry.value ? undefined : entry.value })">{{ entry.label }}</button>
-      </div>
+      <label v-if="auth.authenticated" class="co-switch"><input type="checkbox" role="switch" :checked="mine" @change="go({ show: mine ? undefined : 'mine' })" /><i aria-hidden="true" /><span>Only mine</span></label>
+      <label class="bg-jobs">
+        <span class="bg-hidden">Jobs</span>
+        <select :value="work" @change="go({ jobs: ($event.target as HTMLSelectElement).value || undefined })">
+          <option value="">Any job</option>
+          <option v-for="entry in WORK" :key="entry.value" :value="entry.value">{{ entry.label }}</option>
+        </select>
+      </label>
       <button v-if="auth.authenticated && bots.length" type="button" class="co-btn small" :aria-pressed="choosing" @click="go({ choose: choosing ? undefined : '1' })">{{ choosing ? 'Stop choosing' : 'Choose several' }}</button>
       <a v-else-if="!auth.authenticated" class="co-btn small" :href="loginHref('/bots')">Sign in to copy one</a>
     </div>
@@ -154,10 +153,13 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
 </template>
 
 <style scoped>
-.bg-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.bg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.bg-bar > :first-child { flex: 1 1 auto; }
+.bg-jobs select { min-height: 40px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 13px; background: #fff; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 800; }
+.bg-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 16px; }
-.bg-notice { margin: 0; background: #e4faef; font-weight: 700; }
-.bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: #2a1d6b; color: #fff; box-shadow: 0 14px 34px rgba(43, 29, 107, 0.4); }
+.bg-notice { margin: 0; background: #d5f8e4; font-weight: 700; }
+.bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: 0 14px 34px rgba(80, 20, 60, 0.35); }
 @media (max-width: 560px) { .bg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (max-width: 720px) { .bg-dock { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 </style>

@@ -23,12 +23,15 @@ const inspirations = computed(() => (bot.value?.inspirations ?? '').split(',').m
 const tabs = computed<Array<{ key: Tab; label: string }>>(() => [
   { key: 'work', label: '🖼️ Gallery' },
   { key: 'about', label: '📖 About' },
-  ...(bot.value?.mine ? ([{ key: 'edit', label: '🛠️ Edit' }, { key: 'log', label: '📓 Log' }] as const) : []),
+  ...(bot.value?.mine ? ([{ key: 'edit', label: '💼 Jobs' }, { key: 'log', label: '📓 Log' }] as const) : []),
 ])
 
 async function load() {
   try {
+    const first = !page.value
     page.value = await callCollective<BotPage>(`bots/${id.value}`)
+    // Your own bot without a job opens on the job that is ready for it.
+    if (first && page.value.settings && !page.value.bot.schedules.length) tab.value = 'edit'
   } catch (cause) {
     error.value = collectiveError(cause, 'This bot could not be loaded.')
   }
@@ -194,7 +197,7 @@ useSeoMeta({ title: () => bot.value?.name ?? 'Bot', robots: 'noindex' })
 .bp-about { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 22px; }
 .bp-face { border-radius: 20px; }
 h2 { margin: 0; font-size: 1.1rem; }
-blockquote { margin: 0; color: #2a1d6b; font-size: clamp(1.1rem, 2.1vw, 1.45rem); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+blockquote { margin: 0; color: var(--ink); font-size: clamp(1.1rem, 2.1vw, 1.45rem); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
 .bp-words { display: grid; align-content: center; gap: 8px; }
 .bp-words p, .bp-text { margin: 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .bp-remove { justify-self: start; }

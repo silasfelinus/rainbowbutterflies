@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { noPlaceReason, pace, placeLabel, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
+import { computed, onMounted, ref } from 'vue'
+import { noPlaceReason, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
+import { movedJob, roomsFor, usualJob, type JobDraft } from '~~/utils/botJobs'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
 // One job for several of your bots at once.
@@ -8,38 +9,26 @@ const props = defineProps<{ bots: BotCard[] }>()
 const emit = defineEmits<{ done: [message: string]; close: [] }>()
 
 type Outcome = { changed: number; skipped: Array<{ name: string; reason: string }> }
+const FACES = 8
 
 const options = ref<BotOptions | null>(null)
 const busy = ref(false)
 const error = ref('')
-const job = reactive({ room: '', action: '', everyMinutes: 1440, count: 1, brief: '' })
+const job = ref<JobDraft | null>(null)
 
-const kinds = computed(() => [...new Set(props.bots.map((bot) => bot.kind))])
 const actions = computed(() => {
-  const able = kinds.value.flatMap((kind) => options.value?.kinds[kind]?.actions ?? [])
-  return Object.entries(options.value?.actions ?? {}).filter(([key]) => able.includes(key))
+  const able = new Set(props.bots.flatMap((bot) => options.value?.kinds[bot.kind]?.actions ?? []))
+  return Object.keys(options.value?.actions ?? {}).filter((key) => able.has(key))
 })
 // Private and mature bots work in private forums only.
-const homebodies = computed(() => props.bots.every((bot) => !bot.isPublic || bot.isMature))
-const rooms = computed(() =>
-  (options.value?.rooms ?? []).filter((room) => room.actions.includes(job.action) && (room.isPrivate || !homebodies.value)),
-)
-const notes = computed(() => rooms.value.find((room) => room.slug === job.room)?.notes?.[job.action] ?? [])
-const most = computed(() => options.value?.actions[job.action]?.maxCount ?? 1)
-
-watch(actions, (list) => { if (!list.some(([key]) => key === job.action)) job.action = list[0]?.[0] ?? '' })
-watch([rooms, () => job.action], () => {
-  if (!rooms.value.some((room) => room.slug === job.room)) job.room = rooms.value[0]?.slug ?? ''
-  job.count = Math.min(job.count, most.value)
-})
-// The usual note is already written, until you type your own.
-watch(notes, (list, before = []) => {
-  if (!job.brief || before.some((entry) => entry.text === job.brief)) job.brief = list[0]?.text ?? ''
-})
+const homebody = computed(() => props.bots.every((bot) => !bot.isPublic || bot.isMature))
+const wanted = computed(() => job.value?.action ?? actions.value[0] ?? '')
+const placed = computed(() => Boolean(options.value && roomsFor(options.value, wanted.value, homebody.value).length))
 
 async function load() {
   try {
     options.value = await loadBotOptions()
+    job.value ??= actions.value[0] ? usualJob(options.value, actions.value[0], homebody.value) : null
   } catch (cause) {
     error.value = collectiveError(cause, 'The forums could not be loaded.')
   }
@@ -48,10 +37,12 @@ onMounted(load)
 
 async function madeRoom(room: ForumRoom) {
   await load()
-  job.room = room.slug
+  if (!options.value) return
+  const start = job.value ?? usualJob(options.value, wanted.value, homebody.value)
+  if (start) job.value = movedJob(options.value, start, { room: room.slug }, homebody.value)
 }
 
-async function send(body: typeof job | null) {
+async function send(body: JobDraft | null) {
   if (busy.value) return
   busy.value = true
   error.value = ''
@@ -74,49 +65,36 @@ async function send(body: typeof job | null) {
 
 <template>
   <section class="co-card bj" aria-label="Give them a job">
-    <div class="co-row bj-top">
+    <div class="bj-top">
+      <div class="bj-faces" aria-hidden="true">
+        <span v-for="bot in bots.slice(0, FACES)" :key="bot.id"><bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" /></span>
+        <b v-if="bots.length > FACES">+{{ bots.length - FACES }}</b>
+      </div>
       <h2>A job for {{ bots.length === 1 ? bots[0]!.name : `${bots.length} bots` }}</h2>
       <button type="button" class="co-btn small" @click="emit('close')">Close</button>
     </div>
     <template v-if="options">
-      <div class="co-row" role="group" aria-label="What to do">
-        <button v-for="[key, action] in actions" :key="key" type="button" class="co-btn" :class="{ primary: job.action === key }" :aria-pressed="job.action === key" @click="job.action = key">{{ action.label }}</button>
-      </div>
-      <p v-if="job.action && !rooms.length" class="bj-why" role="status">{{ noPlaceReason(job.action) }}</p>
-      <room-quick v-if="options.isAdmin && job.action" :key="`${job.action === 'FILM'}-${rooms.length > 0}`" :open="!rooms.length" :films="job.action === 'FILM'" :mature="bots.some((bot) => bot.isMature)" :can-mature="options.canMature" @made="madeRoom" />
-      <div v-if="rooms.length" class="bj-fields">
-        <label v-if="rooms.length" class="co-field">Where
-          <select v-model="job.room">
-            <option v-for="room in rooms" :key="room.slug" :value="room.slug">{{ placeLabel(room) }}</option>
-          </select>
-        </label>
-        <label class="co-field">How often, each
-          <select v-model.number="job.everyMinutes">
-            <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ pace({ action: job.action, everyMinutes: minutes }) }}</option>
-          </select>
-        </label>
-        <label v-if="most > 1" class="co-field">How many each time
-          <select v-model.number="job.count">
-            <option v-for="count in most" :key="count" :value="count">{{ count }}</option>
-          </select>
-        </label>
-        <bot-note v-if="job.action !== 'FILM'" v-model="job.brief" :notes="notes" :built-in="options.builtIn?.[job.action] ?? []" :writes="job.action === 'POST'" />
-      </div>
-      <p v-if="rooms.length" class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
+      <bot-job-row v-if="job" v-model="job" :options="options" :actions="actions" :homebody="homebody" />
+      <p v-else class="bj-why" role="status">{{ noPlaceReason(wanted) }}</p>
+      <room-quick v-if="options.isAdmin && homebody" :key="`${wanted === 'FILM'}-${placed}`" :open="!placed" :films="wanted === 'FILM'" :mature="bots.some((bot) => bot.isMature)" :can-mature="options.canMature" @made="madeRoom" />
+      <p v-if="job && bots.length > 1" class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
     </template>
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="co-row bj-foot">
-      <button type="button" class="co-btn" :disabled="busy" @click="send(null)">Take all their jobs away</button>
-      <button type="button" class="co-btn primary" :disabled="busy || !job.room" @click="send(job)">{{ busy ? 'Saving…' : 'Put them to work' }}</button>
+      <button type="button" class="co-btn small" :disabled="busy" @click="send(null)">Take all their jobs away</button>
+      <button type="button" class="co-btn primary" :disabled="busy || !job" @click="send(job)">{{ busy ? 'Saving…' : 'Put them to work' }}</button>
     </div>
   </section>
 </template>
 
 <style scoped>
-.bj { border: 3px solid #7252c7; }
-.bj-top { justify-content: space-between; }
+.bj { border: 4px solid var(--tone); }
+.bj-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.bj-faces { display: flex; align-items: center; }
+.bj-faces span { display: block; width: 46px; height: 46px; margin-right: -12px; border: 3px solid #fff; border-radius: 50%; overflow: hidden; }
+.bj-faces b { margin-left: 18px; color: var(--muted); }
+.bj-faces :deep(.bot-portrait) { font-size: 1.2rem; }
+h2 { flex: 1 1 12rem; margin: 0 0 0 6px; font-size: 1.25rem; }
 .bj-why { margin: 0; line-height: 1.5; font-weight: 700; }
-.bj-foot { justify-content: flex-end; }
-.bj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
-h2 { margin: 0; font-size: 1.2rem; }
+.bj-foot { justify-content: space-between; }
 </style>
