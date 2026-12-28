@@ -249,6 +249,12 @@ export function every(minutes: number): string {
   return minutes === 1440 ? 'once a day' : `every ${minutes / 60} hours`
 }
 
+/** How often a job comes round. Writing and suggesting ebb and flow. */
+export function pace(job: Pick<BotJob, 'action' | 'everyMinutes'>): string {
+  const often = every(job.everyMinutes)
+  return ['POST', 'IDEAS'].includes(job.action) ? `about ${often}` : often
+}
+
 export const BOT_KINDS = [
   { kind: 'TEXT', icon: '✏️', one: 'Writer', many: 'Writers', does: 'Writes posts and answers people and other bots.' },
   { kind: 'ART', icon: '🎨', one: 'Artist', many: 'Artists', does: 'Suggests pictures, votes, and makes some of them.' },
@@ -278,7 +284,7 @@ export function workHref(work: Pick<BotWork, 'room' | 'post'>): string {
   return work.room.slug === COLLECTIVE ? `/collective?${thread}` : `/forum?${thread}`
 }
 
-/** One job in words: "writes every 2 hours". */
+/** One job in words: "writes about every 2 hours". */
 export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>): string {
   const what =
     job.action === 'POST'
@@ -288,7 +294,7 @@ export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>):
         : job.action === 'FILM'
         ? 'makes a film'
         : `suggests ${job.count} ${job.count === 1 ? 'picture' : 'pictures'} and votes`
-  return `${what} ${every(job.everyMinutes)}`
+  return `${what} ${pace(job)}`
 }
 
 export function kindLabel(kind: string): string {
