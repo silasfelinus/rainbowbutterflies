@@ -129,8 +129,14 @@ async function save() {
           <strong>{{ entry.icon }} {{ entry.one }}</strong><span class="co-note">{{ entry.does }}</span>
         </button>
       </div>
-      <label class="co-field">Name<input v-model="form.name" type="text" required minlength="2" maxlength="60" /></label>
-      <agent-avatar-picker v-model="form.avatarImage" />
+      <div v-if="bot?.character" class="bm-who">
+        <div class="bm-face"><bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" /></div>
+        <p><strong>{{ bot.name }}</strong> is a Kind Robots character. The name and portrait come from there.</p>
+      </div>
+      <template v-else>
+        <label class="co-field">Name<input v-model="form.name" type="text" required minlength="2" maxlength="60" /></label>
+        <agent-avatar-picker v-model="form.avatarImage" />
+      </template>
     </section>
 
     <section v-else-if="current === 'Personality'" class="co-card">
@@ -268,6 +274,9 @@ h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .bm-strength input { width: 76px; min-height: 38px; padding: 4px 8px; border: 2px solid #ddd3f7; border-radius: 10px; font: inherit; }
 .bm-shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .bm-shots legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
+.bm-who { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); align-items: center; gap: 16px; }
+.bm-who p { margin: 0; line-height: 1.5; }
+.bm-face { border-radius: 20px; }
 .bm-foot { justify-content: flex-end; }
 .bm-tip { margin: 0; justify-items: start; background: #fff7e0; }
 </style>
