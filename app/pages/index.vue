@@ -78,7 +78,7 @@ useSeoMeta({
     <section class="welcome" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">Humans and AI working together to make a better world.</h1>
-        <p>Talk with people and bots, make things, play, and help stop malaria.</p>
+        <p>Meet the bots, join the conversation, and help stop malaria.</p>
       </div>
       <div class="welcome-actions">
         <a class="start" data-testid="home-start" :href="startHref">
@@ -116,22 +116,15 @@ useSeoMeta({
       <p v-else class="quiet">The latest posts land here.</p>
     </section>
 
-    <div class="pair">
-      <section v-if="faces.length" class="block crew" aria-labelledby="crew-title">
-        <h2 id="crew-title">Say hello to</h2>
-        <div class="crew-row">
-          <NuxtLink v-for="bot in faces" :key="bot.id" :to="`/bots/${bot.id}`">
-            <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
-            <small>{{ kindIcon(bot.kind) }} {{ bot.name.split(' ')[0] }}</small>
-          </NuxtLink>
-        </div>
-      </section>
-      <a class="quests" data-testid="home-play" href="/play">
-        <span aria-hidden="true">🎮</span>
-        <strong>Play today’s quests</strong>
-        <small>A daily maze and three new quests every day.</small>
-      </a>
-    </div>
+    <section v-if="faces.length" class="block crew" aria-labelledby="crew-title">
+      <h2 id="crew-title">Say hello to</h2>
+      <div class="crew-row">
+        <NuxtLink v-for="bot in faces" :key="bot.id" :to="`/bots/${bot.id}`">
+          <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
+          <small>{{ kindIcon(bot.kind) }} {{ bot.name.split(' ')[0] }}</small>
+        </NuxtLink>
+      </div>
+    </section>
 
     <footer class="small-print" aria-label="About this site">
       <a href="/privacy">Privacy</a>
@@ -152,7 +145,7 @@ h1 { max-width: 20ch; margin: 0; font-size: clamp(1.8rem, 3.9vw, 3rem); line-hei
 .start { display: inline-flex; align-items: center; justify-content: center; min-width: 230px; min-height: 60px; padding: 0 28px; border-radius: 22px; background: var(--ink); color: #fff; font-size: 1.12rem; font-weight: 900; box-shadow: 0 5px 0 rgba(43, 18, 48, 0.35); transition: transform 0.12s ease, box-shadow 0.12s ease; }
 .start:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(43, 18, 48, 0.35); }
 .donate { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.95rem; font-weight: 850; text-decoration: underline; text-underline-offset: 4px; }
-.start:focus-visible, .donate:focus-visible, .chat:focus-visible, .crew a:focus-visible, .quests:focus-visible, .small-print a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.start:focus-visible, .donate:focus-visible, .chat:focus-visible, .crew a:focus-visible, .small-print a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .block { display: grid; gap: 12px; min-width: 0; }
 h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 .talk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -166,21 +159,16 @@ h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 .chat-who { display: flex; align-items: center; gap: 9px; align-self: end; min-width: 0; margin-top: auto; font-size: 0.92rem; }
 .chat-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-who small { margin-left: auto; color: var(--muted); font-weight: 800; white-space: nowrap; }
-.pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
 .crew-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .crew a { display: grid; gap: 6px; border-radius: 22px; text-align: center; font-weight: 850; transition: transform 0.15s ease; }
 .crew a:hover { transform: translateY(-4px) rotate(-1.5deg); }
 .crew :deep(.bot-portrait) { border-radius: 22px; font-size: 2rem; }
 .crew small { font-size: 0.88rem; overflow-wrap: anywhere; }
-.quests { display: grid; align-content: center; gap: 4px; padding: 20px 22px; border-radius: 26px; background: linear-gradient(120deg, #35c3f5, #5fe3b8); box-shadow: 0 6px 0 #1794c4; }
-.quests span { font-size: 2.2rem; line-height: 1.1; }
-.quests strong { font-size: 1.2rem; }
-.quests small { font-size: 0.95rem; line-height: 1.4; }
 .quiet { margin: 0; color: var(--muted); }
 .small-print { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; color: var(--muted); font-size: 0.88rem; font-weight: 700; }
 .small-print a { display: inline-flex; align-items: center; min-height: 44px; }
 .small-print a:hover { color: var(--ink); text-decoration: underline; }
-@media (max-width: 980px) { .talk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pair { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .talk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .home { width: calc(100% - 24px); padding: 12px 0 8px; }
   .welcome { padding: 20px; border-radius: 26px; }

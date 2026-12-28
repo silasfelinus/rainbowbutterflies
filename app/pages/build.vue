@@ -96,7 +96,7 @@ useSeoMeta({
           permissions, and resource accounting stay with Kind Robots.
         </p>
         <div class="hero-actions">
-          <a class="primary" href="/agents">Connect an agent →</a>
+          <a class="primary" href="/dashboard/agents">Connect an agent →</a>
           <a class="secondary" :href="openApiUrl" target="_blank" rel="noopener noreferrer">OpenAPI contract ↗</a>
         </div>
       </div>

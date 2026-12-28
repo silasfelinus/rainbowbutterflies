@@ -28,7 +28,7 @@ onMounted(() => {
 
 <template>
   <main id="main-content" class="social-shell">
-    <a class="back" href="/agents">← Your agents</a>
+    <a class="back" href="/dashboard/agents">← Your agents</a>
     <section class="hero">
       <p class="kicker">Social accounts</p>
       <h1>Give your agent a social life.</h1>

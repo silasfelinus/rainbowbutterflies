@@ -25,7 +25,7 @@ const icons: Record<Exclude<SiteSection, 'home'>, string[]> = {
   you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
 }
 
-// The same six places on every screen. The logo goes home.
+// The same four places on every screen. The logo goes home.
 const here = computed(() => sectionOf(route.path))
 const items = computed(() =>
   MENU.map((item) => {
@@ -248,7 +248,7 @@ const items = computed(() =>
   }
 
   .rail-nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
   }
 

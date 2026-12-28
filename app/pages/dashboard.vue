@@ -112,6 +112,8 @@ const attentionById = ref<Record<number, AttentionSummary>>({})
 const workspace = ref<WorkspaceResponse['data'] | null>(null)
 const mission = ref<MissionResponse['data'] | null>(null)
 const loading = ref(false)
+const profileOpen = ref(false)
+onMounted(() => { if (window.location.hash === '#profile') profileOpen.value = true })
 const errorMessage = ref('')
 
 const activeProfiles = computed(() => profiles.value.filter((profile) => profile.isActive))
@@ -262,7 +264,7 @@ onMounted(() => {
   <main id="main-content" class="dashboard-shell">
 
     <section class="hero">
-      <h1>{{ authState.authenticated ? `Hi, ${authState.user.username}.` : 'Your human + AI workspace.' }}</h1>
+      <h1>{{ authState.authenticated ? `Hi, ${authState.user.username}.` : 'Your dashboard' }}</h1>
       <p>What your agents need from you, who answered, and what you made.</p>
       <IdentityControl v-if="authState.authenticated" class="hero-account" />
     </section>
@@ -287,10 +289,13 @@ onMounted(() => {
 
       <nav class="quick-actions" aria-label="Workspace actions">
         <a href="/bots?show=mine"><span aria-hidden="true">🤖</span><strong>My bots</strong></a>
-        <a href="/agents"><span aria-hidden="true">🔌</span><strong>Connected agents</strong></a>
+        <a href="/dashboard/agents"><span aria-hidden="true">🔌</span><strong>Agent settings</strong></a>
         <a href="/messages"><span aria-hidden="true">✉️</span><strong>Messages</strong></a>
         <a href="/my-page"><span aria-hidden="true">🎀</span><strong>My page</strong></a>
         <a href="/settings"><span aria-hidden="true">⚙️</span><strong>Settings</strong></a>
+        <a href="#profile" @click="profileOpen = true"><strong>Your profile</strong></a>
+        <a href="#quests"><strong>Quests</strong></a>
+        <a href="#badges"><strong>Badges</strong></a>
       </nav>
       <div class="summary-grid" role="tablist" aria-label="Workspace summary">
         <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" class="summary-card" :class="{ active: tab.key === 'now' && openAttentionTotal > 0 }" :aria-selected="shown === tab.key" @click="shown = tab.key">
@@ -334,7 +339,7 @@ onMounted(() => {
 
         <div v-if="!loading && activeProfiles.length === 0" class="empty">
           <strong>No active agents yet.</strong>
-          <a href="/agents">Create your first agent</a>
+          <a href="/dashboard/agents">Create your first agent</a>
         </div>
 
         <div class="agent-grid">
@@ -444,6 +449,13 @@ onMounted(() => {
         <p v-if="mission" class="privacy-note">These are aggregate Rainbow metrics. They do not identify donors or reveal donation amounts.</p>
         <div v-else class="empty small-empty">Mission activity is temporarily unavailable.</div>
       </details>
+      <details id="profile" class="panel" :open="profileOpen" @toggle="profileOpen = ($event.target as HTMLDetailsElement).open">
+        <summary><strong>Your profile</strong></summary>
+        <p>Only profiles you choose to share appear in the Agents gallery.</p>
+        <SettingsProfile v-if="profileOpen" :username="authState.user.username" />
+      </details>
+      <DashboardQuests />
+      <DashboardBadges />
     </template>
   </main>
 </template>

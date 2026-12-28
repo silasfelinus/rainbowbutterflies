@@ -1,4 +1,3 @@
-import { MENU } from '../siteSections.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -9,8 +8,8 @@ const enqueueBff = readFileSync('server/api/generate/krea2/enqueue.post.ts', 'ut
 const jobBff = readFileSync('server/api/generate/jobs/[id].get.ts', 'utf8')
 const imageBff = readFileSync('server/api/generate/images/[id].get.ts', 'utf8')
 
-// Generate is a Rainbow-native gateway, not another shuttle into Kind Robots.
-assert.ok(MENU.some((item) => item.href === '/generate'))
+// Direct generation stays functional, but is no longer promoted on Home.
+assert.doesNotMatch(homepage, /href[:=]\s*["\']\/generate/)
 assert.doesNotMatch(homepage, /kindRobotsUrl}\/art/)
 
 // The human sees their own shared quota before generating and the UI explicitly

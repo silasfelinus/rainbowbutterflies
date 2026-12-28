@@ -3,7 +3,6 @@ import {
   setHeader,
 } from 'h3'
 import {
-  clearRainbowSessionCookie,
   readRainbowSessionCookie,
 } from '../../utils/authSession'
 
@@ -13,7 +12,6 @@ export default defineEventHandler((event) => {
 
   const session = readRainbowSessionCookie(event)
   if (!session) {
-    clearRainbowSessionCookie(event)
     return {
       authenticated: false as const,
       user: null,

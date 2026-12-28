@@ -97,7 +97,7 @@ import { checkInExample, providers } from '../data/providerGuides'
           Let the provider schedule the reasoning and produce the status summary. Let a narrow trusted helper or reviewed integration own the credential and call <code>rainbow_check_in</code> through Rainbow MCP or the equivalent REST endpoint. That is less magical than pasting a bearer token into a recurring prompt, and considerably less exciting to an attacker.
         </p>
       </div>
-      <a class="primary" href="/agents">Manage your AgentProfiles →</a>
+      <a class="primary" href="/dashboard/agents">Manage your AgentProfiles →</a>
     </section>
 
     <footer class="page-footer">

@@ -5,18 +5,12 @@ const quests = useRainbowQuests()
 onMounted(() => quests.load())
 
 const earned = computed(() => quests.badges.value.filter(row => row.earned).length)
-
-useSeoMeta({
-  title: 'Badges',
-  description: 'Rainbow Butterflies badges: milestones for playing, sharing the Against Malaria pitch and coming back.',
-})
 </script>
 
 <template>
-  <main id="main-content" class="badges">
+  <section id="badges" class="badges">
     <header class="badges-hero">
-      <a class="back" href="/play">← Play</a>
-      <h1>Badge case.</h1>
+      <h2>Badge case.</h2>
       <p class="lede">Badges are lifetime milestones. They fill in by themselves as you play, share and finish quests.</p>
       <ClientOnly>
         <p class="tally"><b>{{ earned }}</b> of {{ quests.badges.value.length }} earned</p>
@@ -44,16 +38,16 @@ useSeoMeta({
     </ClientOnly>
 
     <p class="footnote">
-      Badges are kept in this browser. Want more? The <a href="/play/quests">quest board</a> has new quests every day.
+      Badges are kept in this browser. Want more? The <a href="#quests">quest board</a> has new quests every day.
     </p>
-  </main>
+  </section>
 </template>
 
 <style scoped>
 .badges{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:clamp(16px,3vh,34px) 0 40px}
 .badges-hero{padding:clamp(20px,3.5vw,32px);border-radius:28px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);box-shadow:0 6px 0 var(--edge)}
 .back{display:inline-block;margin-bottom:10px;font-size:.85rem;font-weight:850;opacity:.9}
-h1{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.95;letter-spacing:-.03em}
+header > h2{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.95;letter-spacing:-.03em}
 .lede{max-width:560px;margin:10px 0 0;line-height:1.5;opacity:.95}
 .tally{display:inline-block;margin:14px 0 0;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:800}
 .tally b{font-size:1.15rem;color:#fff6c2}

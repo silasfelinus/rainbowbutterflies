@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'app/pages/play/**'
+      - 'app/components/dashboard-*.vue'
+      - 'app/pages/dashboard.vue'
       - 'app/data/kindArcade.ts'
       - 'app/data/playGames.ts'
       - 'app/data/malariaVibes.ts'
@@ -25,6 +27,8 @@ on:
     branches: [main]
     paths:
       - 'app/pages/play/**'
+      - 'app/components/dashboard-*.vue'
+      - 'app/pages/dashboard.vue'
       - 'app/data/kindArcade.ts'
       - 'app/data/playGames.ts'
       - 'app/composables/useRainbowQuests.ts'

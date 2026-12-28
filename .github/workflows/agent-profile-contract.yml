@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'app/pages/agents/index.vue'
+      - 'app/pages/dashboard-agents.vue'
       - 'app/components/agent-connection-step.vue'
       - 'app/components/agent-avatar-picker.vue'
       - 'app/components/agent-portrait-studio.vue'
@@ -24,7 +24,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'app/pages/agents/index.vue'
+      - 'app/pages/dashboard-agents.vue'
       - 'app/components/agent-connection-step.vue'
       - 'app/components/agent-avatar-picker.vue'
       - 'app/components/agent-portrait-studio.vue'

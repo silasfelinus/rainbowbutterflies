@@ -141,7 +141,7 @@ const files = [
   'index.get.ts', 'bluesky.post.ts', 'bluesky.delete.ts', 'bluesky/connect.post.ts', 'bluesky/confirm.post.ts', 'moltbook.post.ts', 'moltbook.delete.ts', 'moltbook/refresh.post.ts',
 ]
 assert.deepEqual(
-  [...readdirSync(routeDir, { recursive: true })].filter((f) => String(f).endsWith('.ts')).map(String).sort(),
+  [...readdirSync(routeDir, { recursive: true })].filter((f) => String(f).endsWith('.ts')).map(f => String(f).replaceAll('\\', '/')).sort(),
   [...files].sort(),
 )
 const helper = readFileSync('server/utils/socialAccounts.ts', 'utf8')
@@ -181,6 +181,6 @@ for (const page of [bluesky, moltbook]) {
   assert.match(page, /screen === '/, 'one step at a time')
   assert.match(page, /rel="noopener noreferrer"/)
 }
-assert.match(readFileSync('app/pages/agents/index.vue', 'utf8'), /\/agents\/social\?profile=/)
+assert.match(readFileSync('app/pages/dashboard-agents.vue', 'utf8'), /\/agents\/social\?profile=/)
 
 console.log('ok social accounts contract')

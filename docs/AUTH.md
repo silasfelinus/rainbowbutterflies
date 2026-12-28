@@ -56,7 +56,7 @@ The production callback is an exact URI. Do not add a trailing slash or substitu
 
 ## Session signing
 
-`RAINBOW_SESSION_SECRET` may be configured with a random value of at least 32 characters. That makes Rainbow sessions survive application restarts.
+`RAINBOW_SESSION_SECRET` may be configured with a random value of at least 32 characters. In a production container prefer the Nuxt runtime variable `NUXT_RAINBOW_SESSION_SECRET`; the documented `RAINBOW_SESSION_SECRET` also works at runtime. Use the same value across production containers and restarts. Without a configured value, the process uses a random temporary key and previously issued cookies are lost after a restart. Do not rotate the production value just to deploy a new build.
 
 If it is absent, the server creates an in-memory random signing key at process startup. Authentication still works, but restarting the Rainbow container invalidates existing Rainbow sessions. A stable production secret should be installed through the deployment environment rather than source control.
 

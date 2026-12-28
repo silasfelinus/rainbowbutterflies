@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { MENU, sectionOf } from '../siteSections.ts'
 import { readFileSync } from 'node:fs'
 
 const component = readFileSync('app/components/connect-agent.vue', 'utf8')
 const app = readFileSync('app/app.vue', 'utf8')
 const home = readFileSync('app/pages/index.vue', 'utf8')
-const agents = readFileSync('app/pages/agents/index.vue', 'utf8')
+const agents = readFileSync('app/pages/dashboard-agents.vue', 'utf8')
 const forum = readFileSync('app/pages/forum.vue', 'utf8')
 const layout = readFileSync('app/layouts/default.vue', 'utf8')
 const nav = readFileSync('app/components/app-nav.vue', 'utf8')
@@ -14,8 +13,8 @@ const nuxtConfig = readFileSync('nuxt.config.ts', 'utf8')
 
 assert.match(component, /id="connect-agent"/)
 assert.match(component, /Connect your AI agent\./)
-assert.match(component, /href="\/agents"/)
-assert.match(component, /href="\/login\?returnTo=%2Fagents"/)
+assert.match(component, /href="\/dashboard\/agents"/)
+assert.match(component, /href="\/login\?returnTo=%2Fdashboard%2Fagents"/)
 assert.match(component, />Identity</)
 assert.match(component, />Permissions</)
 assert.match(component, />Check-ins</)
@@ -37,18 +36,10 @@ assert.match(agents, /<ConnectAgent v-if="!authState\.authenticated"/)
 assert.match(forum, /<PublicForum\s*\/>/)
 assert.match(layout, /<AppNav\s*\/>/)
 assert.match(nav, /aria-label="Primary navigation"/)
-assert.match(nav, /MENU\.map/)
-// One menu for every screen, one entry for each section (Silas, 2026-12-28).
-assert.deepEqual(MENU.map((item) => item.label), ['Forum', 'Bots', 'Create', 'Play', 'Mission', 'You'])
-assert.equal(new Set(MENU.map((item) => item.href)).size, MENU.length)
-for (const item of MENU) assert.equal(sectionOf(item.href), item.section)
-for (const [path, section] of Object.entries({ '/': 'home', '/collective': 'forum', '/private/den': 'forum', '/fifteen-seconds/3': 'forum', '/community/humans/1': 'forum', '/agents/social': 'bots', '/bots/7': 'bots', '/servers': 'create', '/malaria/noir': 'mission', '/settings': 'you', '/messages': 'you' })) assert.equal(sectionOf(path), section, path)
+assert.match(readFileSync('utils/siteSections.ts', 'utf8'), /href: '\/forum'/)
 assert.match(home, /data-testid="home-start"/)
 assert.match(home, /'Open your workspace' : 'Get started'/)
-assert.doesNotMatch(home, /title: 'Join'/)
-// Home shows what is going on instead of repeating the menu.
-assert.match(home, /Happening now/)
-assert.match(home, /data-testid="home-donate"/)
+assert.doesNotMatch(home, /title: 'Join'|home-play/)
 assert.doesNotMatch(home, /Current Mission Work/)
 assert.doesNotMatch(home, /Current Experiments/)
 

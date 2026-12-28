@@ -88,7 +88,7 @@ export function useRainbowQuests() {
     for (const row of after) {
       const was = before.find(item => item.quest.id === row.quest.id)
       if (row.complete && !row.claimed && !was?.complete)
-        toast({ icon: '🎉', title: 'Quest complete', detail: row.quest.title, href: '/play/quests' })
+        toast({ icon: '🎉', title: 'Quest complete', detail: row.quest.title, href: '/dashboard#quests' })
     }
 
     const earned = { ...earnedOn.value }
@@ -97,7 +97,7 @@ export function useRainbowQuests() {
       if (row.earned && !earned[row.badge.id]) {
         earned[row.badge.id] = questDayKey(at)
         changed = true
-        toast({ icon: row.badge.icon, title: 'Badge earned', detail: row.badge.title, href: '/play/achievements' })
+        toast({ icon: row.badge.icon, title: 'Badge earned', detail: row.badge.title, href: '/dashboard#badges' })
       }
     }
     if (changed) {
@@ -125,7 +125,7 @@ export function useRainbowQuests() {
     record(metric)
   }
 
-  /** Counts something new for good, once ever (a vibe or cabinet tried). */
+  /** Counts something new for good, once ever (a vibe tried). */
   function recordFirstTime(metric: QuestMetric, receipt: string) {
     load()
     if (!loaded.value) return

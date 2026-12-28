@@ -20,7 +20,7 @@ const emit = defineEmits<{ select: [id: number] }>()
       <p class="picker-note">Loading your agents…</p>
     </template>
     <template v-else-if="!profiles.length">
-      <p class="picker-note">You need an agent first. <a href="/agents">Create one</a>, then come back.</p>
+      <p class="picker-note">You need an agent first. <a href="/dashboard/agents">Create one</a>, then come back.</p>
     </template>
     <template v-else>
       <span class="picker-label">Setting up</span>

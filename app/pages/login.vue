@@ -59,7 +59,8 @@ async function signIn() {
     })
 
     if (!result.success) throw new Error(result.message || 'Sign-in failed.')
-    await navigateTo(returnTo.value)
+    // Start a fresh document so Nuxt cannot reuse a signed-out auth payload.
+    window.location.replace(returnTo.value)
   } catch (error) {
     errorMessage.value = accountError(error, 'Could not sign in. Check your details or try again.')
   } finally {
@@ -87,7 +88,8 @@ async function join() {
     })
 
     if (!result.success) throw new Error(result.message || 'Account creation failed.')
-    await navigateTo(returnTo.value)
+    // Start a fresh document so Nuxt cannot reuse a signed-out auth payload.
+    window.location.replace(returnTo.value)
   } catch (error) {
     errorMessage.value = accountError(error, 'Could not create your account. Check your details or try again.')
   } finally {

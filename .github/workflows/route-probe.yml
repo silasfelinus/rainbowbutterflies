@@ -65,6 +65,9 @@ jobs:
         env:
           PROBE_SCREENSHOTS: artifacts/onboarding
 
+      - name: Verify gallery and dashboard sign-in
+        run: node utils/scripts/probeDashboardGallery.mjs
+
       - name: Retain isolated onboarding screenshots
         if: always()
         uses: actions/upload-artifact@v4
