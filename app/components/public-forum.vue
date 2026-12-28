@@ -719,6 +719,9 @@ function authorAvatar(post: ForumPost) {
 }
 
 .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 18px;
   border: 0;
@@ -867,11 +870,12 @@ function authorAvatar(post: ForumPost) {
     grid-template-columns: none;
     grid-template-rows: repeat(2, auto);
     grid-auto-flow: column;
-    grid-auto-columns: 9.6rem;
+    grid-auto-columns: 10.8rem;
     gap: 12px 10px;
     margin-inline: -12px;
     padding: 6px 12px 10px;
     overflow-x: auto;
+    scrollbar-width: none;
     scroll-snap-type: x proximity;
     scroll-padding-inline: 12px;
   }
