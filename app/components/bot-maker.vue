@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { BOT_KINDS, every, noPlaceReason, placeLabel, type BotDraft, type BotOptions, type BotSettings, type ForumRoom } from '~~/utils/collectiveContract'
+import { BOT_KINDS, noPlaceReason, pace, placeLabel, type BotDraft, type BotOptions, type BotSettings, type ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
 const props = defineProps<{ bot?: BotSettings; draft?: BotDraft }>()
@@ -244,7 +244,7 @@ async function save() {
             <div v-if="job.on" class="bm-job">
               <label class="co-field">How often
                 <select v-model.number="job.everyMinutes">
-                  <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ every(minutes) }}</option>
+                  <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ pace({ action: job.action, everyMinutes: minutes }) }}</option>
                 </select>
               </label>
               <label v-if="(options.actions[job.action]?.maxCount ?? 1) > 1" class="co-field">How many each time

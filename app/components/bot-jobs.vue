@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { every, noPlaceReason, placeLabel, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
+import { noPlaceReason, pace, placeLabel, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
 // One job for several of your bots at once.
@@ -92,7 +92,7 @@ async function send(body: typeof job | null) {
         </label>
         <label class="co-field">How often, each
           <select v-model.number="job.everyMinutes">
-            <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ every(minutes) }}</option>
+            <option v-for="minutes in options.intervals" :key="minutes" :value="minutes">{{ pace({ action: job.action, everyMinutes: minutes }) }}</option>
           </select>
         </label>
         <label v-if="most > 1" class="co-field">How many each time
