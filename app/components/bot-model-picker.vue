@@ -52,6 +52,6 @@ legend { padding: 0; margin-bottom: 4px; font-weight: 800; }
 .mp-chosen { display: grid; gap: 8px; }
 .mp-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 320px; overflow-y: auto; padding: 3px; }
 .mp-list .co-btn { max-width: 100%; overflow-wrap: anywhere; }
-.mp-list small { color: #625a7d; }
+.mp-list small { color: var(--muted); }
 .mp-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

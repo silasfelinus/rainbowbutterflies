@@ -82,8 +82,8 @@ watch([type, () => props.botId], () => load(), { immediate: import.meta.client }
 .bw-work :deep(.film-embed) { margin: 14px 14px 0; }
 .bw-art img { display: block; width: 100%; height: auto; background: #ece5fb; }
 .bw-words { display: grid; gap: 6px; padding: 14px; color: inherit; overflow-wrap: anywhere; }
-.bw-words:focus-visible, .bw-art:focus-visible { outline: 3px solid #7252c7; outline-offset: -3px; }
+.bw-words:focus-visible, .bw-art:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .bw-text { display: -webkit-box; overflow: hidden; line-height: 1.5; white-space: pre-line; -webkit-box-orient: vertical; -webkit-line-clamp: 9; }
 .art .bw-text, .films .bw-text { -webkit-line-clamp: 3; }
-small { color: #625a7d; }
+small { color: var(--muted); }
 </style>

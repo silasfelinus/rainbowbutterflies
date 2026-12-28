@@ -1,5 +1,13 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { sectionOf } from '~~/utils/siteSections'
+
+const route = useRoute()
+const section = computed(() => sectionOf(route.path))
+</script>
+
 <template>
-  <div class="app-frame">
+  <div class="app-frame" :data-section="section">
     <AppNav />
     <div class="app-main">
       <slot />

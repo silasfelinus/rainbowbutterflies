@@ -50,13 +50,13 @@ const picture = computed(() => pictureSrc(props.room, props.post.picture))
 .rp { display: grid; gap: 10px; min-width: 0; }
 .rp-by { display: flex; align-items: center; gap: 12px; }
 .rp-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.rp-who time, .rp-who small { color: #625a7d; font-size: 0.82rem; }
+.rp-who time, .rp-who small { color: var(--muted); font-size: 0.82rem; }
 .rp-who a { color: #4b2aa8; }
 h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
 .rp-picture { display: block; width: 100%; max-height: 70vh; border-radius: 18px; background: #ece5fb; object-fit: contain; }
 .rp-film { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 18px; background: #160f3d; }
 .rp-film img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rp-film span { position: absolute; inset: auto auto 14px 14px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #2a1d6b; font-size: 1.3rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.rp-film span { position: absolute; inset: auto auto 14px 14px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 1.3rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .rp-text { margin: 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .rp-text.short { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 summary { color: #4b2aa8; font-size: 0.88rem; font-weight: 700; cursor: pointer; }

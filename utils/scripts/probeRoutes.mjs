@@ -25,6 +25,7 @@ import { randomBytes } from 'node:crypto'
 import { buildRainbowSession, signCookiePayload } from '../authSessionContract.ts'
 import { existsSync, mkdirSync } from 'node:fs'
 import { malariaVibes } from '../../app/data/malariaVibes.ts'
+import { probeBotJobs } from './probeBotJobs.mjs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -519,6 +520,7 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('link', { name: 'Continue setup' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           await page.getByRole('button', { name: 'Generate API key', exact: true }).waitFor()
+          await probeBotJobs({ page, base, viewport, capture, fail })
           console.log(`ok dashboard ${viewport.name}: progress, keyboard, action links, historical heartbeat, revocation recovery`)
         } catch (error) {
           fail(`signed-in flow @ ${viewport.name}: ${String(error).slice(0, 1200)}`)
