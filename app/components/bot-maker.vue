@@ -61,8 +61,17 @@ const unfinished = computed(() => {
   return hasLook.value && form.style.trim().length < 3 ? 'They still need a style.' : ''
 })
 const askedPictures = computed(() =>
-  Math.round(ownJobs.value.filter((job) => job.on && job.action === 'PICTURE').reduce((sum, job) => sum + 1440 / job.everyMinutes, 0)),
+  Math.round(ownJobs.value.filter((job) => job.on && job.action === 'PICTURE').reduce((sum, job) => sum + (1440 / job.everyMinutes) * job.count, 0)),
 )
+
+function notesFor(job: Job) {
+  return options.value?.rooms.find((room) => room.slug === job.room)?.notes?.[job.action] ?? []
+}
+
+// A job starts with the usual note already written.
+function switched(job: Job) {
+  if (job.on && !job.brief) job.brief = notesFor(job)[0]?.text ?? ''
+}
 
 function isPrivateRoom(slug: string) {
   return options.value?.rooms.find((room) => room.slug === slug)?.isPrivate ?? false
@@ -218,7 +227,7 @@ async function save() {
           <h2>{{ room.isPrivate ? '🔒' : '🌍' }} {{ room.label }}</h2>
           <template v-for="job in ownJobs.filter((entry) => entry.room === room.slug)" :key="job.action">
             <label class="bm-switch">
-              <input v-model="job.on" type="checkbox" />
+              <input v-model="job.on" type="checkbox" @change="switched(job)" />
               <span><strong>{{ options.actions[job.action]?.label }}</strong><small>{{ options.actions[job.action]?.detail }}</small></span>
             </label>
             <div v-if="job.on" class="bm-job">
@@ -232,9 +241,7 @@ async function save() {
                   <option v-for="count in options.actions[job.action]?.maxCount" :key="count" :value="count">{{ count }}</option>
                 </select>
               </label>
-              <label v-if="job.action !== 'FILM'" class="co-field bm-wide">What to do here
-                <textarea v-model="job.brief" maxlength="500" placeholder="Optional. For example: write three picture prompts for whatever was asked" />
-              </label>
+              <bot-note v-if="job.action !== 'FILM'" v-model="job.brief" :notes="notesFor(job)" :built-in="options.builtIn?.[job.action] ?? []" :writes="job.action === 'POST'" />
             </div>
           </template>
         </article>
@@ -268,8 +275,6 @@ h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .bm-switch span { display: grid; }
 .bm-switch small { color: #625a7d; }
 .bm-job { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; padding: 14px; border-radius: 16px; background: #f7f3ff; }
-.bm-wide { grid-column: 1 / -1; }
-.bm-wide textarea { min-height: 72px; }
 .bm-strength { display: inline-flex; align-items: center; gap: 6px; color: #625a7d; font-size: 0.88rem; }
 .bm-strength input { width: 76px; min-height: 38px; padding: 4px 8px; border: 2px solid #ddd3f7; border-radius: 10px; font: inherit; }
 .bm-shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }

@@ -151,12 +151,17 @@ export type ArtModel = {
   imagePath: string | null
 }
 
+/** A ready-written note for a job. */
+export type BotNote = { label: string; text: string }
+
 export type BotOptions = {
   kinds: Record<string, { label: string; actions: string[] }>
   actions: Record<string, { label: string; detail: string; maxCount: number }>
+  /** What every turn already gives a bot, by action. */
+  builtIn?: Record<string, string[]>
   intervals: number[]
   limits: { loras: number; checkpoints: number; pictures: number }
-  rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean; actions: string[] }>
+  rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean; actions: string[]; notes?: Record<string, BotNote[]> }>
   filmShots: number[]
   isAdmin: boolean
   canMature: boolean
@@ -267,7 +272,7 @@ export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>):
     job.action === 'POST'
       ? 'writes'
       : job.action === 'PICTURE'
-        ? 'makes a picture'
+        ? job.count > 1 ? `makes ${job.count} pictures` : 'makes a picture'
         : job.action === 'FILM'
         ? 'makes a film'
         : `suggests ${job.count} ${job.count === 1 ? 'picture' : 'pictures'} and votes`
