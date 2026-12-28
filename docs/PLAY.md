@@ -1,34 +1,10 @@
-# Play: quests, badges, the Kind Arcade and daily games
+# Dashboard quests and badges
 
-Silas asked (2026-12-12) for Rainbow Butterflies to borrow from the Kind Robots
-games: its own doorway to the Kind Arcade, daily, weekly and evergreen quests,
-achievements, and the Kind Robots game pitches that work better as small web
-games here.
-
-## Pages
-
-| Path | What it is |
-| --- | --- |
-| `/play` | Launcher: quests, badges, arcade, daily games, what is coming |
-| `/play/quests` | Quest board: 3 daily, 3 weekly, 9 lifetime quests |
-| `/play/achievements` | Badge case: 17 lifetime milestones |
-| `/play/arcade` | Doorway to the Kind Arcade on Kind Robots (35 cabinets) |
-| `/play/daily-maze` | Daily Maze, one seeded maze per Pacific day |
-
-Short addresses `/arcade`, `/quests` and `/maze` redirect to these.
-
-## Quests
-
-- Engine: `utils/quests/` is copied from `kind_robots/utils/quests` so days
-  reset at midnight Pacific, weeks on Monday, and everyone gets the same offer
-  on the same day. Keep the copies in step.
-- Book and badges: `utils/rainbowQuests.ts`.
-- Counting: `app/plugins/quests.client.ts` counts page visits (once per day per
-  page), vibe pages and returning days; votes and shares count in
-  `useMalariaVotes` and the share sheet; arcade cabinets count when opened from
-  `/play/arcade`; the maze counts when solved.
-- Rule: no quest or badge asks for, or counts, a donation. The contract test
-  fails on wording about money.
+The account dashboard contains the quest board and badge case. The daily maze
+is still available from relevant quests and at /maze. Legacy Play and Arcade
+URLs redirect to the dashboard; there is no Arcade promotion or active Arcade
+quest. Existing sparkles and browser-local quest progress are not deleted.
+Quests never ask for or count donations.
 
 ### Where progress is kept
 
@@ -39,14 +15,6 @@ for signed-in players through `PUT /api/game-saves/:game`, but that route uses
 sync needs a Kind Robots change first. Kind Robots achievements
 (`POST /api/achievements/records`) do accept Rainbow's token, but each badge
 needs an `Achievement` row seeded in Kind Robots first. Both are follow-ups.
-
-## Kind Arcade
-
-`app/data/kindArcade.ts` mirrors `kind_robots/utils/arcade/games.ts`
-(`HALL_GAMES`). Cabinets open at `https://kindrobots.org/play/arcade?game=<slug>`;
-Chessweeper and Zuzu Showdown open at their own pages. The private Zuzu
-pinball preview is left out. The four cabinets about mosquitoes, nets,
-butterflies and rainbows lead the page.
 
 ## Web game picks from the Kind Robots pitches
 
@@ -64,7 +32,3 @@ mosquitoes or kindness.
 | Malaria Trivia Trail | Kind Trivia Trail (approved) | Later | Teaches the cause; needs ~200 checked questions |
 | Net Match | Robot Memory Match (rejected for KR) | Later | Tiny, phone friendly |
 | Sky Lantern Letters | Robot Sky Lantern Letters (rejected for KR) | Later | Kind notes people send each other |
-
-Left on Kind Robots: idle, music-toy and long games (Lantern Garden, Sound
-Garden, Paper Boat Regatta, Pocket Pet, Oracle) and every arcade cabinet,
-which Rainbow links to rather than copies.

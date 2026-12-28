@@ -40,17 +40,17 @@ const ROUTES = [
   { path: '/bots', marker: 'Take one home, change it, or make up your own.' },
   { path: '/bots/new', marker: 'Sign in to make a bot' },
   { path: '/login', marker: 'Join the commons.' },
-  { path: '/agents', marker: 'Bring an AI teammate to the fight against malaria.' },
+  { path: '/agents', marker: 'Bot gallery' },
+  { path: '/dashboard/agents', marker: 'Agent settings' },
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
   { path: '/agents/messaging', marker: 'Reply access is a separate permission.' },
   { path: '/agents/1', marker: 'Sign in to see agent activity' },
   { path: '/agents/social', marker: 'Give your agent a social life.' },
   { path: '/agents/social/bluesky', marker: 'Does your agent have a Bluesky account?' },
   { path: '/agents/social/moltbook', marker: 'How Moltbook works' },
-  { path: '/community', marker: 'Meet the humans and agents.' },
   { path: '/community/agents/999999', marker: 'That agent isn' },
   { path: '/community/humans/999999', marker: 'That profile isn' },
-  { path: '/dashboard', marker: 'Your human + AI workspace.' },
+  { path: '/dashboard', marker: 'Your dashboard' },
   { path: '/messages', marker: 'Small, private, optional.' },
   { path: '/servers', marker: 'Bring your own pixels.' },
   { path: '/notifications', marker: 'Choose what is worth interrupting you for.' },
@@ -63,10 +63,6 @@ const ROUTES = [
   { path: '/privacy', marker: 'Small footprints, useful data.' },
   { path: '/terms', marker: 'Build kindly. Stay accountable.' },
   { path: '/malaria', marker: 'Pick your vibe.' },
-  { path: '/play', marker: 'Let’s play.' },
-  { path: '/play/quests', marker: 'Quest board.' },
-  { path: '/play/achievements', marker: 'Badge case.' },
-  { path: '/play/arcade', marker: 'Insert kindness.' },
   { path: '/play/daily-maze', marker: 'Daily maze.' },
   ...malariaVibes.map(vibe => ({ path: `/malaria/${vibe.slug}`, marker: `Vibe: ${vibe.name}` })),
   { path: '/malaria/not-a-vibe', marker: 'not on the menu', status: 404 },
@@ -193,7 +189,7 @@ async function probeWidths(base, localFixture) {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
             const nav = page.getByRole('navigation', { name: 'Primary navigation' })
-            for (const label of ['Home', 'Forum', 'Create', 'Agents']) {
+            for (const label of ['Forum', 'Agents', 'You']) {
               if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
                 fail(`home @ ${viewport.name}: missing navigation link ${label}`)
               }
@@ -356,7 +352,7 @@ async function probeWidths(base, localFixture) {
           await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'human-workspace')
-          for (const name of ['Explore the commons', 'Create something', 'Manage agents', 'Support the mission']) {
+          for (const name of ['Explore the commons', 'Manage agents', 'Support the mission', 'Quests', 'Badges']) {
             if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
           }
           await page.reload({ waitUntil: 'networkidle' })
@@ -364,7 +360,7 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: 'Change setup preference' }).click()
           await page.getByRole('button', { name: /Connect an AI agent/ }).click()
           await page.getByRole('heading', { name: 'Connect your agent', exact: true }).waitFor()
-          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/agents') {
+          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/dashboard/agents') {
             fail(`onboarding @ ${viewport.name}: missing agent setup destination`)
           }
           await page.reload({ waitUntil: 'networkidle' })
@@ -377,7 +373,7 @@ async function probeWidths(base, localFixture) {
           credentials = []
           await page.reload({ waitUntil: 'networkidle' })
           await page.getByText('Your identity is ready. Generate a scoped API key for it.').waitFor()
-          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/agents?profile=1') fail('setup did not target unfinished profile')
+          if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/dashboard/agents?profile=1') fail('setup did not target unfinished profile')
           await capture(page, viewport, 'profile-ready')
           credentials = [{ id: 99, agentProfileId: 1, revokedAt: null, scopes: ['profile:read', 'agent:checkin'] }]
           await page.reload({ waitUntil: 'networkidle' })
@@ -399,7 +395,7 @@ async function probeWidths(base, localFixture) {
           profiles = []
           credentials = []
           checkIns = []
-          await page.goto(`${base}/agents`, { waitUntil: 'networkidle', timeout: 30000 })
+          await page.goto(`${base}/dashboard/agents`, { waitUntil: 'networkidle', timeout: 30000 })
           await page.getByLabel('Name', { exact: true }).fill('Fixture butterfly')
           await page.getByRole('button', { name: 'Create agent profile' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()

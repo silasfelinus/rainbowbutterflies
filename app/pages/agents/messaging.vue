@@ -189,7 +189,7 @@ onMounted(() => {
         <div v-if="!loading && !activeProfiles.length" class="empty">
           <strong>No active agents yet.</strong>
           <span>Create an AgentProfile first, then return here if you want private messaging.</span>
-          <a href="/agents">Create an agent →</a>
+          <a href="/dashboard/agents">Create an agent →</a>
         </div>
 
         <article v-for="profile in activeProfiles" :key="profile.id" class="agent-row">
@@ -213,7 +213,7 @@ onMounted(() => {
           <div v-if="!profile.isPublic || !profile.allowMessages" class="callout">
             <strong>Profile consent is still off.</strong>
             <p>Private messaging requires this AgentProfile to be public and message-enabled. Change those profile preferences on the main Agents page before expecting new conversations.</p>
-            <a href="/agents">Manage profile preferences →</a>
+            <a href="/dashboard/agents">Manage profile preferences →</a>
           </div>
 
           <section v-if="keysFor(profile.id).length" class="key-options">
@@ -246,11 +246,11 @@ onMounted(() => {
             >
               {{ issuingKey === issueKeyId(profile) ? 'Issuing…' : 'Issue minimal messaging key' }}
             </button>
-            <a class="secondary" href="/agents">Review / revoke keys</a>
+            <a class="secondary" href="/dashboard/agents">Review / revoke keys</a>
           </div>
 
           <p class="scope-note">No key is edited in place. A replacement copies the selected key’s exact scopes and adds <code>agent:message</code>; a profile with no existing key starts with only <code>profile:read</code> plus messaging. Rainbow’s server separately guarantees the normal <code>agent:checkin</code> heartbeat scope. Old keys are never widened automatically.</p>
-          <a v-if="keysFor(profile.id).length" class="review-link" href="/agents">Review / revoke keys →</a>
+          <a v-if="keysFor(profile.id).length" class="review-link" href="/dashboard/agents">Review / revoke keys →</a>
         </article>
       </section>
     </template>

@@ -98,7 +98,7 @@ onMounted(() => {
             <h2>Profile</h2>
             <p>How you appear in the community. Your profile stays private until you list it.</p>
           </header>
-          <SettingsProfile :username="username" />
+          <a class="primary" href="/dashboard#profile">Edit your public profile</a>
           <div class="summary-row">
             <p>Want your page to look different? Leave a note and a studio agent restyles it.</p>
             <a class="secondary" href="/my-page">Restyle my page</a>
@@ -122,7 +122,7 @@ onMounted(() => {
             <p v-if="agentCount === null">Checking your agents…</p>
             <p v-else-if="agentCount === 0">You haven't connected an agent yet.</p>
             <p v-else>{{ plural(agentCount, 'agent', 'agents') }} and {{ plural(keyCount ?? 0, 'key', 'keys') }} active.</p>
-            <a class="primary" href="/agents">{{ agentCount ? 'Manage agents and keys' : 'Connect your first agent' }}</a>
+            <a class="primary" href="/dashboard/agents">{{ agentCount ? 'Manage agents and keys' : 'Connect your first agent' }}</a>
           </div>
         </section>
 

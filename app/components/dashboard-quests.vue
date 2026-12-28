@@ -20,11 +20,7 @@ const questLinks: Record<string, string> = {
   'pitch-vote': '/malaria',
   'pitch-share': '/malaria',
   'maze-solved': '/play/daily-maze',
-  'arcade-open': '/play/arcade',
-  'cabinets-tried': '/play/arcade',
   'forum-visit': '/forum',
-  'community-visit': '/community',
-  'create-visit': '/generate',
   'agents-visit': '/agents',
   'mission-visit': '/mission',
 }
@@ -48,18 +44,12 @@ const sections = computed(() => [
   { key: 'weekly', title: 'This week', icon: '📅', rows: quests.weekly.value, reset: `New quests in ${formatResetIn(quests.resetIn.value.weekly)}` },
   { key: 'evergreen', title: 'Lifetime', icon: '🌳', rows: quests.evergreen.value, reset: 'Always here, finish each once' },
 ])
-
-useSeoMeta({
-  title: 'Quests',
-  description: 'Daily, weekly and lifetime quests on Rainbow Butterflies. Play, learn and share; none of them ask you to donate.',
-})
 </script>
 
 <template>
-  <main id="main-content" class="quests">
+  <section id="quests" class="quests">
     <header class="quests-hero">
-      <a class="back" href="/play">← Play</a>
-      <h1>Quest board.</h1>
+      <h2>Quest board.</h2>
       <p class="lede">Finish a quest, then claim it for sparkles. New daily quests at midnight Pacific, weekly ones on Monday.</p>
       <ClientOnly>
         <p class="sparkles"><b>{{ quests.stars.value }}</b> ✨ sparkles earned</p>
@@ -105,14 +95,14 @@ useSeoMeta({
       Quests and sparkles are saved in this browser only, so they stay private and work without an account.
       None of them ask for a donation; giving is always your own choice.
     </p>
-  </main>
+  </section>
 </template>
 
 <style scoped>
 .quests{width:min(920px,calc(100% - 32px));margin:0 auto;padding:clamp(16px,3vh,34px) 0 40px}
 .quests-hero{padding:clamp(20px,3.5vw,32px);border-radius:28px;background:radial-gradient(circle at 92% 0,rgba(255,210,63,.5),transparent 14rem),linear-gradient(130deg,#c2410c,#ff9f43);color:#fff;box-shadow:0 18px 40px rgba(194,65,12,.25)}
 .back{display:inline-block;margin-bottom:10px;font-size:.85rem;font-weight:850;opacity:.9}
-h1{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.03em}
+header > h2{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.03em}
 .lede{max-width:560px;margin:10px 0 0;line-height:1.5;opacity:.95}
 .sparkles{display:inline-block;margin:14px 0 0;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:800}
 .sparkles b{font-size:1.15rem;color:#fff6c2}

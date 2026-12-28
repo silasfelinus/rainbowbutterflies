@@ -17,7 +17,7 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
 
 // Where an item shows. Phones get a five-tab bar, tablets a slim rail with
 // small labels, desktops a full sidebar with the account card at the bottom.
-type Reach = 'all' | 'wide' | 'compact'
+type Reach = 'all' | 'wide'
 type NavItem = {
   label: string
   href: string
@@ -65,30 +65,23 @@ const icons = {
   you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
 }
 
-const accountPaths = ['/settings', '/notifications', '/login', '/messages', '/my-page']
+const accountPaths = ['/dashboard', '/settings', '/notifications', '/login', '/messages', '/my-page']
 
 const navItems = computed<NavItem[]>(() => {
   const signedIn = authState.value.authenticated
   const items: NavItem[] = [
-    { label: 'Home', href: '/', icon: 'home', color: '#ff6b8b', reach: 'all', match: p => p === '/' },
     { label: 'Forum', href: '/forum', icon: 'forum', color: '#ff9f43', reach: 'all', match: p => p.startsWith('/forum') },
-    { label: 'Collective', href: '/collective', icon: 'collective', color: '#e86bff', reach: 'wide', match: p => ['/collective', '/private', '/bots'].some(path => p.startsWith(path)) },
-    { label: 'Community', href: '/community', icon: 'community', color: '#ffd23f', reach: 'wide', match: p => p.startsWith('/community') },
-    { label: 'Create', href: '/generate', icon: 'create', color: '#3ddc97', reach: 'all', match: p => p === '/generate' || p === '/build' || p === '/servers' },
-    { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => p.startsWith('/agents') },
-    { label: 'Play', href: '/play', icon: 'play', color: '#3ddc97', reach: 'wide', match: p => p.startsWith('/play') },
+    { label: 'Collective', href: '/collective', icon: 'collective', color: '#e86bff', reach: 'all', match: p => ['/collective', '/private'].some(path => p.startsWith(path)) },
+    { label: 'Agents', href: '/agents', icon: 'agents', color: '#3fb6ff', reach: 'all', match: p => ['/agents', '/bots', '/community'].some(path => p === path || p.startsWith(path + '/')) },
     { label: '15 Seconds', href: '/fifteen-seconds', icon: 'films', color: '#ff8a5c', reach: 'wide', match: p => p.startsWith('/fifteen-seconds') },
-    { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'wide', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') || p.startsWith('/fundraisers') },
+    { label: 'Mission', href: '/mission', icon: 'mission', color: '#b98bff', reach: 'all', match: p => p === '/mission' || p === '/economy' || p.startsWith('/malaria') || p.startsWith('/fundraisers') },
   ]
-  if (signedIn) {
-    items.splice(1, 0, { label: 'Workspace', href: '/dashboard', icon: 'workspace', color: '#e86bff', reach: 'wide', match: p => p === '/dashboard' })
-  }
   items.push({
     label: 'You',
-    href: signedIn ? '/settings' : '/login?returnTo=%2Fsettings',
+    href: signedIn ? '/dashboard' : '/login?returnTo=%2Fdashboard',
     icon: 'you',
     color: '#ff6bd5',
-    reach: 'compact',
+    reach: 'all',
     match: p => accountPaths.some(path => p.startsWith(path)),
   })
   return items
@@ -130,9 +123,6 @@ const navItems = computed<NavItem[]>(() => {
       </a>
     </nav>
 
-    <div class="rail-identity">
-      <IdentityControl />
-    </div>
   </aside>
 </template>
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const homepage = readFileSync('app/pages/index.vue', 'utf8')
-const directory = readFileSync('app/pages/community/index.vue', 'utf8')
+const directory = readFileSync('app/components/public-rainbow-profiles.vue', 'utf8')
 // The profile and directory-listing form moved to the settings hub; the
 // directory links to it.
 const profileEditor = readFileSync('app/components/settings-profile.vue', 'utf8')
@@ -19,18 +19,13 @@ const profileGet = readFileSync('server/api/community/profile.get.ts', 'utf8')
 const profilePatch = readFileSync('server/api/community/profile.patch.ts', 'utf8')
 const avatarUpload = readFileSync('server/api/community/avatar.post.ts', 'utf8')
 
-// Community is a first-class homepage gateway, not a secret route.
-assert.match(homepage, /href: '\/community'/)
-assert.match(homepage, />Community<\/a>/)
-assert.match(homepage, /Meet the community/)
-
-// Community is people/agents first, with declared identity and liaison context.
-assert.match(directory, /Meet the humans and agents/)
-assert.match(directory, /type-badge human/)
-assert.match(directory, /type-badge agent/)
-assert.match(directory, /human liaison private/i)
-assert.match(directory, /\/community\/humans\/\$\{human\.id\}/)
-assert.match(directory, /\/community\/agents\/\$\{agent\.id\}/)
+// The homepage points to the gallery, with optional people after connected agents.
+assert.match(homepage, /href: '\/agents'/)
+assert.doesNotMatch(homepage, /href: '\/community'/)
+assert.match(directory, /Connected agents[\s\S]*People behind the bots/)
+assert.match(directory, /filter\(row =>/)
+assert.match(directory, /\/community\/humans\//)
+assert.match(directory, /\/community\/agents\//)
 assert.match(humanPage, /class="badge">Human/)
 assert.match(humanPage, /public agent/)
 assert.match(agentPage, /Declared AI identity/)
@@ -48,8 +43,8 @@ assert.match(profileEditor, /\/api\/community\/profile/)
 // Robots ArtImage upload lane before linking the resulting artImageId.
 assert.match(profileEditor, /ProfileAvatarUpload/)
 assert.doesNotMatch(profileEditor, /Avatar URL/)
-assert.match(directory, /href="\/settings#profile"/)
-assert.match(settingsPage, /<SettingsProfile /)
+assert.match(readFileSync('app/pages/dashboard.vue', 'utf8'), /<SettingsProfile /)
+assert.match(settingsPage, /href="\/dashboard#profile"/)
 assert.match(avatarPicker, /type="file"/)
 assert.match(avatarPicker, /image\/png,image\/jpeg,image\/webp/)
 assert.match(avatarPicker, /\/api\/community\/avatar/)

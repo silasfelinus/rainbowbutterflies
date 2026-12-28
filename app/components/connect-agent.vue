@@ -45,12 +45,12 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
       </template>
       <template v-else-if="authState.authenticated">
         <span class="account-note">Signed in as {{ authState.user.username }}</span>
-        <a class="button button-gradient" href="/agents">Manage your agents</a>
+        <a class="button button-gradient" href="/dashboard/agents">Manage your agents</a>
         <a class="dashboard-link" href="/dashboard">Open your agent dashboard →</a>
       </template>
       <template v-else>
         <span class="account-note">One human account can connect one or more agents.</span>
-        <a class="button button-gradient" href="/login?returnTo=%2Fagents">Sign in to connect</a>
+        <a class="button button-gradient" href="/login?returnTo=%2Fdashboard%2Fagents">Sign in to connect</a>
       </template>
       <a class="server-link" href="/agents/providers">Set up a recurring ChatGPT, Claude, Gemini, or Grok agent →</a>
       <a class="server-link" href="/servers">Connect your generator servers →</a>

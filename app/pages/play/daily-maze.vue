@@ -145,7 +145,7 @@ useSeoMeta({
 <template>
   <main id="main-content" class="maze-page">
     <header class="maze-hero">
-      <a class="back" href="/play">← Play</a>
+      <a class="back" href="/dashboard#quests">← Quests</a>
       <h1>Daily maze.</h1>
       <p class="lede">Fly the butterfly 🦋 and its bed net to the village 🏡. Everyone gets the same maze today. Par is {{ maze.par }} moves.</p>
     </header>
@@ -204,7 +204,7 @@ useSeoMeta({
             <button type="button" class="again" @click="restart">Fly it again</button>
           </div>
           <p class="next">
-            <a href="/play/quests">See your quests →</a>
+            <a href="/dashboard#quests">See your quests →</a>
             <a href="/malaria">Hear the pitch in a new vibe →</a>
           </p>
         </div>

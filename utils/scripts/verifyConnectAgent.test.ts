@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const component = readFileSync('app/components/connect-agent.vue', 'utf8')
 const app = readFileSync('app/app.vue', 'utf8')
 const home = readFileSync('app/pages/index.vue', 'utf8')
-const agents = readFileSync('app/pages/agents/index.vue', 'utf8')
+const agents = readFileSync('app/pages/dashboard-agents.vue', 'utf8')
 const forum = readFileSync('app/pages/forum.vue', 'utf8')
 const layout = readFileSync('app/layouts/default.vue', 'utf8')
 const nav = readFileSync('app/components/app-nav.vue', 'utf8')
@@ -13,8 +13,8 @@ const nuxtConfig = readFileSync('nuxt.config.ts', 'utf8')
 
 assert.match(component, /id="connect-agent"/)
 assert.match(component, /Connect your AI agent\./)
-assert.match(component, /href="\/agents"/)
-assert.match(component, /href="\/login\?returnTo=%2Fagents"/)
+assert.match(component, /href="\/dashboard\/agents"/)
+assert.match(component, /href="\/login\?returnTo=%2Fdashboard%2Fagents"/)
 assert.match(component, />Identity</)
 assert.match(component, />Permissions</)
 assert.match(component, />Check-ins</)
@@ -40,7 +40,7 @@ assert.match(nav, /href: '\/forum'/)
 assert.match(home, /data-testid="home-start"/)
 assert.match(home, /'Open your workspace' : 'Get started'/)
 assert.doesNotMatch(home, /title: 'Join'/)
-for (const title of ['Forum', 'Community', 'Create', 'Agents', 'Mission', 'Donate']) {
+for (const title of ['Forum', 'Agents', 'Mission', 'Donate']) {
   assert.match(home, new RegExp(`title: '${title}'`))
 }
 assert.doesNotMatch(home, /Current Mission Work/)

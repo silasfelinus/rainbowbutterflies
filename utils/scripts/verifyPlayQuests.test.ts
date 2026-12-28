@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { arcadeCabinets, arcadeCabinetUrl, arcadeHallUrl } from '../../app/data/kindArcade.ts'
 import { dailyGames, plannedGames } from '../../app/data/playGames.ts'
 import { malariaVibes } from '../../app/data/malariaVibes.ts'
 import { dailyMaze, isAtVillage, mazeShareText, moveInMaze, type Direction } from '../dailyMaze.ts'
@@ -72,14 +71,9 @@ assert.equal(pageMetric('/forumx'), null)
 assert.equal(vibeFromPath('/malaria/punk'), 'punk')
 assert.equal(vibeFromPath('/malaria/not-a-vibe'), null)
 
-// ---- Kind Arcade ----
-assert.ok(arcadeCabinets.length >= 30, 'link the whole hall, not a sample')
-assert.equal(new Set(arcadeCabinets.map(cabinet => cabinet.slug)).size, arcadeCabinets.length)
-assert.ok(arcadeCabinets.some(cabinet => cabinet.slug === 'kind-pinball' && cabinet.mission), 'AMI Village Rescue leads the mission row')
-assert.ok(!arcadeCabinets.some(cabinet => cabinet.slug === 'zuzu-pinball'), 'private previews stay off Rainbow')
-assert.equal(arcadeHallUrl('https://kindrobots.org/'), 'https://kindrobots.org/play/arcade')
-assert.equal(arcadeCabinetUrl('https://kindrobots.org', arcadeCabinets.find(c => c.slug === 'butterfly-blaster')!), 'https://kindrobots.org/play/arcade?game=butterfly-blaster')
-assert.equal(arcadeCabinetUrl('https://kindrobots.org', arcadeCabinets.find(c => c.slug === 'zuzu-showdown')!), 'https://kindrobots.org/play/zuzu-showdown')
+// Retired items do not enter the rotation or badge board.
+assert.ok(allQuests.every(quest => !/arcade|cabinets|create-visit/.test(quest.metric)))
+assert.ok(rainbowBadges.every(badge => !/arcade|cabinets/.test(badge.metric)))
 
 // ---- Daily maze ----
 const maze = dailyMaze('2026-12-12')
@@ -111,24 +105,20 @@ assert.equal(moveInMaze(maze, 0, 0, 'up'), null, 'the outer wall holds')
 assert.match(mazeShareText('2026-12-12', 30, 30), /perfect/)
 assert.doesNotMatch(mazeShareText('2026-12-12', 30, 30), /https?:/, 'result text carries no tracking link')
 
-// ---- Pages ----
-const pages = ['index', 'quests', 'achievements', 'arcade', 'daily-maze']
-for (const name of pages) {
-  const file = `app/pages/play/${name}.vue`
-  assert.ok(existsSync(file), `${file} is missing`)
-  const source = readFileSync(file, 'utf8')
-  assert.match(source, /<main id="main-content"/, `${file} needs a main landmark`)
-  assert.match(source, /prefers-reduced-motion/, `${file} must respect reduced motion`)
-  assert.match(source, /@media\(max-width/, `${file} must fit phones`)
+// ---- Dashboard and navigation ----
+for (const name of ['dashboard-quests', 'dashboard-badges']) {
+  const source = readFileSync('app/components/' + name + '.vue', 'utf8')
+  assert.match(source, /<section id=/)
+  assert.match(source, /prefers-reduced-motion/)
 }
-const arcadePage = readFileSync('app/pages/play/arcade.vue', 'utf8')
-assert.match(arcadePage, /config\.public\.kindRobotsUrl/, 'arcade links come from the Kind Robots address in config')
-assert.match(arcadePage, /rel="noopener noreferrer"/)
-assert.doesNotMatch(arcadePage, /https?:\/\//, 'no hardcoded addresses in the arcade page')
+const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
+assert.match(dashboard, /<DashboardQuests\s*\/>/)
+assert.match(dashboard, /<DashboardBadges\s*\/>/)
 const nav = readFileSync('app/components/app-nav.vue', 'utf8')
-assert.match(nav, /label: 'Play', href: '\/play'/)
+assert.doesNotMatch(nav, /label: '(Home|Play|Create|Community|Workspace)'/)
 const home = readFileSync('app/pages/index.vue', 'utf8')
-assert.match(home, /data-testid="home-play" href="\/play"/)
+assert.doesNotMatch(home, /home-play|Kind Arcade/)
+assert.ok(!existsSync('app/pages/play/arcade.vue'))
 assert.match(readFileSync('app/components/malaria/share-sheet.vue', 'utf8'), /quests\.record\('pitch-share'\)/)
 assert.match(readFileSync('app/composables/useMalariaVotes.ts', 'utf8'), /quests\.record\('pitch-vote'\)/)
 

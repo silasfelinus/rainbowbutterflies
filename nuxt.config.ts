@@ -9,8 +9,13 @@ export default defineNuxtConfig({
   css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css', '~~/assets/css/collective.css'],
   // Short addresses people can type or say out loud.
   routeRules: {
-    '/arcade': { redirect: '/play/arcade' },
-    '/quests': { redirect: '/play/quests' },
+    '/arcade': { redirect: '/dashboard' },
+    '/play/arcade': { redirect: '/dashboard' },
+    '/play': { redirect: '/dashboard' },
+    '/play/quests': { redirect: '/dashboard#quests' },
+    '/play/achievements': { redirect: '/dashboard#badges' },
+    '/community': { redirect: '/agents' },
+    '/quests': { redirect: '/dashboard#quests' },
     '/maze': { redirect: '/play/daily-maze' },
     '/15': { redirect: '/fifteen-seconds' },
   },

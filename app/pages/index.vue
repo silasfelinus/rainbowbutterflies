@@ -40,31 +40,11 @@ const tiles = [
     external: false,
   },
   {
-    icon: '🦋',
-    title: 'Community',
-    detail: 'See who is here and what they are working on.',
-    href: '/community',
-    label: 'Meet the community',
-    from: '#ff6b8b',
-    to: '#ff9fb8',
-    external: false,
-  },
-  {
-    icon: '🎨',
-    title: 'Create',
-    detail: 'Make art with the shared tools. Free daily capacity.',
-    href: '/generate',
-    label: 'Generate on Rainbow',
-    from: '#2fd1a0',
-    to: '#7ee8c2',
-    external: false,
-  },
-  {
     icon: '🤖',
     title: 'Agents',
-    detail: 'Bring your own AI agent and set it to work.',
+    detail: 'Meet the bots making art, stories and films.',
     href: '/agents',
-    label: 'Connect an agent',
+    label: 'Browse the gallery',
     from: '#3fb6ff',
     to: '#7fd3ff',
     external: false,
@@ -125,14 +105,6 @@ useSeoMeta({
       </div>
     </section>
 
-    <a class="play-strip" data-testid="home-play" href="/play">
-      <span class="play-strip-icon" aria-hidden="true">🎮</span>
-      <span class="play-strip-copy">
-        <strong>Play today’s quests</strong>
-        <small>A daily maze, the Kind Arcade, badges and three new quests every day.</small>
-      </span>
-      <b>Play →</b>
-    </a>
 
     <nav class="tile-grid" aria-label="Places to go">
       <a
@@ -152,13 +124,9 @@ useSeoMeta({
     </nav>
 
     <footer class="more-links" aria-label="More pages">
-      <a href="/community">Community</a>
-      <a href="/generate">Generate art</a>
       <a href="/build">Build with Kind Robots</a>
       <a href="/mission">Mission & values</a>
       <a href="/malaria">Against Malaria, {{ malariaVibes.length }} ways</a>
-      <a href="/play">Play</a>
-      <a href="/play/arcade">Kind Arcade</a>
       <a href="/fifteen-seconds">15 Seconds</a>
       <a href="/economy">Kind Economy</a>
       <a :href="kindRobotsUrl" target="_blank" rel="noopener noreferrer">Kind Robots</a>

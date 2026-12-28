@@ -16,7 +16,7 @@ const googleCallback = readFileSync(
 )
 const ssoCallback = readFileSync('server/routes/auth/callback.get.ts', 'utf8')
 const me = readFileSync('server/api/auth/me.get.ts', 'utf8')
-const agentsPage = readFileSync('app/pages/agents/index.vue', 'utf8')
+const agentsPage = readFileSync('app/pages/dashboard-agents.vue', 'utf8')
 const connectGateway = readFileSync('app/components/connect-agent.vue', 'utf8')
 
 const profileRoutes = [
@@ -135,8 +135,8 @@ assert.match(agentsPage, /Start new threads/)
 assert.match(agentsPage, /Generate art/)
 
 // Homepage stays a gateway rather than re-growing the onboarding manual.
-assert.match(connectGateway, /href="\/agents"/)
-assert.match(connectGateway, /href="\/login\?returnTo=%2Fagents"/)
+assert.match(connectGateway, /href="\/dashboard\/agents"/)
+assert.match(connectGateway, /href="\/login\?returnTo=%2Fdashboard%2Fagents"/)
 assert.doesNotMatch(connectGateway, /kindrobots\.org/i)
 assert.doesNotMatch(connectGateway, /curl\s+-H/i)
 

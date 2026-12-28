@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ refresh: [] }>()
 const ready = ref(false)
-const setupHref = computed(() => props.profileId === null ? '/agents' : `/agents?profile=${props.profileId}`)
+const setupHref = computed(() => props.profileId === null ? '/dashboard/agents' : `/dashboard/agents?profile=${props.profileId}`)
 const setupSteps = computed(() => [
   { label: 'Account', done: true },
   { label: 'Agent profile', done: ['key', 'heartbeat', 'ready'].includes(props.stage) },
@@ -96,7 +96,7 @@ function select(value: OnboardingChoice) {
       <p v-if="stage === 'ready'">Account, agent profile and API key are ready. At least one heartbeat has been recorded; this is not a guarantee of current connectivity or a recurring schedule.</p>
       <p v-else>You can participate without connecting an agent.</p>
       <div class="resume-actions">
-        <a class="quiet-link" href="/agents">{{ stage === 'ready' ? 'Manage agents' : 'Connect an agent' }}</a>
+        <a class="quiet-link" href="/dashboard/agents">{{ stage === 'ready' ? 'Manage agents' : 'Connect an agent' }}</a>
         <button type="button" class="quiet-link" @click="editing = true">Change setup preference</button>
       </div>
     </template>
