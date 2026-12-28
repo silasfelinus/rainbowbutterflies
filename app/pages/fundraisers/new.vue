@@ -29,6 +29,6 @@ useSeoMeta({ title: 'Share a fundraiser · Rainbow Butterflies', robots: 'noinde
 .frn-signin span{font-size:2.6rem}
 .frn-signin h2{margin:0;color:var(--ink)}
 .frn-signin p{max-width:460px;margin:0;color:var(--muted);line-height:1.55}
-.frn-signin a{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:16px;background:linear-gradient(135deg,var(--tone),var(--tone));color:#fff;font-weight:900;text-decoration:none}
+.frn-signin a{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:16px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);font-weight:900;text-decoration:none}
 .frn-signin a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style>

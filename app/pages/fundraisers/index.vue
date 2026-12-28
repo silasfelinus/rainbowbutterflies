@@ -75,7 +75,7 @@ useSeoMeta({
 <style scoped>
 .frl-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .frl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:2px solid var(--line-strong);border-radius:16px;background:#fff;color:var(--accent);font-weight:900;text-decoration:none}
-.frl-btn.primary{border-color:transparent;background:linear-gradient(135deg,var(--tone),var(--tone));color:#fff;box-shadow:0 10px 26px rgba(150, 50, 90, 0.3)}
+.frl-btn.primary{border-color:transparent;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);box-shadow:0 4px 0 var(--edge)}
 .frl-btn:focus-visible,.frl-filters button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .frl-safe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .frl-safe div{display:grid;gap:4px;padding:16px;border-radius:20px;background:rgba(255,255,255,.85);box-shadow:0 10px 30px rgba(150, 50, 90, 0.06)}

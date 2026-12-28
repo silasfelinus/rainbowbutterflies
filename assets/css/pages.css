@@ -64,3 +64,11 @@
 .app-frame main:not(.agents-shell) :is(.kicker, .section-kicker, .card-kicker):has(+ :is(h1, h2)) {
   display: none;
 }
+
+/* On the bright card itself the button is white, or it would blend in. */
+.app-frame main .co-hero .co-btn.primary,
+.app-frame main .hero .primary:not(.co-btn),
+.app-frame main .frs-hero .frl-btn.primary {
+  background: #fff;
+  color: var(--ink);
+}

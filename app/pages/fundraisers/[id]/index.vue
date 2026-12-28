@@ -180,7 +180,7 @@ useSeoMeta({
 .frd-facts div{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--tint)}
 .frd-facts dt{color:var(--muted);font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 .frd-facts dd{margin:0;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
-.frd-donate{display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 20px;border-radius:20px;background:linear-gradient(135deg,var(--tone),var(--tone));color:#fff;font-size:1.1rem;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 12px 30px rgba(150, 50, 90, 0.35)}
+.frd-donate{display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 20px;border-radius:20px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);font-size:1.1rem;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 12px 30px rgba(150, 50, 90, 0.35)}
 .frd-muted{margin:0;color:var(--muted);font-size:.85rem;line-height:1.55}
 .frd-muted a{color:var(--accent);font-weight:800}
 .frd-report{padding-top:10px;border-top:1px solid var(--line)}

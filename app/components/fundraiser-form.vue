@@ -297,7 +297,7 @@ async function send() {
 .fr-alert{padding:12px 14px;border:1px solid #efd2d2;border-radius:14px;background:#fff5f4;color:#8b4e55;font-size:.88rem;line-height:1.5}
 .fr-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 .fr-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:2px solid var(--line-strong);border-radius:16px;background:#fff;color:var(--accent);font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
-.fr-btn.primary{border-color:transparent;background:linear-gradient(135deg,var(--tone),var(--tone));color:#fff;box-shadow:0 10px 26px rgba(150, 50, 90, 0.3)}
+.fr-btn.primary{border-color:transparent;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);box-shadow:0 4px 0 var(--edge)}
 .fr-btn:disabled{opacity:.6;cursor:wait}
 .fr-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .fr-done{justify-items:center;padding:32px 22px;border-radius:28px;background:rgba(255,255,255,.94);text-align:center;box-shadow:0 16px 44px rgba(150, 50, 90, 0.08)}

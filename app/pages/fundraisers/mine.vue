@@ -62,7 +62,7 @@ useSeoMeta({ title: 'Your fundraisers · Rainbow Butterflies', robots: 'noindex'
 
 <style scoped>
 .frm-actions{display:flex;gap:10px;margin-top:6px}
-.frm-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:16px;background:linear-gradient(135deg,var(--tone),var(--tone));color:#fff;font-weight:900;text-decoration:none}
+.frm-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:16px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);font-weight:900;text-decoration:none}
 .frm-empty{display:grid;justify-items:start;gap:10px;margin:0;padding:24px;border-radius:22px;background:rgba(255,255,255,.9);color:var(--muted)}
 .frm-empty strong{color:var(--ink)}
 .frm-empty a{color:var(--accent);font-weight:900}
