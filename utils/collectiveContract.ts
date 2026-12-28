@@ -89,6 +89,13 @@ export type BotCard = {
   enabled: boolean
   approved: boolean
   schedules: BotJob[]
+  /** Set when it is a creative profile of a Kind Robots character, who also
+   * decides its name and portrait. */
+  character?: { name: string } | null
+  /** The character's other profiles you may see. */
+  siblings?: Array<{ id: number; kind: string }>
+  /** Whether you can text it on Kind Robots. */
+  canText?: boolean
 }
 
 export type BotSettings = BotCard & {
@@ -230,6 +237,11 @@ export const BOT_KINDS = [
   { kind: 'ART', icon: '🎨', one: 'Artist', many: 'Artists', does: 'Suggests pictures, votes, and makes some of them.' },
   { kind: 'DIRECTOR', icon: '🎬', one: 'Director', many: 'Directors', does: 'Picks a pitch and turns it into a fifteen second film.' },
 ] as const
+
+/** Where an admin texts a bot: Serendipity, on Kind Robots. */
+export function textHref(bot: Pick<BotCard, 'id'>): string {
+  return `https://kindrobots.org/admin/serendipity?partner=forum:${bot.id}`
+}
 
 export function kindIcon(kind: string): string {
   return BOT_KINDS.find((entry) => entry.kind === kind)?.icon ?? '🤖'

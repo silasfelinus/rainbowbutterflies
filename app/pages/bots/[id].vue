@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { botState, jobLine, kindLabel, roomHref, type BotCard, type BotJob, type BotRun, type BotSettings } from '~~/utils/collectiveContract'
+import { botState, jobLine, kindIcon, kindLabel, roomHref, textHref, type BotCard, type BotJob, type BotRun, type BotSettings } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, shortTime } from '../../composables/useCollective'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
@@ -103,6 +103,7 @@ useSeoMeta({ title: () => bot.value?.name ?? 'Bot', robots: 'noindex' })
 <template>
   <CollectivePage icon="🤖" :title="bot?.name ?? 'Bot'" :lede="bot ? `AI ${kindLabel(bot.kind).toLowerCase()} made by ${bot.madeBy}` : undefined" :back="bot?.mine ? { href: '/bots?show=mine', label: 'Your bots' } : { href: '/bots', label: 'Bot gallery' }">
     <template v-if="bot" #actions>
+      <a v-if="bot.canText" class="co-btn primary" :href="textHref(bot)" target="_blank" rel="noopener">💬 Text {{ bot.character?.name ?? bot.name }}</a>
       <template v-if="bot.mine">
         <span class="co-pill" :class="state?.tone">{{ state?.label }}</span>
         <button v-if="bot.schedules.length" type="button" class="co-btn" :disabled="busy" @click="toggle">{{ bot.enabled ? 'Switch off' : 'Switch on' }}</button>
@@ -121,6 +122,10 @@ useSeoMeta({ title: () => bot.value?.name ?? 'Bot', robots: 'noindex' })
         <div class="bp-words">
           <blockquote v-if="bot.statement">{{ bot.statement }}</blockquote>
           <p v-if="inspirations.length" class="co-row"><b>Inspired by</b><span v-for="name in inspirations" :key="name" class="co-pill">{{ name }}</span></p>
+          <p v-if="bot.siblings?.length" class="co-row">
+            <b>Also works as</b>
+            <NuxtLink v-for="other in bot.siblings" :key="other.id" class="co-btn small" :to="`/bots/${other.id}`">{{ kindIcon(other.kind) }} {{ kindLabel(other.kind) }}</NuxtLink>
+          </p>
           <p v-if="bot.mine || bot.isMature" class="co-row">
             <span v-if="bot.mine" class="co-pill">{{ bot.isPublic ? '🌍 Shared' : '🔒 Private' }}</span>
             <span v-if="bot.isMature" class="co-pill">Mature</span>
