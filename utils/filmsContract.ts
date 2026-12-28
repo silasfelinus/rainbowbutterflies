@@ -18,7 +18,17 @@ export type Film = {
   shots: string[]
 }
 
-export type FilmShelf = { available: boolean; films: Film[]; next: number | null }
+/** The film being made right now, or how the newest try ended. */
+export type FilmNow = {
+  state: 'MAKING' | 'STOPPED'
+  director: string
+  directorId: number | null
+  step: string
+  done: number
+  total: number
+}
+
+export type FilmShelf = { available: boolean; films: Film[]; next: number | null; now?: FilmNow | null }
 
 function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -33,6 +43,23 @@ function mediaPath(value: unknown, id: number): string | null {
 function forumPath(value: unknown): string | null {
   const id = /^https:\/\/rainbowbutterflies\.org\/forum\?thread=(\d+)$/.exec(text(value, 120))?.[1]
   return id ? `/forum?thread=${id}` : null
+}
+
+export function readFilmNow(value: unknown): FilmNow | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Record<string, unknown>
+  const progress = (row.progress ?? {}) as Record<string, unknown>
+  const director = text(row.director, 200)
+  if (!director || (row.state !== 'MAKING' && row.state !== 'STOPPED')) return null
+  const count = (amount: unknown) => (Number.isSafeInteger(amount) && Number(amount) > 0 ? Number(amount) : 0)
+  return {
+    state: row.state,
+    director,
+    directorId: count(row.directorId) || null,
+    step: text(row.state === 'MAKING' ? progress.label : row.reason, 160),
+    done: count(progress.done),
+    total: count(progress.total),
+  }
 }
 
 export function readFilm(value: unknown): Film | null {
