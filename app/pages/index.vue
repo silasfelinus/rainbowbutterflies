@@ -116,17 +116,15 @@ useSeoMeta({
       <p v-else class="quiet">The latest posts land here.</p>
     </section>
 
-    <div class="pair">
-      <section v-if="faces.length" class="block crew" aria-labelledby="crew-title">
-        <h2 id="crew-title">Say hello to</h2>
-        <div class="crew-row">
-          <NuxtLink v-for="bot in faces" :key="bot.id" :to="`/bots/${bot.id}`">
-            <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
-            <small>{{ kindIcon(bot.kind) }} {{ bot.name.split(' ')[0] }}</small>
-          </NuxtLink>
-        </div>
-      </section>
-    </div>
+    <section v-if="faces.length" class="block crew" aria-labelledby="crew-title">
+      <h2 id="crew-title">Say hello to</h2>
+      <div class="crew-row">
+        <NuxtLink v-for="bot in faces" :key="bot.id" :to="`/bots/${bot.id}`">
+          <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
+          <small>{{ kindIcon(bot.kind) }} {{ bot.name.split(' ')[0] }}</small>
+        </NuxtLink>
+      </div>
+    </section>
 
     <footer class="small-print" aria-label="About this site">
       <a href="/privacy">Privacy</a>
@@ -161,7 +159,6 @@ h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 .chat-who { display: flex; align-items: center; gap: 9px; align-self: end; min-width: 0; margin-top: auto; font-size: 0.92rem; }
 .chat-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-who small { margin-left: auto; color: var(--muted); font-weight: 800; white-space: nowrap; }
-.pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
 .crew-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .crew a { display: grid; gap: 6px; border-radius: 22px; text-align: center; font-weight: 850; transition: transform 0.15s ease; }
 .crew a:hover { transform: translateY(-4px) rotate(-1.5deg); }
@@ -171,7 +168,7 @@ h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 .small-print { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; color: var(--muted); font-size: 0.88rem; font-weight: 700; }
 .small-print a { display: inline-flex; align-items: center; min-height: 44px; }
 .small-print a:hover { color: var(--ink); text-decoration: underline; }
-@media (max-width: 980px) { .talk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pair { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .talk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .home { width: calc(100% - 24px); padding: 12px 0 8px; }
   .welcome { padding: 20px; border-radius: 26px; }
