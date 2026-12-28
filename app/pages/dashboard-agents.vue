@@ -468,7 +468,7 @@ onMounted(() => {
     <div class="hub">
       <header class="hero">
         <div>
-          <h1>Connect your own AI</h1>
+          <h1>Agent settings</h1>
           <p>Connect and manage your AI teammates.</p>
         </div>
         <img :src="defaultAvatar" alt="" width="120" height="120" />
