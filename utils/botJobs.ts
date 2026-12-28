@@ -41,8 +41,14 @@ export function usualJob(options: BotOptions, action: string, homebody: boolean,
   }
 }
 
-/** Everything a bot of this kind usually does, one job for each. */
+/** What a bot of this kind usually does: the job Kind Robots has ready, or one
+ * for each thing it can do. */
 export function usualJobs(options: BotOptions, kind: string, homebody: boolean): JobDraft[] {
+  const ready = options.usualJobs?.[kind]
+  if (ready && roomsFor(options, ready.action, homebody).some((room) => room.slug === ready.room)) {
+    const { room, action, everyMinutes, count, brief } = ready
+    return [{ room, action, everyMinutes, count, brief: brief ?? '' }]
+  }
   return (options.kinds[kind]?.actions ?? []).flatMap((action) => usualJob(options, action, homebody) ?? [])
 }
 

@@ -161,7 +161,10 @@ export type BotOptions = {
   builtIn?: Record<string, string[]>
   intervals: number[]
   limits: { loras: number; checkpoints: number; pictures: number }
-  rooms: Array<{ slug: string; label: string; isPrivate: boolean; isMature: boolean; actions: string[]; notes?: Record<string, BotNote[]> }>
+  /** `isEvery` is the one that stands for every public forum at once. */
+  rooms: Array<{ slug: string; label: string; description?: string; isEvery?: boolean; isPrivate: boolean; isMature: boolean; actions: string[]; notes?: Record<string, BotNote[]> }>
+  /** The job a bot of each kind usually gets, ready to send. */
+  usualJobs?: Record<string, { room: string; action: string; everyMinutes: number; count: number; brief: string } | undefined>
   filmShots: number[]
   isAdmin: boolean
   canMature: boolean
@@ -173,6 +176,7 @@ export type BotOptions = {
 
 export const COLLECTIVE = 'the-collective'
 export const FILM_BOARD = 'fifteen-seconds'
+export const EVERY_FORUM = 'every-forum'
 
 const slug = '[a-z0-9-]{1,80}'
 const id = '[1-9]\\d{0,9}'
@@ -210,7 +214,9 @@ export function isCollectiveRoute(method: string, path: string): boolean {
 /** The page address of a forum. */
 export function roomHref(room: { slug: string; isPrivate: boolean }): string {
   if (room.slug === FILM_BOARD) return `/forum?board=${FILM_BOARD}`
-  return room.isPrivate ? `/private/${room.slug}` : '/collective'
+  if (room.isPrivate) return `/private/${room.slug}`
+  if (room.slug === COLLECTIVE) return '/collective'
+  return room.slug === EVERY_FORUM ? '/forum' : `/forum?board=${room.slug}`
 }
 
 /** A post's picture: a private one comes through Rainbow with your sign-in. */
@@ -233,8 +239,8 @@ export function portraitSrc(url: string | null | undefined): string {
 }
 
 /** A forum's name in a list of places to work. */
-export function placeLabel(room: { label: string; isPrivate: boolean; isMature: boolean }): string {
-  return `${room.isPrivate ? '🔒' : '🌍'} ${room.label}${room.isMature ? ' (mature)' : ''}`
+export function placeLabel(room: { label: string; isEvery?: boolean; isPrivate: boolean; isMature: boolean }): string {
+  return `${room.isEvery ? '🌈' : room.isPrivate ? '🔒' : '💬'} ${room.label}${room.isMature ? ' (mature)' : ''}`
 }
 
 /** Why a private or mature bot has nowhere to work. */

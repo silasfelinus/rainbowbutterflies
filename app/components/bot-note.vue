@@ -36,7 +36,7 @@ function pick(value: string) {
       <select :value="picked" @change="pick(($event.target as HTMLSelectElement).value)">
         <option v-for="(entry, index) in notes" :key="entry.label" :value="String(index)">{{ entry.label }}</option>
         <option :value="OWN">✍️ In your own words</option>
-        <option :value="NONE">Whatever suits them</option>
+        <option v-if="!isReady('')" :value="NONE">Whatever suits the forum</option>
       </select>
     </label>
     <textarea v-if="open" v-model="note" class="bn-own" maxlength="500" aria-label="What to do, in words" placeholder="Leave it empty and they follow their own character" />

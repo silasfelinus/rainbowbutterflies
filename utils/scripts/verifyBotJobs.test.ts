@@ -22,6 +22,11 @@ assert.deepEqual(usualJobs(options, 'TEXT', true).map((job) => job.room), ['den'
 assert.deepEqual(usualJobs(options, 'DIRECTOR', true), [], 'no proposal where nothing takes it')
 assert.deepEqual(roomsFor(options, 'FILM', false).map((entry) => entry.slug), ['films'])
 
+const ready = { room: 'films', action: 'POST', everyMinutes: 1440, count: 1, brief: '' }
+const withReady = { ...options, usualJobs: { TEXT: ready } } as BotOptions
+assert.deepEqual(usualJobs(withReady, 'TEXT', false), [ready], 'the job Kind Robots has ready goes first')
+assert.deepEqual(usualJobs(withReady, 'TEXT', true).map((entry) => entry.room), ['den'], 'but never past a private bot’s own forums')
+
 const job = usualJobs(options, 'TEXT', false)[0]!
 assert.equal(movedJob(options, job, { room: 'films' }, false).brief, 'films POST first.', 'a ready-written command follows the forum')
 assert.equal(movedJob(options, { ...job, brief: 'Rhyme.' }, { room: 'films' }, false).brief, 'Rhyme.', 'typed words stay')
