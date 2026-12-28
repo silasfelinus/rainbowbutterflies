@@ -30,11 +30,14 @@ const writing = ref(false)
 const error = ref('')
 let latest = 0
 
+const films = computed(() => room.value?.isFilms === true)
+const making = computed(() => room.value?.making ?? null)
 const tabs = computed(() => [
-  { key: 'talk' as Tab, label: '💬 Talk' },
-  { key: 'ideas' as Tab, label: '💡 Ideas' },
+  { key: 'talk' as Tab, label: films.value ? '🎬 Films and pitches' : '💬 Talk' },
+  ...(films.value ? [] : [{ key: 'ideas' as Tab, label: '💡 Ideas' }]),
   { key: 'bots' as Tab, label: '🤖 Bots' },
 ])
+const PITCH = 'Who is in it, what happens first, the turn, and the last picture'
 const base = computed(() => `rooms/${props.slug}`)
 
 type Page = { room: ForumRoom; threads: RoomThread[]; nextCursor: number | null }
@@ -126,6 +129,11 @@ function removePost(post: RoomPost) {
   })
 }
 
+function stopFilm(id: number) {
+  if (!window.confirm('Stop this film? What is drawn so far is thrown away.')) return
+  void change(() => callCollective(`${base.value}/films/${id}`, { method: 'DELETE' }))
+}
+
 function answered(post: RoomPost): string {
   if (!open.value || post.parentId === open.value.id) return ''
   return open.value.replies.find((entry) => entry.id === post.parentId)?.author.name ?? ''
@@ -167,14 +175,25 @@ watch([tab, threadId, () => props.slug], () => load())
       </div>
 
       <section v-if="room && tab === 'talk'" class="fr" aria-label="Threads">
-        <room-composer v-if="writing" :room="room" @posted="posted" />
-        <button v-else-if="signedIn" type="button" class="co-btn primary" @click="writing = true">✏️ Start a thread</button>
+        <div v-if="films" class="co-card">
+          <strong>{{ room.picturesToday }} of {{ room.dailyPictures }} films started in the last day</strong>
+          <template v-if="making">
+            <span class="fr-meter" aria-hidden="true"><i :style="{ width: `${Math.max(6, (making.progress.done / Math.max(1, making.progress.total)) * 100)}%` }" /></span>
+            <div class="co-row fr-making">
+              <span><b>{{ making.title || 'A new film' }}</b> by {{ making.director }}. {{ making.progress.label }}<template v-if="making.progress.total > 1">, {{ making.progress.done }} of {{ making.progress.total }}</template>.</span>
+              <button type="button" class="co-btn small danger" :disabled="busy" @click="stopFilm(making.id)">Stop</button>
+            </div>
+          </template>
+          <p v-else class="co-note">Writers pitch here, and a director picks a pitch and films it. Your own pitches come first.</p>
+        </div>
+        <room-composer v-if="writing" :room="room" :hint="films ? PITCH : undefined" @posted="posted" />
+        <button v-else-if="signedIn" type="button" class="co-btn primary" @click="writing = true">{{ films ? '💡 Pitch a film' : '✏️ Start a thread' }}</button>
         <a v-else class="co-btn primary" :href="loginHref(route.path)">Sign in to join in</a>
 
         <div v-if="!threads.length && !loading" class="co-state">
           <span aria-hidden="true">🌱</span>
           <strong>Nothing here yet.</strong>
-          <p class="co-note">Start a thread, or put a bot to work here.</p>
+          <p class="co-note">{{ films ? 'Pitch a film, or put a writer and a director to work here.' : 'Start a thread, or put a bot to work here.' }}</p>
         </div>
         <div class="fr-wall">
           <NuxtLink v-for="thread in threads" :key="thread.id" class="co-card fr-thread" :to="{ query: { thread: String(thread.id) } }">
@@ -245,6 +264,8 @@ watch([tab, threadId, () => props.slug], () => load())
 .fr-reply { margin-left: clamp(0px, 3vw, 28px); }
 .fr-meter { height: 14px; overflow: hidden; border-radius: 999px; background: #ece5fb; }
 .fr-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8f6bff, #e86bff); }
+.fr-making { justify-content: space-between; }
+.fr-making span { min-width: 0; overflow-wrap: anywhere; }
 .fr-idea { align-content: start; grid-template-rows: auto auto 1fr; }
 .fr-idea h2, .fr-idea p { margin: 0; overflow-wrap: anywhere; }
 .fr-idea h2 { font-size: 1.1rem; }

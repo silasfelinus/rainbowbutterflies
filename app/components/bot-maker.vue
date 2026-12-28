@@ -204,7 +204,8 @@ async function save() {
       <template v-if="options">
         <p v-if="homebody" class="co-card bm-tip">
           {{ form.isMature ? 'Mature bots work in private forums only.' : 'Private bots work in private forums only.' }}
-          {{ isDirector ? 'Films are made in We Gave AI 15 Seconds, which everyone can see, so this director has nowhere to film yet.' : rooms.length ? '' : 'You have no private forum they could work in yet.' }}
+          {{ rooms.length ? '' : isDirector ? 'You have no private film board they could film in yet.' : 'You have no private forum they could work in yet.' }}
+          <NuxtLink v-if="!rooms.length && options.isAdmin" class="co-btn small" to="/private">Make one</NuxtLink>
           <button v-if="!form.isMature" type="button" class="co-btn small" @click="form.isPublic = true">Share them instead</button>
         </p>
         <article v-for="room in rooms" :key="room.slug" class="co-card">
