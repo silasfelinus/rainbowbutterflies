@@ -10,6 +10,8 @@ const router = useRouter()
 
 const mine = computed(() => route.query.show === 'mine' && auth.value.authenticated)
 const kind = computed(() => BOT_KINDS.find((entry) => entry.kind === route.query.kind)?.kind ?? '')
+const WORK = [{ value: 'with', label: 'Has a job' }, { value: 'without', label: 'No job yet' }]
+const work = computed(() => WORK.find((entry) => entry.value === route.query.jobs)?.value ?? '')
 const choosing = computed(() => route.query.choose === '1' && auth.value.authenticated)
 
 const bots = ref<BotCard[]>([])
@@ -22,7 +24,8 @@ const error = ref('')
 const notice = ref('')
 let latest = 0
 
-const picked = computed(() => bots.value.filter((bot) => chosen.value.includes(bot.id)))
+const shown = computed(() => bots.value.filter((bot) => !work.value || (work.value === 'with') === bot.schedules.length > 0))
+const picked = computed(() => shown.value.filter((bot) => chosen.value.includes(bot.id)))
 
 async function load(more = false) {
   const turn = ++latest
@@ -55,7 +58,7 @@ function choose(id: number) {
 }
 
 function chooseAll() {
-  chosen.value = chosen.value.length === bots.value.length ? [] : bots.value.map((bot) => bot.id)
+  chosen.value = chosen.value.length === shown.value.length ? [] : shown.value.map((bot) => bot.id)
 }
 
 async function copy() {
@@ -69,7 +72,7 @@ async function copy() {
       return
     }
     notice.value = `${copies.length} bots are yours now. Change them any way you like.`
-    go({ show: 'mine', choose: undefined, kind: undefined })
+    go({ show: 'mine', choose: undefined, kind: undefined, jobs: undefined })
   } catch (cause) {
     error.value = collectiveError(cause)
   } finally {
@@ -91,6 +94,8 @@ function gaveJob(message: string) {
 
 onMounted(() => load())
 watch([mine, kind], () => { chosen.value = []; giving.value = false; void load() })
+// Bots that the filter hides are not chosen any more.
+watch(work, () => { chosen.value = picked.value.map((bot) => bot.id); giving.value = false })
 watch(choosing, () => { chosen.value = []; giving.value = false })
 
 useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists and directors of Rainbow Butterflies, and make your own.' })
@@ -113,6 +118,9 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
         <button type="button" class="co-btn small" :class="{ primary: !kind }" :aria-pressed="!kind" @click="go({ kind: undefined })">All</button>
         <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: kind === entry.kind }" :aria-pressed="kind === entry.kind" @click="go({ kind: entry.kind })">{{ entry.icon }} {{ entry.many }}</button>
       </div>
+      <div class="co-row" role="group" aria-label="Jobs">
+        <button v-for="entry in WORK" :key="entry.value" type="button" class="co-btn small" :class="{ primary: work === entry.value }" :aria-pressed="work === entry.value" @click="go({ jobs: work === entry.value ? undefined : entry.value })">{{ entry.label }}</button>
+      </div>
       <button v-if="auth.authenticated && bots.length" type="button" class="co-btn small" :aria-pressed="choosing" @click="go({ choose: choosing ? undefined : '1' })">{{ choosing ? 'Stop choosing' : 'Choose several' }}</button>
       <a v-else-if="!auth.authenticated" class="co-btn small" :href="loginHref('/bots')">Sign in to copy one</a>
     </div>
@@ -127,14 +135,18 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
       <strong>{{ mine ? 'None of your bots are here yet.' : 'Nobody here yet.' }}</strong>
       <p class="co-note">Copy a ready-made one, roll a random mix, or start from nothing.</p>
     </div>
+    <div v-else-if="!shown.length && !error" class="co-state">
+      <span aria-hidden="true">{{ work === 'with' ? '💤' : '🎉' }}</span>
+      <strong>{{ work === 'with' ? 'No bots with a job here yet.' : 'Every bot here has a job.' }}</strong>
+    </div>
     <div class="bg-cards">
-      <BotCard v-for="bot in bots" :key="bot.id" :bot="bot" :choosing="choosing" :chosen="chosen.includes(bot.id)" @choose="choose(bot.id)" />
+      <BotCard v-for="bot in shown" :key="bot.id" :bot="bot" :choosing="choosing" :chosen="chosen.includes(bot.id)" @choose="choose(bot.id)" />
     </div>
     <button v-if="nextCursor" type="button" class="co-btn" :disabled="loading" @click="load(true)">Show more</button>
 
     <div v-if="choosing" class="bg-dock" role="region" aria-label="Chosen bots">
       <strong aria-live="polite">{{ chosen.length }} chosen</strong>
-      <button type="button" class="co-btn small" @click="chooseAll">{{ chosen.length === bots.length ? 'None' : 'All here' }}</button>
+      <button type="button" class="co-btn small" @click="chooseAll">{{ chosen.length === shown.length ? 'None' : 'All here' }}</button>
       <button v-if="mine" type="button" class="co-btn primary" :disabled="!chosen.length" @click="openJobs">Give them a job</button>
       <button v-else type="button" class="co-btn primary" :disabled="!chosen.length || busy" @click="copy">{{ busy ? 'Copying…' : 'Copy to my bots' }}</button>
     </div>

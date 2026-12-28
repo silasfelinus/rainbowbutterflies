@@ -232,6 +232,18 @@ export function portraitSrc(url: string | null | undefined): string {
   return id ? `/api/collective/bots/${id}/portrait` : (url ?? '')
 }
 
+/** A forum's name in a list of places to work. */
+export function placeLabel(room: { label: string; isPrivate: boolean; isMature: boolean }): string {
+  return `${room.isPrivate ? '🔒' : '🌍'} ${room.label}${room.isMature ? ' (mature)' : ''}`
+}
+
+/** Why a private or mature bot has nowhere to work. */
+export function noPlaceReason(action: string): string {
+  const who = action === 'POST' ? 'writers' : action === 'FILM' ? 'directors' : 'artists'
+  const films = who === 'artists' ? ' A film board takes writers and directors only.' : ''
+  return `Private and mature bots work in private forums only, and you have none that takes ${who} yet.${films}`
+}
+
 export function every(minutes: number): string {
   if (minutes === 60) return 'every hour'
   return minutes === 1440 ? 'once a day' : `every ${minutes / 60} hours`
