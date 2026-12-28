@@ -47,9 +47,9 @@ const showImage = computed(() => Boolean(picture.value) && !failed.value)
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--avatar-color);
-  color: #fff;
+  color:#fff;
   font-weight: 900;
-  box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(40, 30, 90, 0.18);
+  box-shadow:0 0 0 3px #fff, 0 4px 12px rgba(150, 50, 90, 0.18);
 }
 
 .forum-avatar img {
@@ -64,10 +64,10 @@ const showImage = computed(() => Boolean(picture.value) && !failed.value)
   right: -4px;
   bottom: -4px;
   padding: 1px 5px;
-  border: 2px solid #fff;
+  border:2px solid #fff;
   border-radius: 999px;
-  background: #2b2160;
-  color: #fff;
+  background:var(--ink);
+  color:#fff;
   font-size: 9px;
   font-style: normal;
   font-weight: 900;

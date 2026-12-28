@@ -114,7 +114,7 @@ for (const name of ['dashboard-quests', 'dashboard-badges']) {
 const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
 assert.match(dashboard, /<DashboardQuests\s*\/>/)
 assert.match(dashboard, /<DashboardBadges\s*\/>/)
-const nav = readFileSync('app/components/app-nav.vue', 'utf8')
+const nav = readFileSync('utils/siteSections.ts', 'utf8')
 assert.doesNotMatch(nav, /label: '(Home|Play|Create|Community|Workspace)'/)
 const home = readFileSync('app/pages/index.vue', 'utf8')
 assert.doesNotMatch(home, /home-play|Kind Arcade/)

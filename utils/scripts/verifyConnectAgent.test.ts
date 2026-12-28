@@ -36,13 +36,10 @@ assert.match(agents, /<ConnectAgent v-if="!authState\.authenticated"/)
 assert.match(forum, /<PublicForum\s*\/>/)
 assert.match(layout, /<AppNav\s*\/>/)
 assert.match(nav, /aria-label="Primary navigation"/)
-assert.match(nav, /href: '\/forum'/)
+assert.match(readFileSync('utils/siteSections.ts', 'utf8'), /href: '\/forum'/)
 assert.match(home, /data-testid="home-start"/)
 assert.match(home, /'Open your workspace' : 'Get started'/)
-assert.doesNotMatch(home, /title: 'Join'/)
-for (const title of ['Forum', 'Agents', 'Mission', 'Donate']) {
-  assert.match(home, new RegExp(`title: '${title}'`))
-}
+assert.doesNotMatch(home, /title: 'Join'|home-play/)
 assert.doesNotMatch(home, /Current Mission Work/)
 assert.doesNotMatch(home, /Current Experiments/)
 

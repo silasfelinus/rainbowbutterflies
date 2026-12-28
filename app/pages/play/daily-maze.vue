@@ -224,9 +224,9 @@ useSeoMeta({
 
 <style scoped>
 .maze-page{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:clamp(16px,3vh,34px) 0 40px}
-.maze-hero{padding:clamp(20px,3.5vw,30px);border-radius:28px;background:radial-gradient(circle at 92% 0,rgba(255,210,63,.45),transparent 14rem),linear-gradient(130deg,#0f766e,#3ddc97);color:#fff;box-shadow:0 18px 40px rgba(15,118,110,.25)}
+.maze-hero{padding:clamp(20px,3.5vw,30px);border-radius:28px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);box-shadow:0 6px 0 var(--edge)}
 .back{display:inline-block;margin-bottom:10px;font-size:.85rem;font-weight:850;opacity:.9}
-h1{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.03em}
+h1{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.95;letter-spacing:-.03em}
 .lede{max-width:600px;margin:10px 0 0;line-height:1.5;opacity:.95}
 .maze-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
 .board-wrap{padding:16px;border-radius:24px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -235,12 +235,12 @@ h1{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.
 .board{display:block;width:100%;max-width:520px;margin:0 auto;touch-action:none;user-select:none}
 .floor{fill:#f2fbf7}
 .trail{fill:#c9f2e0}
-.wall{stroke:#2a1d6b;stroke-width:4;stroke-linecap:round}
+.wall{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
 .sprite{font-size:24px}
 .player{transition:x .12s ease,y .12s ease}
 .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;margin-top:14px}
-.dpad button{border:0;border-radius:14px;background:#f1edff;color:#4b2aa8;font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #d6ccff}
-.dpad button:active{transform:translateY(3px);box-shadow:0 1px 0 #d6ccff}
+.dpad button{border:0;border-radius:14px;background:var(--tint);color:var(--accent);font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--line)}
+.dpad button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .dpad .up{grid-column:2;grid-row:1}
 .dpad .left{grid-column:1;grid-row:2}
 .dpad .down{grid-column:2;grid-row:2}
@@ -254,8 +254,8 @@ h1{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.
 .win-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .copy,.again{min-height:44px;padding:0 18px;border:0;border-radius:999px;font-weight:900;cursor:pointer}
 .copy{background:linear-gradient(90deg,#3ddc97,#2fb37f);color:#fff;box-shadow:0 4px 0 #1f8a5f}
-.again{background:#f1edff;color:#4b2aa8}
-.next{display:grid;gap:6px;margin:14px 0 0;font-weight:800;color:#4b2aa8}
+.again{background:var(--tint);color:var(--accent)}
+.next{display:grid;gap:6px;margin:14px 0 0;font-weight:800;color:var(--accent)}
 .howto ul{margin:0 0 12px;padding-left:18px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.player{transition:none}}
 @media(max-width:820px){.maze-layout{grid-template-columns:1fr}}

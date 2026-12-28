@@ -77,7 +77,7 @@ onMounted(() => {
   <main id="main-content" class="settings-shell">
     <section class="hero">
       <p class="kicker">Settings</p>
-      <h1>Your account, in one place.</h1>
+      <h1>Settings</h1>
       <p>Change how you appear, what can reach you, and which agents act for you.</p>
     </section>
 
@@ -164,11 +164,8 @@ onMounted(() => {
 .settings-shell {
   min-height: 100vh;
   padding: clamp(18px, 4vw, 48px);
-  color: #393b57;
-  background:
-    radial-gradient(circle at 9% 4%, rgba(186, 230, 255, 0.65), transparent 30rem),
-    radial-gradient(circle at 92% 7%, rgba(235, 204, 255, 0.58), transparent 30rem),
-    #f8f7fc;
+  color:var(--ink);
+  background:transparent;
 }
 
 .hero,
@@ -185,24 +182,24 @@ onMounted(() => {
 
 .kicker {
   margin: 0 0 6px;
-  color: #7b63bd;
-  font-size: 0.75rem;
+  color:var(--accent);
+  font-size:0.8rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  
+  
 }
 
 .hero h1 {
   margin: 0;
-  color: #343653;
-  font-size: clamp(2.2rem, 6vw, 4rem);
+  color:var(--ink);
+  font-size:clamp(1.9rem,4.4vw,2.8rem);
   line-height: 0.98;
   letter-spacing: -0.04em;
 }
 
 .hero p:last-child {
   margin: 12px 0 0;
-  color: #70748a;
+  color:var(--muted);
   line-height: 1.6;
 }
 
@@ -223,7 +220,7 @@ onMounted(() => {
 .section-nav a {
   padding: 9px 12px;
   border-radius: 12px;
-  color: #5d5288;
+  color:var(--accent);
   font-size: 0.86rem;
   font-weight: 800;
   text-decoration: none;
@@ -231,7 +228,7 @@ onMounted(() => {
 
 .section-nav a:hover,
 .section-nav a:focus-visible {
-  background: rgba(255, 255, 255, 0.9);
+  background:rgba(255, 255, 255, 0.9);
 }
 
 .sections {
@@ -243,10 +240,10 @@ onMounted(() => {
 .panel {
   scroll-margin-top: 90px;
   padding: clamp(20px, 3vw, 28px);
-  border: 1px solid rgba(87, 76, 128, 0.13);
+  border:1px solid var(--line);
   border-radius: 24px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 18px 50px rgba(67, 57, 100, 0.07);
+  background:rgba(255, 255, 255, 0.92);
+  box-shadow:0 18px 50px rgba(150, 50, 90, 0.07);
 }
 
 .panel header {
@@ -255,13 +252,13 @@ onMounted(() => {
 
 .panel h2 {
   margin: 0;
-  color: #343653;
+  color:var(--ink);
   font-size: 1.25rem;
 }
 
 .panel header p {
   margin: 6px 0 0;
-  color: #74778d;
+  color:var(--muted);
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -276,7 +273,7 @@ onMounted(() => {
 
 .summary-row p {
   margin: 0;
-  color: #55586f;
+  color:var(--muted);
   font-size: 0.9rem;
 }
 
@@ -297,14 +294,14 @@ onMounted(() => {
 
 .primary {
   border: 0;
-  background: linear-gradient(135deg, #7458bf, #aa65b3);
-  color: #fff;
+  background:linear-gradient(135deg, var(--accent), var(--accent));
+  color:#fff;
 }
 
 .secondary {
-  border: 1px solid #d8d0ea;
-  background: #fff;
-  color: #5d4f8b;
+  border:1px solid var(--line-strong);
+  background:#fff;
+  color:var(--accent);
 }
 
 .secondary:disabled {
@@ -324,7 +321,7 @@ onMounted(() => {
 }
 
 .signed-out p {
-  color: #74778d;
+  color:var(--muted);
 }
 
 @media (max-width: 820px) {
@@ -341,8 +338,8 @@ onMounted(() => {
 
   .section-nav a {
     padding: 7px 12px;
-    border: 1px solid #e2dcef;
-    background: rgba(255, 255, 255, 0.8);
+    border:1px solid var(--line-strong);
+    background:rgba(255, 255, 255, 0.8);
     font-size: 0.8rem;
   }
 }

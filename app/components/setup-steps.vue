@@ -37,21 +37,21 @@ li {
   gap: 10px;
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid #e6e1f0;
+  border:1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #6f7288;
+  background:rgba(255, 255, 255, 0.85);
+  color:var(--muted);
 }
 
 li[data-state='current'] {
-  border-color: #b9a4ea;
-  background: #faf7ff;
-  color: #3d3960;
-  box-shadow: 0 8px 22px rgba(114, 82, 199, 0.1);
+  border-color:var(--line-strong);
+  background:var(--tint);
+  color:var(--ink);
+  box-shadow:0 8px 22px rgba(150, 50, 90, 0.1);
 }
 
 li[data-state='done'] {
-  color: #4d7a58;
+  color:#4d7a58;
 }
 
 .marker {
@@ -61,19 +61,19 @@ li[data-state='done'] {
   height: 26px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #eeebf5;
-  font-size: 0.75rem;
+  background:var(--tint);
+  font-size:0.8rem;
   font-weight: 900;
 }
 
 li[data-state='current'] .marker {
-  background: linear-gradient(135deg, #7458bf, #5a82c9);
-  color: #fff;
+  background:linear-gradient(135deg, var(--accent), var(--accent));
+  color:#fff;
 }
 
 li[data-state='done'] .marker {
-  background: #e3f4e7;
-  color: #3f7a4f;
+  background:#e3f4e7;
+  color:#3f7a4f;
 }
 
 .copy {
@@ -87,7 +87,7 @@ li[data-state='done'] .marker {
 }
 
 .copy small {
-  font-size: 0.7rem;
+  font-size:0.8rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }

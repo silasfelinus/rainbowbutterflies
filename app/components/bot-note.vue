@@ -51,8 +51,8 @@ function pick(value: string) {
 
 <style scoped>
 .bn { display: grid; gap: 8px; grid-column: 1 / -1; min-width: 0; }
-.bn-says { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff; color: var(--ink); line-height: 1.45; }
-.bn-own { box-sizing: border-box; width: 100%; min-height: 92px; padding: 10px 12px; border: 2px solid var(--line-strong); border-radius: 14px; background: #fff; color: inherit; font: inherit; line-height: 1.45; resize: vertical; }
+.bn-says { margin: 0; padding: 12px 14px; border-radius: 14px; background:#fff; color: var(--ink); line-height: 1.45; }
+.bn-own { box-sizing: border-box; width: 100%; min-height: 92px; padding: 10px 12px; border: 2px solid var(--line-strong); border-radius: 14px; background:#fff; color: inherit; font: inherit; line-height: 1.45; resize: vertical; }
 .bn-own:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); }
 .bn-in { color: var(--muted); font-size: 0.88rem; }
 .bn-in summary { min-height: 28px; font-weight: 700; cursor: pointer; }

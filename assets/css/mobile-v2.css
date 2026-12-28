@@ -96,7 +96,7 @@ code,
 .gateway-heading h2,
 .gateway-content-heading h2 {
   margin: 0;
-  color: #242c59;
+  color:var(--ink);
   letter-spacing: -0.035em;
 }
 
@@ -116,17 +116,17 @@ code,
   gap: 13px;
   min-height: 160px;
   padding: 18px;
-  border: 1px solid rgba(69, 75, 126, 0.11);
+  border:1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(247, 245, 255, 0.88));
-  box-shadow: 0 10px 28px rgba(69, 72, 125, 0.06);
+  background:linear-gradient(145deg, rgba(255, 255, 255, 0.96), var(--tint));
+  box-shadow:0 10px 28px rgba(150, 50, 90, 0.06);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .gateway-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(126, 89, 208, 0.24);
-  box-shadow: 0 14px 34px rgba(69, 72, 125, 0.1);
+  border-color:var(--line);
+  box-shadow:0 14px 34px rgba(150, 50, 90, 0.1);
 }
 
 .gateway-icon {
@@ -135,8 +135,8 @@ code,
   height: 42px;
   place-items: center;
   border-radius: 13px;
-  background: linear-gradient(145deg, #f0eaff, #edf7ff);
-  color: #765ed0;
+  background:linear-gradient(145deg, var(--tint), var(--tint));
+  color:var(--accent);
   font-weight: 900;
 }
 
@@ -147,13 +147,13 @@ code,
 }
 
 .gateway-copy strong {
-  color: #303761;
+  color:var(--ink);
   font-size: 1rem;
 }
 
 .gateway-copy small {
-  color: #737a94;
-  font-size: 0.75rem;
+  color:var(--muted);
+  font-size:0.8rem;
   line-height: 1.5;
 }
 
@@ -161,17 +161,17 @@ code,
   align-self: end;
   margin-top: auto;
   padding-top: 7px;
-  color: #7252c7;
-  font-size: 0.72rem;
+  color:var(--accent);
+  font-size:0.8rem;
 }
 
 .gateway-content-section {
   margin-top: 18px;
   padding: clamp(20px, 3vw, 30px);
-  border: 1px solid rgba(69, 75, 126, 0.11);
+  border:1px solid var(--line);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 32px rgba(69, 72, 125, 0.06);
+  background:rgba(255, 255, 255, 0.9);
+  box-shadow:0 10px 32px rgba(150, 50, 90, 0.06);
 }
 
 .gateway-content-heading {
@@ -187,7 +187,7 @@ code,
 
 .gateway-content-heading p {
   margin: 0;
-  color: #69708c;
+  color:var(--muted);
   font-size: 0.82rem;
   line-height: 1.6;
 }
@@ -268,7 +268,7 @@ code,
   .header-actions > .button-gradient {
     min-height: 38px;
     padding: 8px 10px;
-    font-size: 0.76rem;
+    font-size:0.8rem;
   }
 
   .identity-control {
@@ -288,7 +288,7 @@ code,
 
   .site-shell .hero h1 {
     max-width: 100%;
-    font-size: clamp(2.05rem, 11.2vw, 3.05rem);
+    font-size:clamp(1.9rem,4.4vw,2.8rem);
     line-height: 1;
     letter-spacing: -0.055em;
   }

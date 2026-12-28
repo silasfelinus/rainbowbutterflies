@@ -53,8 +53,8 @@ useSeoMeta({
 .script{margin-top:20px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.1)}
 .script summary{cursor:pointer;font-weight:850}
 .script ol{display:grid;gap:8px;margin:12px 0 4px;padding-left:20px;line-height:1.45}
-.back{justify-self:center;display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:16px;background:#2a1d6b;color:#fff;font-weight:900}
-.back:focus-visible{outline:3px solid #7252c7;outline-offset:3px}
+.back{justify-self:center;display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:16px;background:var(--ink);color:#fff;font-weight:900}
+.back:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .lost{display:grid;justify-items:center;gap:18px;padding:80px 20px;text-align:center}
 .lost h1{margin:0}
 </style>

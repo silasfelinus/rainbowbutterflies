@@ -281,5 +281,5 @@ onMounted(async () => {
 
 <style scoped>
 .ss-card-form{display:grid;gap:12px;margin-top:4px}
-code{padding:1px 6px;border-radius:6px;background:#f2eff8;font-size:.9em}
+code{padding:1px 6px;border-radius:6px;background:var(--tint);font-size:.9em}
 </style>

@@ -95,8 +95,8 @@ async function signOut() {
 }
 
 .identity-loading {
-  color: var(--ink-soft, #68617a);
-  font-size: 0.78rem;
+  color:var(--ink-soft, var(--muted));
+  font-size:0.8rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -108,15 +108,15 @@ async function signOut() {
   min-width: 0;
   max-width: 11rem;
   padding: 0.35rem 0.55rem;
-  border: 1px solid rgba(117, 97, 165, 0.16);
+  border:1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background:rgba(255, 255, 255, 0.72);
   color: inherit;
   text-decoration: none;
 }
 
 .identity-name:hover {
-  border-color: rgba(117, 97, 165, 0.32);
+  border-color:var(--line-strong);
 }
 
 .identity-dot {
@@ -124,8 +124,8 @@ async function signOut() {
   height: 0.5rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #56bd87;
-  box-shadow: 0 0 0 3px rgba(86, 189, 135, 0.14);
+  background:#56bd87;
+  box-shadow:0 0 0 3px rgba(86, 189, 135, 0.14);
 }
 
 .identity-copy {
@@ -135,8 +135,8 @@ async function signOut() {
 }
 
 .identity-copy small {
-  color: #817991;
-  font-size: 0.58rem;
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -144,8 +144,8 @@ async function signOut() {
 
 .identity-copy strong {
   overflow: hidden;
-  color: #40384d;
-  font-size: 0.76rem;
+  color:var(--ink);
+  font-size:0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -154,15 +154,15 @@ async function signOut() {
   padding: 0.35rem 0.15rem;
   border: 0;
   background: transparent;
-  color: #71687e;
+  color:var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.72rem;
+  font-size:0.8rem;
   font-weight: 800;
 }
 
 .identity-signout:hover:not(:disabled) {
-  color: #4c3b68;
+  color:var(--ink);
   text-decoration: underline;
 }
 
@@ -198,13 +198,13 @@ async function signOut() {
   }
 
   .identity-signout {
-    font-size: 0.66rem;
+    font-size:0.8rem;
   }
 
   .identity-signin {
     min-height: 38px;
     padding: 8px 11px;
-    font-size: 0.78rem;
+    font-size:0.8rem;
   }
 
   .signin-wide {

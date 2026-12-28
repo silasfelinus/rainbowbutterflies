@@ -146,7 +146,7 @@ onMounted(() => {
 <style scoped>
 .intro {
   margin: 0 0 6px;
-  color: #6f7288;
+  color:var(--muted);
   font-size: 0.85rem;
   line-height: 1.55;
 }
@@ -157,7 +157,7 @@ onMounted(() => {
   justify-content: space-between;
   gap: 24px;
   padding: 18px 4px;
-  border-top: 1px solid #ece8f3;
+  border-top:1px solid var(--line);
   cursor: pointer;
 }
 
@@ -168,13 +168,13 @@ onMounted(() => {
 }
 
 .preference-copy strong {
-  color: #43455f;
+  color:var(--ink);
   font-size: 0.92rem;
 }
 
 .preference-copy small {
-  color: #7a7d91;
-  font-size: 0.78rem;
+  color:var(--muted);
+  font-size:0.8rem;
   line-height: 1.5;
 }
 
@@ -182,7 +182,7 @@ onMounted(() => {
   width: 24px;
   height: 24px;
   flex: 0 0 auto;
-  accent-color: #765fbd;
+  accent-color:var(--accent);
 }
 
 .save-row {
@@ -191,14 +191,14 @@ onMounted(() => {
   justify-content: space-between;
   gap: 24px;
   padding-top: 18px;
-  border-top: 1px solid #ece8f3;
+  border-top:1px solid var(--line);
 }
 
 .save-row p {
   max-width: 620px;
   margin: 0;
-  color: #7a7d91;
-  font-size: 0.76rem;
+  color:var(--muted);
+  font-size:0.8rem;
   line-height: 1.55;
 }
 
@@ -208,8 +208,8 @@ onMounted(() => {
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
-  background: #6954a3;
-  color: #fff;
+  background:linear-gradient(120deg,var(--tone),var(--tone-2));
+  color:var(--ink);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 900;
@@ -223,12 +223,12 @@ onMounted(() => {
 
 .note {
   margin: 12px 0 0;
-  color: #4d7a58;
+  color:#4d7a58;
   font-size: 0.8rem;
 }
 
 .note.failed {
-  color: #8b4e55;
+  color:#8b4e55;
 }
 
 @media (max-width: 640px) {

@@ -262,5 +262,5 @@ onMounted(() => {
 .claim-link{margin-top:8px}
 .ss-steps li>span{display:grid;gap:8px;justify-items:start}
 .code-copy{color:#d9ccff}
-.ss-footnote a{color:#6b5aa6}
+.ss-footnote a{color:var(--accent)}
 </style>

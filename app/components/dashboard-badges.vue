@@ -45,23 +45,23 @@ const earned = computed(() => quests.badges.value.filter(row => row.earned).leng
 
 <style scoped>
 .badges{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:clamp(16px,3vh,34px) 0 40px}
-.badges-hero{padding:clamp(20px,3.5vw,32px);border-radius:28px;background:radial-gradient(circle at 92% 0,rgba(255,210,63,.45),transparent 14rem),linear-gradient(130deg,#a21caf,#e86bff);color:#fff;box-shadow:0 18px 40px rgba(162,28,175,.25)}
+.badges-hero{padding:clamp(20px,3.5vw,32px);border-radius:28px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);box-shadow:0 6px 0 var(--edge)}
 .back{display:inline-block;margin-bottom:10px;font-size:.85rem;font-weight:850;opacity:.9}
-header > h2{margin:0;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95;letter-spacing:-.03em}
+header > h2{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.95;letter-spacing:-.03em}
 .lede{max-width:560px;margin:10px 0 0;line-height:1.5;opacity:.95}
 .tally{display:inline-block;margin:14px 0 0;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:800}
 .tally b{font-size:1.15rem;color:#fff6c2}
 .badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:0;list-style:none}
 .badge{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 14px;border-radius:22px;background:#fff;border:2px dashed var(--line);text-align:center}
-.medal{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#eef0f8;font-size:2.2rem;filter:grayscale(1);opacity:.45}
+.medal{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--tint);font-size:2.2rem;filter:grayscale(1);opacity:.45}
 .badge strong{font-size:1rem}
 .badge small{color:var(--muted);font-size:.82rem;line-height:1.4}
-.when{margin-top:auto;font-size:.76rem;font-weight:800;color:var(--muted)}
+.when{margin-top:auto;font-size:0.8rem;font-weight:800;color:var(--muted)}
 .badge.earned{border-style:solid;border-color:#ffd23f;background:linear-gradient(160deg,#fffbe6,#fff)}
 .badge.earned .medal{background:radial-gradient(circle,#fff6c2,#ffd23f);filter:none;opacity:1;box-shadow:0 6px 16px rgba(255,170,0,.35);animation:shine 3s ease-in-out infinite}
 .badge.earned .when{color:#a16207}
 .loading{margin:24px 0;color:var(--muted)}
-.footnote{margin:24px 0 0;color:#6f6a88;font-size:.8rem;line-height:1.6;text-align:center}
+.footnote{margin:24px 0 0;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
 .footnote a{text-decoration:underline}
 @keyframes shine{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg) scale(1.04)}}
 @media(prefers-reduced-motion:reduce){.badge.earned .medal{animation:none}}

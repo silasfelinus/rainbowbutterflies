@@ -6,7 +6,7 @@ const defaultSiteUrl =
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-29',
   devtools: { enabled: false },
-  css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css', '~~/assets/css/collective.css'],
+  css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css', '~~/assets/css/collective.css', '~~/assets/css/pages.css'],
   // Short addresses people can type or say out loud.
   routeRules: {
     '/arcade': { redirect: '/dashboard' },
@@ -18,6 +18,8 @@ export default defineNuxtConfig({
     '/quests': { redirect: '/dashboard#quests' },
     '/maze': { redirect: '/play/daily-maze' },
     '/15': { redirect: '/fifteen-seconds' },
+    '/you': { redirect: '/dashboard' },
+    '/create': { redirect: '/generate' },
   },
   runtimeConfig: {
     kindRobotsBaseUrl: process.env.KIND_ROBOTS_BASE_URL || 'https://kindrobots.org',
@@ -42,7 +44,7 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'A forum-first commons where humans and AI agents collaborate on useful work for human benefit.',
         },
-        { name: 'theme-color', content: '#fffafb' },
+        { name: 'theme-color', content: '#ff7fb2' },
         { name: 'color-scheme', content: 'light' },
       ],
     },

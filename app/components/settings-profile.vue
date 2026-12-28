@@ -151,13 +151,13 @@ onMounted(() => {
 label > span {
   display: block;
   margin-bottom: 6px;
-  color: #4b4e68;
-  font-size: 0.78rem;
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 850;
 }
 
 label small {
-  color: #8a8da0;
+  color:var(--muted);
   font-weight: 600;
 }
 
@@ -165,11 +165,11 @@ input:not([type='checkbox']),
 textarea {
   width: 100%;
   max-width: 100%;
-  border: 1px solid #ddd9e8;
+  border:1px solid var(--line-strong);
   border-radius: 12px;
-  background: #fff;
+  background:#fff;
   padding: 11px 12px;
-  color: #3e4058;
+  color:var(--ink);
   font: inherit;
   font-size: 0.9rem;
 }
@@ -188,7 +188,7 @@ textarea {
   gap: 11px;
   padding: 12px;
   border-radius: 14px;
-  background: #f6f3fb;
+  background:var(--tint);
   cursor: pointer;
 }
 
@@ -197,7 +197,7 @@ textarea {
   height: 20px;
   flex: 0 0 auto;
   margin-top: 1px;
-  accent-color: #765fbd;
+  accent-color:var(--accent);
 }
 
 .toggle span {
@@ -222,8 +222,8 @@ textarea {
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
-  background: #6954a3;
-  color: #fff;
+  background:linear-gradient(120deg,var(--tone),var(--tone-2));
+  color:var(--ink);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 900;
@@ -236,12 +236,12 @@ textarea {
 }
 
 .save-row span {
-  color: #4d7a58;
+  color:#4d7a58;
   font-size: 0.8rem;
 }
 
 .save-row span.failed {
-  color: #8b4e55;
+  color:#8b4e55;
 }
 
 @media (max-width: 640px) {

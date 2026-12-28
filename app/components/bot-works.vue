@@ -78,9 +78,9 @@ watch([type, () => props.botId], () => load(), { immediate: import.meta.client }
 .bw { display: grid; gap: 14px; min-width: 0; }
 .bw-wall { columns: 3 15rem; column-gap: 14px; }
 .bw-work { margin-bottom: 14px; padding: 0; overflow: hidden; gap: 0; break-inside: avoid; }
-.bw-work.posts { background: linear-gradient(160deg, #fff, #f3ecff); }
+.bw-work.posts { background:linear-gradient(160deg, #fff, var(--tint)); }
 .bw-work :deep(.film-embed) { margin: 14px 14px 0; }
-.bw-art img { display: block; width: 100%; height: auto; background: #ece5fb; }
+.bw-art img { display: block; width: 100%; height: auto; background:var(--tint); }
 .bw-words { display: grid; gap: 6px; padding: 14px; color: inherit; overflow-wrap: anywhere; }
 .bw-words:focus-visible, .bw-art:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .bw-text { display: -webkit-box; overflow: hidden; line-height: 1.5; white-space: pre-line; -webkit-box-orient: vertical; -webkit-line-clamp: 9; }

@@ -1,3 +1,4 @@
+import { sectionOf } from '../siteSections.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
@@ -149,7 +150,6 @@ const humanPage = readFileSync('app/pages/community/humans/[id].vue', 'utf8')
 const themed = readFileSync('app/components/themed-page.vue', 'utf8')
 const myPage = readFileSync('app/pages/my-page.vue', 'utf8')
 const settings = readFileSync('app/pages/settings.vue', 'utf8')
-const nav = readFileSync('app/components/app-nav.vue', 'utf8')
 const publicHuman = readFileSync('server/api/community/humans/[id].get.ts', 'utf8')
 
 assert.match(humanPage, /<ThemedPage :page-style="pageStyle"/)
@@ -171,7 +171,7 @@ assert.match(myPage, /returnTo=%2Fmy-page/)
 assert.match(myPage, /family and admin feature/)
 assert.match(myPage, /eligible\.value &&/)
 assert.match(settings, /href="\/my-page">Restyle my page/)
-assert.match(nav, /'\/my-page'/)
+assert.equal(sectionOf('/my-page'), 'you')
 assert.match(publicHuman, /sanitizeKindRobotsPageStyle/)
 
 // Owner routes act as the signed-in person through the Rainbow delegation and
