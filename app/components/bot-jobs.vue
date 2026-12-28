@@ -24,12 +24,17 @@ const homebodies = computed(() => props.bots.every((bot) => !bot.isPublic || bot
 const rooms = computed(() =>
   (options.value?.rooms ?? []).filter((room) => room.actions.includes(job.action) && (room.isPrivate || !homebodies.value)),
 )
+const notes = computed(() => rooms.value.find((room) => room.slug === job.room)?.notes?.[job.action] ?? [])
 const most = computed(() => options.value?.actions[job.action]?.maxCount ?? 1)
 
 watch(actions, (list) => { if (!list.some(([key]) => key === job.action)) job.action = list[0]?.[0] ?? '' })
 watch([rooms, () => job.action], () => {
   if (!rooms.value.some((room) => room.slug === job.room)) job.room = rooms.value[0]?.slug ?? ''
   job.count = Math.min(job.count, most.value)
+})
+// The usual note is already written, until you type your own.
+watch(notes, (list, before = []) => {
+  if (!job.brief || before.some((entry) => entry.text === job.brief)) job.brief = list[0]?.text ?? ''
 })
 
 onMounted(async () => {
@@ -87,9 +92,7 @@ async function send(body: typeof job | null) {
             <option v-for="count in most" :key="count" :value="count">{{ count }}</option>
           </select>
         </label>
-        <label v-if="job.action !== 'FILM'" class="co-field bj-wide">Anything special to do there
-          <input v-model="job.brief" type="text" maxlength="500" placeholder="Optional" />
-        </label>
+        <bot-note v-if="job.action !== 'FILM'" v-model="job.brief" :notes="notes" :built-in="options.builtIn?.[job.action] ?? []" :writes="job.action === 'POST'" />
       </div>
       <p class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
     </template>
@@ -106,6 +109,5 @@ async function send(body: typeof job | null) {
 .bj-top { justify-content: space-between; }
 .bj-foot { justify-content: flex-end; }
 .bj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
-.bj-wide { grid-column: 1 / -1; }
 h2 { margin: 0; font-size: 1.2rem; }
 </style>
