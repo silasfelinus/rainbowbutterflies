@@ -1,8 +1,8 @@
 import { defineEventHandler, getQuery, setHeader } from 'h3'
-import { readFilms, type FilmShelf } from '../../../utils/filmsContract'
+import { readFilmNow, readFilms, type FilmShelf } from '../../../utils/filmsContract'
 import { kindRobotsGet } from '../../utils/kindRobots'
 
-type Answer = { success?: boolean; data?: { films?: unknown; next?: unknown } }
+type Answer = { success?: boolean; data?: { films?: unknown; next?: unknown; now?: unknown } }
 
 // Finished films, newest first. If Kind Robots is unreachable or not updated
 // yet, the page says the first film is on its way instead of failing.
@@ -16,6 +16,7 @@ export default defineEventHandler(async (event): Promise<FilmShelf> => {
     return {
       available: true,
       films: readFilms(answer.data?.films),
+      now: readFilmNow(answer.data?.now),
       next: Number.isSafeInteger(next) && next > 0 ? next : null,
     }
   } catch {
