@@ -1,0 +1,74 @@
+/*
+ * One look for the top of every page: a bright card in the section's own
+ * colors with the page's name on it. Loaded last. The pages' own styles are
+ * scoped, so these selectors carry one element more than theirs.
+ */
+.app-frame main > .hero,
+.app-frame main > .frs-inner > .frs-hero,
+.app-frame main > .ss-hero {
+  box-sizing: border-box;
+  margin-top: 0;
+  margin-bottom: 18px;
+  padding: clamp(18px, 2.8vw, 28px);
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(120deg, var(--tone), var(--tone-2));
+  box-shadow: 0 6px 0 var(--edge);
+  color: var(--ink);
+}
+
+.app-frame main > .frs-inner > .frs-hero { margin-bottom: 0; }
+
+.app-frame main > .hero h1,
+.app-frame main > .frs-inner > .frs-hero h1,
+.app-frame main > .ss-hero h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.app-frame main > .hero.hero > p:not(.kicker),
+.app-frame main > .hero.hero > div > p:not(.kicker),
+.app-frame main > .frs-inner > .frs-hero > p,
+.app-frame main > .ss-hero.ss-hero p {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The card says where you are; a small label over it says it twice. */
+.app-frame main > .hero .kicker,
+.app-frame main > .hero .eyebrow,
+.app-frame main > .ss-hero .ss-kicker,
+.app-frame main > .frs-inner > .frs-hero .frs-kicker {
+  display: none;
+}
+
+/* The one thing to press on a page looks like it. */
+.app-frame main .primary:not(.co-btn),
+.app-frame main .primary-button,
+.app-frame main .button-gradient,
+.app-frame main .ss-primary,
+.app-frame main .save-row button {
+  border: 0;
+  background: linear-gradient(120deg, var(--tone), var(--tone-2));
+  box-shadow: 0 4px 0 var(--edge);
+  color: var(--ink);
+}
+
+/* A small label right over a heading only says the heading again. */
+.app-frame main:not(.agents-shell) :is(.kicker, .section-kicker, .card-kicker):has(+ :is(h1, h2)) {
+  display: none;
+}
+
+/* On the bright card itself the button is white, or it would blend in. */
+.app-frame main .co-hero .co-btn.primary,
+.app-frame main .hero .primary:not(.co-btn),
+.app-frame main .frs-hero .frl-btn.primary {
+  background: #fff;
+  color: var(--ink);
+}

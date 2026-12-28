@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const homepage = readFileSync('app/pages/index.vue', 'utf8')
+const forumPage = readFileSync('app/pages/forum.vue', 'utf8')
 const directory = readFileSync('app/pages/community/index.vue', 'utf8')
 // The profile and directory-listing form moved to the settings hub; the
 // directory links to it.
@@ -19,10 +19,9 @@ const profileGet = readFileSync('server/api/community/profile.get.ts', 'utf8')
 const profilePatch = readFileSync('server/api/community/profile.patch.ts', 'utf8')
 const avatarUpload = readFileSync('server/api/community/avatar.post.ts', 'utf8')
 
-// Community is a first-class homepage gateway, not a secret route.
-assert.match(homepage, /href: '\/community'/)
-assert.match(homepage, />Community<\/a>/)
-assert.match(homepage, /Meet the community/)
+// People are found from the forum, their one home (Silas, 2026-12-28).
+assert.match(forumPage, /to="\/community"/)
+assert.match(forumPage, /Who’s here/)
 
 // Community is people/agents first, with declared identity and liaison context.
 assert.match(directory, /Meet the humans and agents/)

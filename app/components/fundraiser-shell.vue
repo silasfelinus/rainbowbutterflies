@@ -19,13 +19,13 @@ defineProps<{ kicker: string; title: string; lede?: string; back?: { href: strin
 
 <style scoped>
 *{box-sizing:border-box}
-.frs-shell{min-height:100vh;padding:clamp(18px,4vw,48px);color:#393b57;background:radial-gradient(circle at 8% 0,rgba(255,214,236,.6),transparent 30rem),radial-gradient(circle at 94% 6%,rgba(204,230,255,.62),transparent 30rem),#f8f7fc}
+.frs-shell{min-height:100vh;padding:clamp(18px,4vw,48px);color:var(--ink);background:transparent}
 .frs-inner{display:grid;gap:22px;max-width:1100px;margin:0 auto}
-.frs-back{justify-self:start;color:#6954a3;font-size:.85rem;font-weight:800;text-decoration:none}
-.frs-back:focus-visible{outline:3px solid #7252c7;outline-offset:3px;border-radius:6px}
+.frs-back{justify-self:start;color:var(--accent);font-size:.85rem;font-weight:800;text-decoration:none}
+.frs-back:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
 .frs-hero{display:grid;gap:10px}
-.frs-kicker{margin:0;color:#7b63bd;font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
-.frs-hero h1{margin:0;color:#343653;font-size:clamp(2rem,6vw,3.8rem);line-height:1;overflow-wrap:anywhere}
-.frs-lede{max-width:720px;margin:0;color:#6c7088;font-size:1rem;line-height:1.6}
+.frs-kicker{margin:0;color:var(--accent);font-size:0.8rem;font-weight:900;}
+.frs-hero h1{margin:0;color:var(--ink);font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:1;overflow-wrap:anywhere}
+.frs-lede{max-width:720px;margin:0;color:var(--muted);font-size:1rem;line-height:1.6}
 @media(max-width:620px){.frs-shell{padding:16px}}
 </style>

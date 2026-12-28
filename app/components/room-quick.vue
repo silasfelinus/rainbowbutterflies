@@ -48,7 +48,7 @@ async function make() {
 
 <style scoped>
 .rq-open { justify-self: start; }
-.rq { display: grid; gap: 12px; min-width: 0; padding: 14px; border-radius: 16px; background: #fff4d1; }
+.rq { display: grid; gap: 12px; min-width: 0; padding: 14px; border-radius: 16px; background:#fff4d1; }
 .rq small { color: var(--muted); line-height: 1.4; }
 .rq-check { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .rq-check input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: var(--accent); }

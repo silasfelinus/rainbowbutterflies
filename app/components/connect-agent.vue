@@ -65,12 +65,11 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
   justify-content: space-between;
   gap: clamp(20px, 4vw, 48px);
   padding: clamp(22px, 3vw, 34px);
-  border: 1px solid rgba(97, 87, 145, 0.14);
+  border:1px solid var(--line);
   border-radius: 24px;
-  background:
-    radial-gradient(circle at 92% 7%, rgba(137, 116, 246, 0.1), transparent 30%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.97), rgba(250, 248, 255, 0.94));
-  box-shadow: 0 16px 44px rgba(77, 66, 111, 0.08);
+  background:radial-gradient(circle at 92% 7%, var(--tint), transparent 30%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.97), var(--tint));
+  box-shadow:0 16px 44px rgba(150, 50, 90, 0.08);
 }
 
 .connect-copy {
@@ -79,7 +78,7 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
 
 .connect-copy h2 {
   margin: 4px 0 7px;
-  color: #343653;
+  color:var(--ink);
   font-size: clamp(1.4rem, 2.5vw, 2.05rem);
   line-height: 1.08;
 }
@@ -87,7 +86,7 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
 .connect-copy > p:last-of-type {
   max-width: 650px;
   margin: 0;
-  color: #70748a;
+  color:var(--muted);
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -101,11 +100,11 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
 
 .feature-chips span {
   padding: 5px 9px;
-  border: 1px solid rgba(103, 83, 160, 0.12);
+  border:1px solid var(--line);
   border-radius: 999px;
-  background: #f7f4ff;
-  color: #66598b;
-  font-size: 0.67rem;
+  background:var(--tint);
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 850;
 }
 
@@ -118,8 +117,8 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
 
 .account-note {
   max-width: 290px;
-  color: #828598;
-  font-size: 0.7rem;
+  color:var(--muted);
+  font-size:0.8rem;
   line-height: 1.4;
 }
 
@@ -130,8 +129,8 @@ const { data: authState, status } = await useFetch<AuthState>('/api/auth/me', {
 
 .dashboard-link,
 .server-link {
-  color: #67558a;
-  font-size: 0.72rem;
+  color:var(--muted);
+  font-size:0.8rem;
   font-weight: 850;
   text-align: center;
   text-decoration: none;

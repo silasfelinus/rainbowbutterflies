@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { MENU } from '../siteSections.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { arcadeCabinets, arcadeCabinetUrl, arcadeHallUrl } from '../../app/data/kindArcade.ts'
 import { dailyGames, plannedGames } from '../../app/data/playGames.ts'
@@ -125,8 +126,7 @@ const arcadePage = readFileSync('app/pages/play/arcade.vue', 'utf8')
 assert.match(arcadePage, /config\.public\.kindRobotsUrl/, 'arcade links come from the Kind Robots address in config')
 assert.match(arcadePage, /rel="noopener noreferrer"/)
 assert.doesNotMatch(arcadePage, /https?:\/\//, 'no hardcoded addresses in the arcade page')
-const nav = readFileSync('app/components/app-nav.vue', 'utf8')
-assert.match(nav, /label: 'Play', href: '\/play'/)
+assert.ok(MENU.some((item) => item.label === 'Play' && item.href === '/play'))
 const home = readFileSync('app/pages/index.vue', 'utf8')
 assert.match(home, /data-testid="home-play" href="\/play"/)
 assert.match(readFileSync('app/components/malaria/share-sheet.vue', 'utf8'), /quests\.record\('pitch-share'\)/)

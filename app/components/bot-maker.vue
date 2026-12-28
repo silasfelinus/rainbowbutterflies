@@ -293,7 +293,7 @@ h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .bm-strength input { width: 76px; min-height: 38px; padding: 4px 8px; border: 2px solid var(--line-strong); border-radius: 10px; font: inherit; }
 .bm-shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .bm-shots legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
-.bm-foot { position: sticky; bottom: 12px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px; border-radius: 22px; background: #fff; box-shadow: 0 10px 30px rgba(120, 40, 80, 0.22); }
+.bm-foot { position: sticky; bottom: 12px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px; border-radius: 22px; background:#fff; box-shadow:0 10px 30px rgba(120, 40, 80, 0.22); }
 .bm-foot p { flex: 1 1 12rem; margin: 0; }
 .bm-foot .primary { min-height: 52px; font-size: 1.05rem; }
 @media (max-width: 720px) {

@@ -48,9 +48,9 @@ useSeoMeta({ title: 'Make a bot', description: 'Make a writer, an artist or a di
 
 <style scoped>
 .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 16px; }
-.way { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 220px; padding: 24px; border-radius: 28px; background: linear-gradient(150deg, #ff7ab5, #ffb14a); color: var(--ink); text-align: center; box-shadow: 0 8px 0 #d43a80; transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.way:nth-child(2) { background: linear-gradient(150deg, #ffd83d, #7fe08a); box-shadow: 0 8px 0 #c99a12; }
-.way:nth-child(3) { background: linear-gradient(150deg, #55cdf8, #b99aff); box-shadow: 0 8px 0 #2d94c0; }
+.way { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 220px; padding: 24px; border-radius: 28px; background:linear-gradient(150deg, #ff7ab5, #ffb14a); color: var(--ink); text-align: center; box-shadow:0 8px 0 #d43a80; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.way:nth-child(2) { background:linear-gradient(150deg, #ffd83d, #7fe08a); box-shadow:0 8px 0 #c99a12; }
+.way:nth-child(3) { background:linear-gradient(150deg, #55cdf8, var(--line-strong)); box-shadow:0 8px 0 #2d94c0; }
 .way:hover { transform: translateY(3px); }
 .way:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .way span { font-size: 3.4rem; line-height: 1; }

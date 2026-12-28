@@ -77,37 +77,37 @@ useSeoMeta({
 .policy-shell {
   min-height: 100svh;
   padding: clamp(1rem, 5vw, 4rem);
-  background: #fffafb;
-  color: #4b4154;
+  background:#fffafb;
+  color:var(--ink);
 }
 
 .policy-card {
   width: min(100%, 48rem);
   margin: 0 auto;
   padding: clamp(1.25rem, 5vw, 3rem);
-  border: 1px solid rgba(112, 82, 145, 0.13);
+  border:1px solid var(--line);
   border-radius: 1.5rem;
   background: white;
-  box-shadow: 0 20px 60px rgba(88, 63, 108, 0.08);
+  box-shadow:0 20px 60px rgba(150, 50, 90, 0.08);
 }
 
 .policy-home,
 .policy-note a {
-  color: #765b8e;
+  color:var(--muted);
   font-weight: 800;
   text-decoration: none;
 }
 
 h1 {
   margin: 0.25rem 0 1.5rem;
-  color: #382d45;
-  font-size: clamp(2rem, 7vw, 3.4rem);
+  color:var(--ink);
+  font-size:clamp(1.9rem,4.4vw,2.8rem);
   line-height: 1;
 }
 
 h2 {
   margin: 1.8rem 0 0.5rem;
-  color: #43364f;
+  color:var(--ink);
   font-size: 1.1rem;
 }
 
@@ -119,8 +119,8 @@ p {
 .policy-note {
   margin-top: 2rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(112, 82, 145, 0.12);
-  color: #81778a;
+  border-top:1px solid var(--line);
+  color:var(--muted);
   font-size: 0.86rem;
 }
 </style>

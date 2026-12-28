@@ -97,7 +97,7 @@ async function send(body: JobDraft | null) {
 .bj { border: 4px solid var(--tone); }
 .bj-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .bj-faces { display: flex; align-items: center; }
-.bj-faces span { display: block; width: 46px; height: 46px; margin-right: -12px; border: 3px solid #fff; border-radius: 50%; overflow: hidden; }
+.bj-faces span { display: block; width: 46px; height: 46px; margin-right: -12px; border:3px solid #fff; border-radius: 50%; overflow: hidden; }
 .bj-faces b { margin-left: 18px; color: var(--muted); }
 .bj-faces :deep(.bot-portrait) { font-size: 1.2rem; }
 h2 { flex: 1 1 12rem; margin: 0 0 0 6px; font-size: 1.25rem; }

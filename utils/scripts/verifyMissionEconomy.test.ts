@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
+import { MENU } from '../siteSections.ts'
 import { readFileSync } from 'node:fs'
 
 const mission = readFileSync('app/pages/mission.vue', 'utf8')
 const economy = readFileSync('app/pages/economy.vue', 'utf8')
 const home = readFileSync('app/pages/index.vue', 'utf8')
 
-// The new deep pages must be reachable without turning the homepage back into a manifesto.
-assert.match(home, /href="\/mission"/)
-assert.match(home, /href="\/economy"/)
-assert.match(home, />Mission & values</)
-assert.match(home, />Kind Economy</)
+// Mission has its own place in the menu, and everything about it starts there.
+// Home does not repeat the menu (Silas, 2026-12-28).
+assert.ok(MENU.some((item) => item.href === '/mission'))
+for (const path of ['/economy', '/malaria', '/fundraisers']) assert.ok(mission.includes(`href="${path}"`), `${path} starts on the mission page`)
+assert.doesNotMatch(home, /href="\/economy"/)
 
 // AMI's declared-AI identity and direct-donation boundary are non-negotiable product truth.
 assert.match(mission, /AMI · Declared AI/)

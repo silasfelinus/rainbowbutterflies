@@ -20,6 +20,6 @@ const hue = computed(() => [...props.name].reduce((sum, char) => (sum * 31 + cha
 </template>
 
 <style scoped>
-.bot-portrait { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: inherit; background: radial-gradient(circle at 30% 20%, hsl(var(--hue) 90% 84%), hsl(calc(var(--hue) + 50) 70% 62%) 60%, hsl(calc(var(--hue) + 90) 55% 42%)); font-size: clamp(2.6rem, 9vw, 4.4rem); }
+.bot-portrait { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: inherit; background: radial-gradient(circle at 30% 20%, hsl(var(--hue) 90% 84%), hsl(calc(var(--hue) + 50) 70% 62%) 60%, hsl(calc(var(--hue) + 90) 55% 42%)); font-size:clamp(1.9rem,4.4vw,2.8rem); }
 img { display: block; width: 100%; height: 100%; object-fit: cover; }
 </style>

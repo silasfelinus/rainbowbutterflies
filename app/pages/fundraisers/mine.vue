@@ -62,15 +62,15 @@ useSeoMeta({ title: 'Your fundraisers · Rainbow Butterflies', robots: 'noindex'
 
 <style scoped>
 .frm-actions{display:flex;gap:10px;margin-top:6px}
-.frm-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:16px;background:linear-gradient(135deg,#8f6bff,#e86bff);color:#fff;font-weight:900;text-decoration:none}
-.frm-empty{display:grid;justify-items:start;gap:10px;margin:0;padding:24px;border-radius:22px;background:rgba(255,255,255,.9);color:#6c7088}
-.frm-empty strong{color:#3f4260}
-.frm-empty a{color:#6954a3;font-weight:900}
+.frm-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:16px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);font-weight:900;text-decoration:none}
+.frm-empty{display:grid;justify-items:start;gap:10px;margin:0;padding:24px;border-radius:22px;background:rgba(255,255,255,.9);color:var(--muted)}
+.frm-empty strong{color:var(--ink)}
+.frm-empty a{color:var(--accent);font-weight:900}
 .frm-list{display:grid;gap:16px;margin:0;padding:0;list-style:none}
 .frm-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
-.frm-state{display:grid;gap:6px;padding:18px;border-radius:20px;background:rgba(255,255,255,.9);color:#6c7088;line-height:1.5}
-.frm-state strong{color:#3f4260}
+.frm-state{display:grid;gap:6px;padding:18px;border-radius:20px;background:rgba(255,255,255,.9);color:var(--muted);line-height:1.5}
+.frm-state strong{color:var(--ink)}
 .frm-note{margin:4px 0 0;padding:12px;border-radius:14px;background:#fff7e6;color:#6b5420;overflow-wrap:anywhere;white-space:pre-line}
-.frm-btn:focus-visible,.frm-empty a:focus-visible{outline:3px solid #7252c7;outline-offset:3px}
+.frm-btn:focus-visible,.frm-empty a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:760px){.frm-row{grid-template-columns:1fr}}
 </style>
