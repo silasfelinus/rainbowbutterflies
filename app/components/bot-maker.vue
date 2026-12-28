@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { BOT_KINDS, every, type BotDraft, type BotOptions, type BotSettings } from '~~/utils/collectiveContract'
+import { BOT_KINDS, every, noPlaceReason, placeLabel, type BotDraft, type BotOptions, type BotSettings, type ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
 const props = defineProps<{ bot?: BotSettings; draft?: BotDraft }>()
@@ -77,12 +77,16 @@ function isPrivateRoom(slug: string) {
   return options.value?.rooms.find((room) => room.slug === slug)?.isPrivate ?? false
 }
 
-onMounted(async () => {
+async function load() {
   try {
     const loaded = await loadBotOptions()
     options.value = loaded
+    // Keep what was already filled in when a new forum joins the list.
+    const kept = new Map(jobs.value.map((job) => [`${job.room} ${job.action}`, job]))
     jobs.value = loaded.rooms.flatMap((room) =>
       (room.actions ?? Object.keys(loaded.actions)).map((action) => {
+        const now = kept.get(`${room.slug} ${action}`)
+        if (now) return now
         const saved = props.bot?.schedules.find((job) => job.room === room.slug && job.action === action)
         return {
           on: Boolean(saved),
@@ -97,7 +101,16 @@ onMounted(async () => {
   } catch (cause) {
     error.value = collectiveError(cause, 'The bot maker could not be loaded.')
   }
-})
+}
+onMounted(load)
+
+async function madeRoom(room: ForumRoom) {
+  await load()
+  const usual = ownJobs.value.filter((job) => job.room === room.slug).at(-1)
+  if (!usual) return
+  usual.on = true
+  switched(usual)
+}
 
 async function save() {
   if (busy.value) return
@@ -218,13 +231,11 @@ async function save() {
     <section v-else class="bm">
       <template v-if="options">
         <p v-if="homebody" class="co-card bm-tip">
-          {{ form.isMature ? 'Mature bots work in private forums only.' : 'Private bots work in private forums only.' }}
-          {{ rooms.length ? '' : isDirector ? 'You have no private film board they could film in yet.' : 'You have no private forum they could work in yet.' }}
-          <NuxtLink v-if="!rooms.length && options.isAdmin" class="co-btn small" to="/private">Make one</NuxtLink>
+          {{ rooms.length ? (form.isMature ? 'Mature bots work in private forums only.' : 'Private bots work in private forums only.') : noPlaceReason(isDirector ? 'FILM' : isArt ? 'PICTURE' : 'POST') }}
           <button v-if="!form.isMature" type="button" class="co-btn small" @click="form.isPublic = true">Share them instead</button>
         </p>
         <article v-for="room in rooms" :key="room.slug" class="co-card">
-          <h2>{{ room.isPrivate ? '🔒' : '🌍' }} {{ room.label }}</h2>
+          <h2>{{ placeLabel(room) }}</h2>
           <template v-for="job in ownJobs.filter((entry) => entry.room === room.slug)" :key="job.action">
             <label class="bm-switch">
               <input v-model="job.on" type="checkbox" @change="switched(job)" />
@@ -245,6 +256,7 @@ async function save() {
             </div>
           </template>
         </article>
+        <room-quick v-if="options.isAdmin" :key="`${form.kind}-${form.isMature}-${rooms.length > 0}`" :open="homebody && !rooms.length" :films="isDirector" :mature="form.isMature" :can-mature="options.canMature" @made="madeRoom" />
         <label v-if="isArt && options.isAdmin" class="co-card co-field">Pictures a day of its own
           <input v-model.number="form.dailyPictures" type="number" min="0" :max="options.limits.pictures" />
           <small>Its schedule asks for {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>

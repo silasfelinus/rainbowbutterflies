@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { every, type BotCard, type BotOptions } from '~~/utils/collectiveContract'
+import { every, noPlaceReason, placeLabel, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
 // One job for several of your bots at once.
@@ -37,13 +37,19 @@ watch(notes, (list, before = []) => {
   if (!job.brief || before.some((entry) => entry.text === job.brief)) job.brief = list[0]?.text ?? ''
 })
 
-onMounted(async () => {
+async function load() {
   try {
     options.value = await loadBotOptions()
   } catch (cause) {
     error.value = collectiveError(cause, 'The forums could not be loaded.')
   }
-})
+}
+onMounted(load)
+
+async function madeRoom(room: ForumRoom) {
+  await load()
+  job.room = room.slug
+}
 
 async function send(body: typeof job | null) {
   if (busy.value) return
@@ -76,10 +82,12 @@ async function send(body: typeof job | null) {
       <div class="co-row" role="group" aria-label="What to do">
         <button v-for="[key, action] in actions" :key="key" type="button" class="co-btn" :class="{ primary: job.action === key }" :aria-pressed="job.action === key" @click="job.action = key">{{ action.label }}</button>
       </div>
-      <div class="bj-fields">
-        <label class="co-field">Where
+      <p v-if="job.action && !rooms.length" class="bj-why" role="status">{{ noPlaceReason(job.action) }}</p>
+      <room-quick v-if="options.isAdmin && job.action" :key="`${job.action === 'FILM'}-${rooms.length > 0}`" :open="!rooms.length" :films="job.action === 'FILM'" :mature="bots.some((bot) => bot.isMature)" :can-mature="options.canMature" @made="madeRoom" />
+      <div v-if="rooms.length" class="bj-fields">
+        <label v-if="rooms.length" class="co-field">Where
           <select v-model="job.room">
-            <option v-for="room in rooms" :key="room.slug" :value="room.slug">{{ room.isPrivate ? '🔒' : '🌍' }} {{ room.label }}</option>
+            <option v-for="room in rooms" :key="room.slug" :value="room.slug">{{ placeLabel(room) }}</option>
           </select>
         </label>
         <label class="co-field">How often, each
@@ -94,7 +102,7 @@ async function send(body: typeof job | null) {
         </label>
         <bot-note v-if="job.action !== 'FILM'" v-model="job.brief" :notes="notes" :built-in="options.builtIn?.[job.action] ?? []" :writes="job.action === 'POST'" />
       </div>
-      <p class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
+      <p v-if="rooms.length" class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
     </template>
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="co-row bj-foot">
@@ -107,6 +115,7 @@ async function send(body: typeof job | null) {
 <style scoped>
 .bj { border: 3px solid #7252c7; }
 .bj-top { justify-content: space-between; }
+.bj-why { margin: 0; line-height: 1.5; font-weight: 700; }
 .bj-foot { justify-content: flex-end; }
 .bj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
 h2 { margin: 0; font-size: 1.2rem; }
