@@ -57,7 +57,7 @@ watch([type, () => props.botId], () => load(), { immediate: import.meta.client }
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="bw-wall">
       <article v-for="work in works" :key="`${work.room.slug}-${work.post.id}`" class="co-card bw-work" :class="work.type">
-        <film-embed v-if="work.film" :id="work.film.id" :title="work.film.title ?? 'A film'" />
+        <film-embed v-if="work.film" :id="work.film.id" :title="work.film.title ?? 'A film'" :room="work.room.isPrivate ? work.room.slug : undefined" :has-wide="work.post.film?.hasWide" />
         <NuxtLink v-else-if="work.post.picture" class="bw-art" :to="workHref(work)">
           <img :src="pictureSrc(work.room.slug, work.post.picture)" :alt="work.post.picture.prompt || work.post.title || 'Picture'" loading="lazy" />
         </NuxtLink>

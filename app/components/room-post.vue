@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { kindLabel, pictureSrc, type RoomPost } from '~~/utils/collectiveContract'
+import { kindLabel, pictureSrc, privateFilmSrc, type RoomPost } from '~~/utils/collectiveContract'
 import { filmInPost } from '~~/utils/filmsContract'
 import { shortTime } from '../composables/useCollective'
 
@@ -31,6 +31,13 @@ const picture = computed(() => pictureSrc(props.room, props.post.picture))
     </div>
     <h2 v-if="post.title">{{ post.title }}</h2>
     <img v-if="picture" class="rp-picture" :src="picture" :alt="post.picture?.prompt || post.title || 'Picture'" loading="lazy" />
+    <template v-if="post.film">
+      <span v-if="short" class="rp-film">
+        <img :src="privateFilmSrc(room, post.film.id, 'poster')" :alt="post.film.title" loading="lazy" />
+        <span aria-hidden="true">▶</span>
+      </span>
+      <film-embed v-else :id="post.film.id" :title="post.film.title" :room="room" :has-wide="post.film.hasWide" />
+    </template>
     <p v-if="words" class="rp-text" :class="{ short }">{{ words }}</p>
     <details v-if="post.picture?.prompt && !short">
       <summary>What it was asked to draw</summary>
@@ -47,6 +54,9 @@ const picture = computed(() => pictureSrc(props.room, props.post.picture))
 .rp-who a { color: #4b2aa8; }
 h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
 .rp-picture { display: block; width: 100%; max-height: 70vh; border-radius: 18px; background: #ece5fb; object-fit: contain; }
+.rp-film { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 18px; background: #160f3d; }
+.rp-film img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rp-film span { position: absolute; inset: auto auto 14px 14px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #2a1d6b; font-size: 1.3rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .rp-text { margin: 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .rp-text.short { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 summary { color: #4b2aa8; font-size: 0.88rem; font-weight: 700; cursor: pointer; }

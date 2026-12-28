@@ -19,7 +19,11 @@ const actions = computed(() => {
   const able = kinds.value.flatMap((kind) => options.value?.kinds[kind]?.actions ?? [])
   return Object.entries(options.value?.actions ?? {}).filter(([key]) => able.includes(key))
 })
-const rooms = computed(() => (options.value?.rooms ?? []).filter((room) => room.actions.includes(job.action)))
+// Private and mature bots work in private forums only.
+const homebodies = computed(() => props.bots.every((bot) => !bot.isPublic || bot.isMature))
+const rooms = computed(() =>
+  (options.value?.rooms ?? []).filter((room) => room.actions.includes(job.action) && (room.isPrivate || !homebodies.value)),
+)
 const most = computed(() => options.value?.actions[job.action]?.maxCount ?? 1)
 
 watch(actions, (list) => { if (!list.some(([key]) => key === job.action)) job.action = list[0]?.[0] ?? '' })

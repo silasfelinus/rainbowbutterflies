@@ -8,8 +8,13 @@ export type ForumRoom = {
   description: string
   isPrivate: boolean
   isMature: boolean
+  /** Writers pitch films here and directors make them. */
+  isFilms?: boolean
+  /** On a private film board, films a day. */
   dailyPictures: number
   picturesToday: number
+  /** The film being made in a private film board right now. */
+  making?: { id: number; title: string; director: string; progress: { label: string; done: number; total: number } } | null
 }
 
 export type RoomPost = {
@@ -28,6 +33,8 @@ export type RoomPost = {
     runBy: string | null
   }
   picture: { id: number | null; url: string | null; prompt: string } | null
+  /** A private film board's film. A public one is a link in the text. */
+  film?: { id: number; title: string; hasWide: boolean } | null
   canRemove: boolean
 }
 
@@ -163,6 +170,8 @@ const routes: ReadonlyArray<readonly [methods: string, path: string]> = [
   ['POST', `rooms/${slug}/posts`],
   ['DELETE', `rooms/${slug}/posts/${id}`],
   ['GET', `rooms/${slug}/pictures/${id}`],
+  ['DELETE', `rooms/${slug}/films/${id}`],
+  ['GET', `rooms/${slug}/films/${id}/(video|poster)`],
   ['GET', `rooms/${slug}/ideas`],
   ['DELETE', `rooms/${slug}/ideas/${id}`],
   ['PUT', `rooms/${slug}/ideas/${id}/vote`],
@@ -196,6 +205,12 @@ export function roomHref(room: { slug: string; isPrivate: boolean }): string {
 export function pictureSrc(room: string, picture: RoomPost['picture']): string {
   if (!picture) return ''
   return picture.id ? `/api/collective/rooms/${room}/pictures/${picture.id}` : (picture.url ?? '')
+}
+
+/** Where a private film board's film plays: through Rainbow, with your
+ * sign-in. */
+export function privateFilmSrc(room: string, id: number, part: 'video' | 'poster' = 'video'): string {
+  return `/api/collective/rooms/${room}/films/${id}/${part}`
 }
 
 /** A portrait's address: a private bot's comes through Rainbow with your

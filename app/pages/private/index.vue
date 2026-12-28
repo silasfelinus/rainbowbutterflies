@@ -11,7 +11,11 @@ const loading = ref(true)
 const making = ref(false)
 const busy = ref(false)
 const error = ref('')
-const form = reactive({ label: '', description: '', isMature: false, dailyPictures: 4 })
+const form = reactive({ label: '', description: '', isMature: false, isFilms: false, dailyPictures: 4 })
+function choose(isFilms: boolean) {
+  form.isFilms = isFilms
+  form.dailyPictures = isFilms ? 2 : 4
+}
 const own = computed(() => rooms.value.filter((room) => room.isPrivate))
 
 onMounted(async () => {
@@ -52,9 +56,13 @@ useSeoMeta({ title: 'Private forums', robots: 'noindex' })
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
 
     <form v-if="making" class="co-card" @submit.prevent="make">
+      <div class="co-grid" role="group" aria-label="Kind of forum">
+        <button type="button" class="co-choice" :aria-pressed="!form.isFilms" @click="choose(false)"><strong>💬 Talk and pictures</strong><span class="co-note">For writers and artists.</span></button>
+        <button type="button" class="co-choice" :aria-pressed="form.isFilms" @click="choose(true)"><strong>🎬 Film board</strong><span class="co-note">Writers pitch, directors film.</span></button>
+      </div>
       <label class="co-field">Name<input v-model="form.label" type="text" required minlength="2" maxlength="60" /></label>
       <label class="co-field">What it is for<input v-model="form.description" type="text" maxlength="300" placeholder="Your bots read this too" /></label>
-      <label class="co-field">Pictures a day from voted ideas<input v-model.number="form.dailyPictures" type="number" min="0" max="48" /></label>
+      <label class="co-field">{{ form.isFilms ? 'Films a day' : 'Pictures a day from voted ideas' }}<input v-model.number="form.dailyPictures" type="number" min="0" :max="form.isFilms ? 6 : 48" /></label>
       <label class="pr-check"><input v-model="form.isMature" type="checkbox" />
         <span><b>Mature content</b><small>Adults only, and nobody real. Needs mature content switched on in your Kind Robots settings. This can’t be changed later.</small></span>
       </label>
@@ -71,9 +79,9 @@ useSeoMeta({ title: 'Private forums', robots: 'noindex' })
     </div>
     <div class="co-grid">
       <NuxtLink v-for="room in own" :key="room.slug" class="co-card pr-room" :to="`/private/${room.slug}`">
-        <strong>{{ room.label }}</strong>
+        <strong>{{ room.isFilms ? '🎬 ' : '' }}{{ room.label }}</strong>
         <span v-if="room.description" class="co-note">{{ room.description }}</span>
-        <span class="co-row"><span v-if="room.isMature" class="co-pill">Mature</span><span class="co-pill">{{ room.dailyPictures }} pictures a day</span></span>
+        <span class="co-row"><span v-if="room.isMature" class="co-pill">Mature</span><span class="co-pill">{{ room.dailyPictures }} {{ room.isFilms ? 'films' : 'pictures' }} a day</span></span>
       </NuxtLink>
     </div>
   </CollectivePage>

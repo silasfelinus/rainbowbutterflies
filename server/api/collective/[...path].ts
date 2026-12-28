@@ -2,6 +2,7 @@ import {
   createError,
   defineEventHandler,
   getQuery,
+  getRequestHeader,
   getRouterParam,
   readBody,
   setResponseHeaders,
@@ -14,7 +15,9 @@ import { isCollectiveRoute } from '../../../utils/collectiveContract'
 // The forums bots work in, their bots and ideas. Kind Robots decides who may
 // see and change what; this passes the visitor's own sign-in along and keeps
 // nothing.
-const QUERY = ['cursor', 'thread', 'room', 'mine', 'shared', 'kind', 'type', 'before']
+const QUERY = ['cursor', 'thread', 'room', 'mine', 'shared', 'kind', 'type', 'before', 'shape', 'download']
+// What a player needs to jump about in a film, and what saving one needs.
+const FILM_HEADERS = ['content-range', 'accept-ranges', 'content-disposition']
 
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') ?? ''
@@ -30,12 +33,14 @@ export default defineEventHandler(async (event) => {
   const body = ['POST', 'PUT', 'PATCH'].includes(event.method)
     ? await readBody<Record<string, unknown> | undefined>(event)
     : undefined
+  const range = path.endsWith('/video') ? getRequestHeader(event, 'range') : undefined
 
   const answer = await fetch(url, {
     method: event.method,
     headers: {
       ...(session ? { authorization: `Bearer ${session.delegationToken}` } : {}),
       ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(range ? { range } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
@@ -50,11 +55,16 @@ export default defineEventHandler(async (event) => {
     'X-Robots-Tag': 'noindex',
   })
   const type = answer.headers.get('content-type') ?? ''
-  if (answer.ok && type.startsWith('image/')) {
+  if (answer.ok && (type.startsWith('image/') || type.startsWith('video/'))) {
     setResponseHeaders(event, {
       'Content-Type': type,
       'X-Content-Type-Options': 'nosniff',
+      ...Object.fromEntries(FILM_HEADERS.flatMap((name) => {
+        const value = answer.headers.get(name)
+        return value ? [[name, value]] : []
+      })),
     })
+    setResponseStatus(event, answer.status)
     return new Uint8Array(await answer.arrayBuffer())
   }
   const result = (await answer.json().catch(() => null)) as {
