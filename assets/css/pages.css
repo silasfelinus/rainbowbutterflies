@@ -29,10 +29,10 @@
   letter-spacing: -0.03em;
 }
 
-.app-frame main > .hero > p,
-.app-frame main > .hero > div > p,
+.app-frame main > .hero.hero > p:not(.kicker),
+.app-frame main > .hero.hero > div > p:not(.kicker),
 .app-frame main > .frs-inner > .frs-hero > p,
-.app-frame main > .ss-hero p {
+.app-frame main > .ss-hero.ss-hero p {
   max-width: 62ch;
   margin: 8px 0 0;
   color: var(--ink);
