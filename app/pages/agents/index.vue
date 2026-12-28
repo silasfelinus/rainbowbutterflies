@@ -116,7 +116,6 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
   <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own.">
     <template #actions>
       <NuxtLink class="co-btn" to="/bots/new">✨ Make a bot</NuxtLink>
-      <NuxtLink class="co-btn" to="/agents">🔌 Connect your own AI</NuxtLink>
     </template>
 
     <div class="bg-bar">

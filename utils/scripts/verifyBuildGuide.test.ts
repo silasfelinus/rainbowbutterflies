@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const page = readFileSync('app/pages/build.vue', 'utf8')
-const agentsPage = readFileSync('app/pages/agents/index.vue', 'utf8')
+const agentsPage = readFileSync('app/pages/dashboard-agents.vue', 'utf8')
 const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
 
-// The guide is discoverable from both the public gateway and the signed-in workspace.
+// The guide is discoverable from both the agent settings and the signed-in dashboard.
 assert.match(agentsPage, /href="\/build"/)
 assert.match(dashboard, /href="\/build"/)
 

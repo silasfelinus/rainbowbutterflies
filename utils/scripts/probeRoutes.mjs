@@ -352,7 +352,7 @@ async function probeWidths(base, localFixture) {
           await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'human-workspace')
-          for (const name of ['My bots', 'Connected agents', 'Messages', 'My page', 'Settings']) {
+          for (const name of ['My bots', 'Agent settings', 'Messages', 'My page', 'Settings', 'Quests', 'Badges']) {
             if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
           }
           await page.reload({ waitUntil: 'networkidle' })
