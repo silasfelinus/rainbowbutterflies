@@ -2,6 +2,8 @@
 
 Rainbow Butterflies owns its login and signup experience. Kind Robots remains the canonical identity and API backend: there is one shared user record and one `userId`, not a separate Rainbow account database.
 
+Rainbow remembers sign-ins by default. Turn off **Keep me signed in on this device** under **Settings → Account** to use browser-session cookies. The preference is device-local, survives signing out, and never stores passwords. Both modes still honor the existing seven-day Kind Robots delegation expiry; the preference cannot extend it.
+
 ## Human-facing flow
 
 Users stay on Rainbow for account UI:

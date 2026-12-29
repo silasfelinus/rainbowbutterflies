@@ -23,6 +23,7 @@ import {
 export const PENDING_AUTH_COOKIE = 'rainbow-auth-flow'
 export const SESSION_COOKIE = 'rainbow-session'
 export const DELEGATION_COOKIE = 'rainbow-bff-delegation'
+const SESSION_PREFERENCE_COOKIE = 'rainbow-session-preference'
 
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(48).toString('base64url')
 
@@ -47,6 +48,31 @@ function cookieSecurity() {
     secure: process.env.NODE_ENV === 'production',
     path: '/',
   }
+}
+
+export function keepsRainbowSession(event: H3Event): boolean {
+  return getCookie(event, SESSION_PREFERENCE_COOKIE) !== 'session-only'
+}
+
+function persistentCookieAge(expiresAt: number, keep: boolean) {
+  return keep ? { maxAge: Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)) } : {}
+}
+
+export function setRainbowSessionPreference(event: H3Event, keep: boolean): boolean {
+  const session = readRainbowSessionCookie(event)
+  const delegation = openDelegation(getCookie(event, DELEGATION_COOKIE))
+  if (!session || !delegation) return false
+
+  if (keep) deleteCookie(event, SESSION_PREFERENCE_COOKIE, cookieSecurity())
+  else setCookie(event, SESSION_PREFERENCE_COOKIE, 'session-only', {
+    ...cookieSecurity(),
+    maxAge: 365 * 24 * 60 * 60,
+  })
+
+  // Rewrite the cookies with the same signed expiry, never extending authority.
+  writeSessionCookie(event, session, keep)
+  writeDelegationCookie(event, delegation.token, delegation.expiresAt, keep)
+  return true
 }
 
 function getDelegationKey() {
@@ -184,11 +210,15 @@ export function setRainbowSessionCookie(
   user: RainbowIdentity,
 ): RainbowSession {
   const session = buildRainbowSession({ user })
+  writeSessionCookie(event, session, keepsRainbowSession(event))
+  return session
+}
+
+function writeSessionCookie(event: H3Event, session: RainbowSession, keep: boolean): void {
   setCookie(event, SESSION_COOKIE, signCookiePayload(session, getSessionSecret()), {
     ...cookieSecurity(),
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    ...persistentCookieAge(session.expiresAt, keep),
   })
-  return session
 }
 
 export function readRainbowSessionCookie(event: H3Event): RainbowSession | null {
@@ -211,9 +241,13 @@ export function setRainbowDelegationCookie(event: H3Event, token: string): void 
   const cleanToken = token.trim()
   if (!cleanToken) throw new Error('A first-party delegation token is required.')
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString()
-  setCookie(event, DELEGATION_COOKIE, sealDelegation(cleanToken, expiresAt), {
+  writeDelegationCookie(event, cleanToken, expiresAt, keepsRainbowSession(event))
+}
+
+function writeDelegationCookie(event: H3Event, token: string, expiresAt: string, keep: boolean): void {
+  setCookie(event, DELEGATION_COOKIE, sealDelegation(token, expiresAt), {
     ...cookieSecurity(),
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    ...persistentCookieAge(Date.parse(expiresAt), keep),
   })
 }
 
