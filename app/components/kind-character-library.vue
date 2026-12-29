@@ -153,7 +153,7 @@ watch(account, (id) => {
 }, { flush: 'sync' })
 
 // The gallery stays behind an open dossier, and closing it puts the card back
-// where it was on the screen.
+// where it was on the screen. It measures before the page's heading changes.
 watch(openId, async (id, before) => {
   if (id && !before) {
     const link = cardLink(id)
@@ -167,7 +167,7 @@ watch(openId, async (id, before) => {
     link?.focus({ preventScroll: true })
     left = null
   }
-})
+}, { flush: 'sync' })
 
 function runSearch() {
   request?.abort()

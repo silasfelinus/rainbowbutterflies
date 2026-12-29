@@ -94,8 +94,8 @@ onBeforeUnmount(() => request.abort())
 </script>
 
 <template>
-  <article ref="root" class="kd" tabindex="-1" :aria-label="card ? `${card.name}’s dossier` : 'Dossier'" :style="cardColors(id)">
-    <div v-if="card" class="kd-top">
+  <article ref="root" class="kd" tabindex="-1" :aria-label="card ? `${card.name}’s dossier` : 'Dossier'">
+    <div v-if="card" class="kd-top" :style="cardColors(id)">
       <div class="kd-face">
         <img v-if="portrait" :key="portrait" :src="portrait" :alt="`Portrait of ${card.name}`" referrerpolicy="no-referrer" @error="failPortrait" />
         <span v-else aria-hidden="true">{{ card.icon && card.icon.length <= 12 ? card.icon : '🤖' }}</span>
