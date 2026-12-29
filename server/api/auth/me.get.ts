@@ -4,6 +4,7 @@ import {
 } from 'h3'
 import {
   readRainbowSessionCookie,
+  keepsRainbowSession,
 } from '../../utils/authSession'
 
 export default defineEventHandler((event) => {
@@ -23,5 +24,6 @@ export default defineEventHandler((event) => {
     authenticated: true as const,
     user: session.user,
     expiresAt: new Date(session.expiresAt).toISOString(),
+    keepSignedIn: keepsRainbowSession(event),
   }
 })

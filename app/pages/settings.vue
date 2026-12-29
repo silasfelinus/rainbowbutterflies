@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 // profile, notifications, agents and keys, generator servers, and sign out.
 
 type AuthState =
-  | { authenticated: true; user: { id: number; username: string }; expiresAt: string }
+  | { authenticated: true; user: { id: number; username: string }; expiresAt: string; keepSignedIn?: boolean }
   | { authenticated: false; user: null; expiresAt: null }
 
 type AgentSummary = { id: number; isActive: boolean; credentialCount: number }
@@ -22,6 +22,28 @@ const agentCount = ref<number | null>(null)
 const keyCount = ref<number | null>(null)
 const serverCount = ref<number | null>(null)
 const signingOut = ref(false)
+const savingSession = ref(false)
+const sessionStatus = ref('')
+const keepSignedIn = computed(() => authState.value.authenticated && authState.value.keepSignedIn !== false)
+
+async function saveSessionPreference(event: Event) {
+  const checkbox = event.target as HTMLInputElement
+  savingSession.value = true
+  sessionStatus.value = ''
+  try {
+    const result = await $fetch<{ keepSignedIn: boolean }>('/api/auth/session-preference', {
+      method: 'PATCH',
+      body: { keepSignedIn: checkbox.checked },
+    })
+    if (auth.value?.authenticated) auth.value = { ...auth.value, keepSignedIn: result.keepSignedIn }
+    sessionStatus.value = 'Saved on this device.'
+  } catch {
+    checkbox.checked = keepSignedIn.value
+    sessionStatus.value = 'Could not save this setting. Try again or sign back in.'
+  } finally {
+    savingSession.value = false
+  }
+}
 
 const sections = [
   { id: 'profile', label: 'Profile' },
@@ -144,6 +166,20 @@ onMounted(() => {
             <h2>Account</h2>
             <p>You're signed in as <strong>{{ username }}</strong>. This account is shared with Kind Robots.</p>
           </header>
+          <div class="summary-row">
+            <label>
+              <input
+                type="checkbox"
+                :checked="keepSignedIn"
+                :disabled="savingSession"
+                aria-describedby="session-help"
+                @change="saveSessionPreference"
+              />
+              Keep me signed in on this device
+            </label>
+            <p id="session-help">On by default. Turn it off on a shared device. For now, Kind Robots requires signing in again after seven days.</p>
+            <p v-if="sessionStatus" role="status">{{ sessionStatus }}</p>
+          </div>
           <div class="summary-row">
             <p>Signing out ends your session on this device.</p>
             <button class="secondary" type="button" :disabled="signingOut" @click="signOut">

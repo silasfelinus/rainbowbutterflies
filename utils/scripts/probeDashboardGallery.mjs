@@ -60,7 +60,7 @@ try {
   const start = async () => {
     app = spawn(process.execPath, ['.output/server/index.mjs'], {
       env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), NODE_ENV: 'production',
-        NUXT_RAINBOW_SESSION_SECRET: '', RAINBOW_SESSION_SECRET: secret,
+        NUXT_RAINBOW_SESSION_SECRET: '', RAINBOW_SESSION_SECRET: secret, NUXT_PUBLIC_SITE_URL: base,
         NUXT_KIND_ROBOTS_BASE_URL: 'http://127.0.0.1:' + upstream.address().port },
     })
     app.stdout.on('data', data => { log += data })
@@ -76,6 +76,15 @@ try {
   const anonymous = await fetch(base + '/api/auth/me')
   assert.equal((await anonymous.json()).authenticated, false)
   assert.equal(anonymous.headers.has('set-cookie'), false, 'an anonymous auth read cannot reset a concurrent login')
+  for (const [origin, status] of [['https://wrong.example.test', 403], [base, 401]]) {
+    const result = await fetch(base + '/api/auth/session-preference', {
+      method: 'PATCH',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ keepSignedIn: false }),
+    })
+    assert.equal(result.status, status)
+    assert.equal(result.headers.has('set-cookie'), false)
+  }
   browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
   for (const width of [390, 820, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } })
@@ -117,6 +126,30 @@ try {
       await page.goto(base + '/dashboard')
       await page.getByRole('heading', { name: 'Quest board.' }).waitFor()
     }
+    await page.goto(base + '/settings#account')
+    const keep = page.getByRole('checkbox', { name: 'Keep me signed in on this device' })
+    assert.equal(await keep.isChecked(), true)
+    await keep.uncheck()
+    await page.getByText('Saved on this device.').waitFor()
+    const sessionCookies = async () => (await context.cookies()).filter(c =>
+      ['rainbow-session', 'rainbow-bff-delegation'].includes(c.name))
+    assert.equal((await sessionCookies()).length, 2)
+    assert.ok((await sessionCookies()).every(c => c.httpOnly && c.secure && c.expires === -1))
+    await page.reload()
+    assert.equal(await keep.isChecked(), false)
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await page.waitForURL(base + '/')
+    assert.equal((await sessionCookies()).length, 0)
+    await page.goto(base + '/login?returnTo=%2Fsettings')
+    await page.getByRole('textbox', { name: 'Username' }).fill(account.username)
+    await page.getByLabel('Password').fill('local-fixture-password')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await keep.waitFor()
+    assert.equal(await keep.isChecked(), false)
+    assert.ok((await sessionCookies()).every(c => c.expires === -1))
+    await keep.check()
+    await page.getByText('Saved on this device.').waitFor()
+    assert.ok((await sessionCookies()).every(c => c.httpOnly && c.secure && c.expires > Date.now() / 1000))
     await context.close()
   }
   for (const [legacy, target] of [
