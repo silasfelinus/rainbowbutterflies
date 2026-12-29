@@ -8,6 +8,14 @@ const fundraiserUrl = config.public.fundraiserUrl as string
 const siteUrl = (config.public.siteUrl as string).replace(/\/$/, '')
 const pickerUrl = `${siteUrl}/malaria`
 const sharing = ref(false)
+const ideaBox = ref<{ tryPhrase: (phrase: string) => void } | null>(null)
+const openedSpots = ref<string[]>([])
+function openSpot(spot: string) {
+  if (!openedSpots.value.includes(spot)) openedSpots.value.push(spot)
+}
+function tryClue(phrase: string) {
+  ideaBox.value?.tryPhrase(phrase)
+}
 
 // Hidden vibes visitors have found. Loaded in the browser so the picker never
 // waits on it; if Kind Robots is away the shelf just stays empty.
@@ -51,6 +59,8 @@ useSeoMeta({
         <button type="button" class="share" @click="sharing = true">📣 Share the picker</button>
         <a class="give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Skip the show, just donate ↗</a>
       </div>
+      <MalariaClueSpot spot="sticky-note" @opened="openSpot" @try="tryClue" />
+      <p id="clue-hunt" class="clue-progress" aria-live="polite">{{ openedSpots.length }} of 4 clue spots opened</p>
     </header>
 
     <nav class="vibe-grid" aria-label="Vibes">
@@ -67,9 +77,12 @@ useSeoMeta({
       </a>
     </nav>
 
+    <MalariaClueSpot spot="wing" @opened="openSpot" @try="tryClue" />
     <MalariaSecretShelf :tiles="found" />
+    <MalariaClueSpot spot="lantern" @opened="openSpot" @try="tryClue" />
 
-    <MalariaIdeaBox @found="addFound" />
+    <MalariaIdeaBox ref="ideaBox" @found="addFound" />
+    <MalariaClueSpot spot="envelope" @opened="openSpot" @try="tryClue" />
 
     <p class="footnote">
       Every vibe links to the same place: the {{ malariaFacts.fundraiserName }} fundraiser at the Against Malaria Foundation.
@@ -98,6 +111,7 @@ h1{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.92;letter-spacing:
 .vibe-tile:hover .tile-emoji{transform:scale(1.25) rotate(8deg)}
 .vibe-tile strong{font-size:1.05rem;font-weight:900}
 .vibe-tile small{font-size:.82rem;line-height:1.4;opacity:.9}
+.clue-progress{scroll-margin-top:80px;margin:10px 0 0;font-size:.875rem;font-weight:750}
 .footnote{margin:22px 0 0;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
 @keyframes tile-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.vibe-tile{animation:none;transition:none}.vibe-tile:hover,.vibe-tile:focus-visible{transform:none}.vibe-tile:hover .tile-emoji{transform:none}}
