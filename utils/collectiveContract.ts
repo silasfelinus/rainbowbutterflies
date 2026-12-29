@@ -73,6 +73,18 @@ export type BotJob = {
   nextRunAt: string | null
 }
 
+/** Read-only summary of a recorded run, without its generated content. */
+export type CharacterRun = {
+  id: number
+  at: string
+  updatedAt: string
+  bot: { id: number; kind: string; name: string; imageUrl: string | null }
+  roomLabel: string
+  action: string
+  outcome: string
+  trigger: string
+}
+
 /** What a bot is like at one craft. */
 export type BotCraft = {
   kind: string
@@ -225,6 +237,7 @@ const routes: ReadonlyArray<readonly [methods: string, path: string]> = [
   ['GET', `bots/${id}/portrait`],
   ['GET PATCH DELETE', `bots/${id}`],
   ['POST', `bots/${id}/run`],
+  ['GET', 'bots/runs'],
   ['POST', 'threads'],
   ['POST', `threads/${id}/replies`],
   ['DELETE', `posts/${id}`],
