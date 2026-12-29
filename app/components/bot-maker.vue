@@ -98,7 +98,7 @@ const unfinished = computed(() => {
   return sameJobTwice(jobs.value) ? 'Two of these jobs are the same job in the same forum. Change or remove one.' : ''
 })
 const askedPictures = computed(() =>
-  Math.round(jobs.value.filter((job) => job.action === 'PICTURE').reduce((sum, job) => sum + (1440 / job.everyMinutes) * job.count, 0)),
+  jobs.value.filter((job) => job.action === 'PICTURE').reduce((sum, job) => sum + (1440 / job.everyMinutes) * job.count, 0).toLocaleString(undefined, { maximumFractionDigits: 2 }),
 )
 
 function propose() {
@@ -270,7 +270,7 @@ async function save(work: boolean) {
           </template>
           <label v-if="isArt && options.isAdmin" class="co-field">Pictures a day of their own
             <input v-model.number="form.dailyPictures" type="number" min="0" :max="options.limits.pictures" />
-            <small>Their jobs ask for {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>
+            <small>Their jobs average {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>
           </label>
           <details v-if="hasLook" class="bm-models">
             <summary>🎛️ Models <small>{{ craft.loras.length ? `${craft.loras.length} LoRAs` : 'Krea 2 unless you choose' }}</small></summary>

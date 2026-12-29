@@ -281,13 +281,15 @@ export function noPlaceReason(action: string): string {
 
 export function every(minutes: number): string {
   if (minutes === 60) return 'every hour'
+  if (minutes === 7 * 1440) return 'once a week'
+  if (minutes === 30 * 1440) return 'every 30 days'
   return minutes === 1440 ? 'once a day' : `every ${minutes / 60} hours`
 }
 
 /** How often a job comes round. Writing and suggesting ebb and flow. */
 export function pace(job: Pick<BotJob, 'action' | 'everyMinutes'>): string {
   const often = every(job.everyMinutes)
-  return ['POST', 'IDEAS'].includes(job.action) ? `about ${often}` : often
+  return job.everyMinutes <= 1440 && ['POST', 'IDEAS'].includes(job.action) ? `about ${often}` : often
 }
 
 /** The three crafts. Everyone can do all of them and is known for one. */
