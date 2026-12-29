@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { nextInfluence } from '../characterMix.ts'
 import { beliefsOf, pace, type BotOptions } from '../collectiveContract.ts'
 import { actionsFor, movedJob, nextJob, roomsFor, sameJobTwice, usualJobs } from '../botJobs.ts'
 
@@ -45,8 +46,14 @@ assert.deepEqual(beliefsOf({ philosophies: 'Stoicism: mind what is yours: nothin
 assert.equal(sameJobTwice([job, { ...job }]), true)
 assert.equal(sameJobTwice(usualJobs(options, 'ART', false)), false)
 
-console.log('bot job form contract ok')
-
 assert.equal(pace({ action: 'POST', everyMinutes: 10080 }), 'once a week')
 assert.equal(pace({ action: 'FILM', everyMinutes: 43200 }), 'every 30 days')
 assert.equal(pace({ action: 'POST', everyMinutes: 240 }), 'about every 4 hours')
+
+// Kind Robots uses the same influence drawer for every craft. An edited
+// position may be kept but cannot displace the other crafts' choices.
+const tastes = ['Nina Simone, Alice Coltrane', 'Frida Kahlo, Pablo Neruda', 'Björk, Rumi']
+assert.equal(nextInfluence(tastes, 0, ['Pablo Neruda; Frida Kahlo', 'BjÖrk; Rumi'], () => 0), 0)
+assert.equal(nextInfluence(tastes, 0, ['BjÖrk; Rumi'], () => 0), 1)
+assert.equal(nextInfluence(tastes, undefined, ['Alice Coltrane, Nina Simone', 'Pablo Neruda; Frida Kahlo', 'Björk, Rumi'], () => 0), -1)
+console.log('bot job and character mix contracts ok')

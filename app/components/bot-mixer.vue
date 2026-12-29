@@ -1,114 +1,110 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { BOT_KINDS, beliefsOf, craftOf, type BotDraft, type BotOptions } from '~~/utils/collectiveContract'
+import { BOT_KINDS, beliefsOf, type BotCraftDraft, type BotDraft, type BotMix, type BotOptions } from '~~/utils/collectiveContract'
+import { nextInfluence } from '~~/utils/characterMix'
 import { collectiveError, loadBotOptions } from '../composables/useCollective'
 
-// A slot machine for characters: roll all of it, keep the parts you like, and
-// roll the rest again.
 const emit = defineEmits<{ use: [draft: BotDraft] }>()
-
-type Slot = 'portrait' | 'name' | 'life' | 'mind' | 'role' | 'statement' | 'inspirations' | 'look' | 'music'
+type Kind = typeof BOT_KINDS[number]['kind']
+type Card = { key: string; label: string; value: string; loraCount?: number }
 type Portrait = { url: string; name: string }
-
 const options = ref<BotOptions | null>(null)
 const portraits = ref<Portrait[]>([])
-const kind = ref<string>('TEXT')
-const rolled = ref<Record<Slot, number>>({ portrait: 0, name: 0, life: 0, mind: 0, role: 0, statement: 0, inspirations: 0, look: 0, music: 0 })
-const last = ref(0)
-const kept = ref<Slot[]>([])
-const spin = ref(0)
+const indices = ref<Record<string, number>>({})
+const kept = ref<string[]>([])
 const error = ref('')
 
-const mix = computed(() => options.value?.mix[kind.value] ?? null)
-const labels = computed<Record<Slot, string>>(() => ({
-  portrait: 'Face',
-  name: 'Name',
-  life: 'Life so far',
-  mind: 'What shaped them',
-  role: 'In a conversation',
-  statement: 'Statement',
-  inspirations: 'Influences',
-  look: craftOf(kind.value).style,
-  music: 'Music',
-}))
+const mix = computed(() => options.value?.mix)
+const identityMix = computed(() => mix.value?.TEXT)
+const pick = <T,>(key: string, values: readonly T[] = []): T | undefined => values[indices.value[key] ?? 0]
+const portrait = computed(() => pick('portrait', portraits.value)?.url ?? '')
+const name = computed(() => [pick('first', identityMix.value?.names.first), pick('last', identityMix.value?.names.last)].filter(Boolean).join(' '))
+const mind = computed(() => pick('mind', identityMix.value?.minds) ?? { education: '', philosophers: '', philosophies: '' })
+const bio = computed(() => pick('life', identityMix.value?.lives) ?? '')
 
-function sizeOf(slot: Slot): number {
-  const drawers = mix.value
-  if (!drawers) return 0
-  const sizes: Record<Slot, number> = {
-    portrait: portraits.value.length,
-    name: drawers.names.first.length,
-    life: drawers.lives.length,
-    mind: drawers.minds.length,
-    role: drawers.roles.length,
-    statement: drawers.statements.length,
-    inspirations: drawers.inspirations.length,
-    look: drawers.looks.length,
-    music: drawers.music.length,
-  }
-  return sizes[slot]
+function cardsFor(kind: Kind, drawer: BotMix | undefined): Card[] {
+  const craft = BOT_KINDS.find((entry) => entry.kind === kind)!
+  const look = pick(kind + '-look', drawer?.looks)
+  return [
+    { key: kind + '-look', label: craft.style, value: look?.style ?? '', loraCount: look?.loras.length },
+    { key: kind + '-inspirations', label: craft.craft + ' influences', value: pick(kind + '-inspirations', drawer?.inspirations) ?? '' },
+    { key: kind + '-statement', label: craft.craft + ' statement', value: pick(kind + '-statement', drawer?.statements) ?? '' },
+    ...(kind === 'TEXT' ? [{ key: 'role', label: 'In a conversation', value: pick('role', drawer?.roles) ?? '' }] : []),
+    ...(kind === 'DIRECTOR' ? [{ key: 'music', label: 'Music', value: pick('music', drawer?.music) ?? '' }] : []),
+  ].filter((card) => card.value)
 }
 
-const slots = computed(() => (Object.keys(labels.value) as Slot[]).filter((slot) => slot !== 'portrait' && sizeOf(slot) > 0))
-const look = computed(() => mix.value?.looks[rolled.value.look] ?? null)
-const portrait = computed(() => portraits.value[rolled.value.portrait]?.url ?? '')
-const mind = computed(() => mix.value?.minds[rolled.value.mind] ?? { education: '', philosophers: '', philosophies: '' })
-const words = computed<Record<Slot, string>>(() => {
-  const drawers = mix.value
-  const at = rolled.value
-  return {
-    portrait: '',
-    name: drawers ? `${drawers.names.first[at.name]} ${drawers.names.last[last.value]}` : '',
-    life: drawers?.lives[at.life] ?? '',
-    mind: `${beliefsOf(mind.value).map((belief) => belief.name).join(', ')}. ${mind.value.education} Lives by ${mind.value.philosophers}.`,
-    role: drawers?.roles[at.role] ?? '',
-    statement: drawers?.statements[at.statement] ?? '',
-    inspirations: drawers?.inspirations[at.inspirations] ?? '',
-    look: look.value?.style ?? '',
-    music: drawers?.music[at.music] ?? '',
-  }
-})
+const groups = computed(() => [
+  { label: 'One character', cards: [
+    { key: 'name', label: 'Name', value: name.value },
+    { key: 'life', label: 'Life so far', value: bio.value },
+    { key: 'mind', label: 'What shaped them', value: [beliefsOf(mind.value).map((belief) => belief.name).join(', '), mind.value.education, mind.value.philosophers ? 'Lives by ' + mind.value.philosophers : ''].filter(Boolean).join('. ') },
+  ] as Card[] },
+  ...BOT_KINDS.map(({ kind, craft }) => ({ label: craft, cards: cardsFor(kind, mix.value?.[kind]) })),
+])
 
-/** Any other one than the one showing. */
-function other(size: number, now: number): number {
-  return size > 1 ? (now + 1 + Math.floor(Math.random() * (size - 1))) % size : 0
+function rollIndex(key: string, size: number) {
+  const now = indices.value[key] ?? 0
+  indices.value[key] = size > 1 ? (now + 1 + Math.floor(Math.random() * (size - 1))) % size : 0
 }
 
-function roll(slot: Slot) {
-  rolled.value[slot] = other(sizeOf(slot), rolled.value[slot])
-  if (slot === 'name') last.value = other(mix.value?.names.last.length ?? 0, last.value)
-  spin.value += 1
+function roll(key: string) {
+  const drawer = identityMix.value
+  if (key === 'name') {
+    rollIndex('first', drawer?.names.first.length ?? 0)
+    rollIndex('last', drawer?.names.last.length ?? 0)
+  } else if (key === 'portrait') rollIndex(key, portraits.value.length)
+  else if (key === 'life') rollIndex(key, drawer?.lives.length ?? 0)
+  else if (key === 'mind') rollIndex(key, drawer?.minds.length ?? 0)
+  else if (key === 'role') rollIndex(key, drawer?.roles.length ?? 0)
+  else if (key === 'music') rollIndex(key, mix.value?.DIRECTOR?.music.length ?? 0)
+  else {
+    const [kind, field] = key.split('-')
+    const craft = kind ? mix.value?.[kind] : undefined
+    if (field === 'inspirations') {
+      const occupied = BOT_KINDS.flatMap(({ kind: other }) => {
+        const index = indices.value[other + '-inspirations']
+        const choice = index === undefined ? undefined : mix.value?.[other]?.inspirations[index]
+        return other !== kind && choice ? [choice] : []
+      })
+      indices.value[key] = nextInfluence(craft?.inspirations ?? [], indices.value[key], occupied)
+    } else rollIndex(key, (field === 'look' ? craft?.looks : craft?.statements)?.length ?? 0)
+  }
 }
 
 function rollAll() {
-  for (const slot of Object.keys(labels.value) as Slot[]) if (!kept.value.includes(slot)) roll(slot)
+  for (const key of ['portrait', 'name', 'life', 'mind', 'role', 'music',
+    ...BOT_KINDS.flatMap(({ kind }) => ['look', 'statement', 'inspirations'].map((field) => kind + '-' + field))]) {
+    if (!kept.value.includes(key)) roll(key)
+  }
 }
 
-function keep(slot: Slot) {
-  kept.value = kept.value.includes(slot) ? kept.value.filter((entry) => entry !== slot) : [...kept.value, slot]
+function keep(key: string) {
+  kept.value = kept.value.includes(key) ? kept.value.filter((entry) => entry !== key) : [...kept.value, key]
 }
 
-function pick(next: string) {
-  kind.value = next
-  rolled.value = { ...rolled.value, look: 0, statement: 0, role: 0, music: 0 }
-  kept.value = kept.value.filter((slot) => ['portrait', 'name', 'life', 'mind', 'inspirations'].includes(slot))
-  rollAll()
+function draftCraft(kind: Kind): BotCraftDraft {
+  const drawer = mix.value?.[kind]
+  const look = pick(kind + '-look', drawer?.looks)
+  return {
+    kind,
+    inspirations: pick(kind + '-inspirations', drawer?.inspirations) ?? '',
+    statement: pick(kind + '-statement', drawer?.statements) ?? '',
+    style: look?.style ?? '',
+    role: kind === 'TEXT' ? (pick('role', drawer?.roles) ?? '') : '',
+    loras: look?.loras ?? [],
+    checkpoints: look?.checkpoints ?? [],
+  }
 }
 
 function use() {
   emit('use', {
-    kind: kind.value,
-    name: words.value.name,
+    name: name.value,
     avatarImage: portrait.value || null,
-    bio: words.value.life,
+    bio: bio.value,
     ...mind.value,
-    role: words.value.role,
-    statement: words.value.statement,
-    inspirations: words.value.inspirations,
-    style: words.value.look,
-    loras: look.value?.loras ?? [],
-    checkpoints: look.value?.checkpoints ?? [],
-    film: kind.value === 'DIRECTOR' ? { shots: 4, music: words.value.music, videoLoras: [] } : null,
+    crafts: BOT_KINDS.map(({ kind }) => draftCraft(kind)),
+    film: { shots: 4, music: pick('music', mix.value?.DIRECTOR?.music) ?? '', videoLoras: [] },
   })
 }
 
@@ -130,46 +126,47 @@ onMounted(async () => {
 <template>
   <section class="mx" aria-label="Random mix">
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
-    <template v-if="mix">
-      <div class="co-tabs" role="group" aria-label="What they are known for">
-        <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" :aria-pressed="kind === entry.kind" :aria-selected="kind === entry.kind" @click="pick(entry.kind)">{{ entry.icon }} {{ entry.one }}</button>
-      </div>
+    <template v-if="identityMix">
       <div class="mx-stage">
         <div class="co-card mx-face">
-          <div :key="`face-${rolled.portrait}`" class="mx-pop mx-portrait"><bot-portrait :name="words.name" :kind="kind" :src="portrait" /></div>
-          <strong :key="words.name" class="mx-pop mx-name">{{ words.name }}</strong>
+          <div :key="'face-' + (indices.portrait ?? 0)" class="mx-pop mx-portrait"><bot-portrait :name="name" kind="TEXT" :src="portrait" /></div>
+          <strong :key="name" class="mx-pop mx-name">{{ name }}</strong>
           <div v-if="portraits.length" class="co-row mx-tools">
             <button type="button" class="co-btn small" aria-label="Another face" @click="roll('portrait')">🎲 Face</button>
             <button type="button" class="co-btn small" :class="{ primary: kept.includes('portrait') }" :aria-pressed="kept.includes('portrait')" aria-label="Keep this face" @click="keep('portrait')">{{ kept.includes('portrait') ? '🔒' : '🔓' }}</button>
           </div>
         </div>
-        <ul class="mx-slots">
-          <li v-for="slot in slots" :key="slot" class="co-card mx-slot" :class="{ kept: kept.includes(slot) }">
-            <div class="mx-line">
-              <b>{{ labels[slot] }}</b>
-              <span class="mx-tools">
-                <button type="button" class="co-btn small" :aria-label="`Another ${labels[slot].toLowerCase()}`" @click="roll(slot)">🎲</button>
-                <button type="button" class="co-btn small" :class="{ primary: kept.includes(slot) }" :aria-pressed="kept.includes(slot)" :aria-label="`Keep this ${labels[slot].toLowerCase()}`" @click="keep(slot)">{{ kept.includes(slot) ? '🔒' : '🔓' }}</button>
-              </span>
-            </div>
-            <p :key="words[slot]" class="mx-pop">{{ words[slot] }}</p>
-            <small v-if="slot === 'look' && look?.loras.length" class="co-note">Comes with {{ look.loras.length }} {{ look.loras.length === 1 ? 'LoRA' : 'LoRAs' }} that suit it</small>
-          </li>
-        </ul>
+        <div class="mx-groups">
+          <section v-for="group in groups" :key="group.label" class="mx-group">
+            <h2>{{ group.label }}</h2>
+            <ul class="mx-slots">
+              <li v-for="card in group.cards" :key="card.key" class="co-card mx-slot" :class="{ kept: kept.includes(card.key) }">
+                <div class="mx-line">
+                  <b>{{ card.label }}</b>
+                  <span class="mx-tools">
+                    <button type="button" class="co-btn small" :aria-label="'Another ' + card.label.toLowerCase()" @click="roll(card.key)">🎲</button>
+                    <button type="button" class="co-btn small" :class="{ primary: kept.includes(card.key) }" :aria-pressed="kept.includes(card.key)" :aria-label="'Keep this ' + card.label.toLowerCase()" @click="keep(card.key)">{{ kept.includes(card.key) ? '🔒' : '🔓' }}</button>
+                  </span>
+                </div>
+                <p :key="card.value" class="mx-pop">{{ card.value }}</p>
+                <small v-if="card.loraCount" class="co-note">Comes with {{ card.loraCount }} {{ card.loraCount === 1 ? 'LoRA' : 'LoRAs' }} that suit it</small>
+              </li>
+            </ul>
+          </section>
+        </div>
       </div>
       <div class="co-row mx-foot">
         <button type="button" class="co-btn mx-roll" @click="rollAll">🎲 Roll again</button>
         <button type="button" class="co-btn primary" @click="use">Use this one →</button>
       </div>
-      <p class="sr-only" role="status">{{ spin ? `${words.name}. ${words.statement}` : '' }}</p>
     </template>
-    <p v-else-if="!error" class="co-note" role="status">Shaking the drawers…</p>
+    <p v-else-if="!error" class="co-note" role="status">Shaking the drawers.</p>
   </section>
 </template>
 
 <style scoped>
 .mx { display: grid; gap: 14px; min-width: 0; }
-.co-tabs button[aria-pressed='true'] { background:#fff; color: var(--ink); box-shadow:0 4px 12px rgba(150, 50, 90, 0.16); }
+.mx-groups, .mx-group { display: grid; gap: 10px; min-width: 0; }
 .mx-stage { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: start; gap: 14px; }
 .mx-face { justify-items: center; text-align: center; background:linear-gradient(160deg, #fff, var(--tint)); }
 .mx-portrait { width: 100%; border-radius: 20px; }
@@ -184,7 +181,7 @@ onMounted(async () => {
 .mx-foot { position: sticky; bottom: 12px; justify-content: center; }
 .mx-foot .co-btn { min-height: 54px; box-shadow:0 8px 22px rgba(150, 50, 90, 0.25); }
 .mx-pop { animation: pop 0.28s ease-out; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mx-group h2 { margin: 0; font-size: 1.12rem; }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 @media (max-width: 720px) {
   .mx-stage { grid-template-columns: 1fr; }

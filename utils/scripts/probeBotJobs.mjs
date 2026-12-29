@@ -105,7 +105,7 @@ export async function probeBotJobs({ page, base, viewport, capture, screenshotOf
 
   // One craft changed: only that one goes out.
   await page.goto(`${base}/characters/7?tab=edit`, { waitUntil: 'networkidle' })
-  await page.getByText('How they work').click()
+  await page.locator('summary').filter({ hasText: 'Craft settings' }).click()
   await page.getByRole('tab', { name: /Films/ }).click()
   await page.getByLabel('The look of their films').fill('Slow pans over a piano workshop.')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
