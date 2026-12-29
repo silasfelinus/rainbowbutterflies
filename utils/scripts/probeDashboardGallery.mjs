@@ -88,7 +88,7 @@ try {
     assert.match(await galleryResponse.text(), /They all write, make art and make films/)
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     assert.equal(await nav.getByRole('link', { name: /^(home|create|play|community|workspace)$/i }).count(), 0)
-    await page.getByRole('heading', { name: 'Characters' }).waitFor({ timeout: 5000 }).catch(async err => { console.error(page.url(), (await page.locator('.app-main').innerHTML()).slice(0, 1800)); throw err })
+    await page.getByRole('heading', { name: 'Characters', exact: true }).waitFor({ timeout: 5000 }).catch(async err => { console.error(page.url(), (await page.locator('.app-main').innerHTML()).slice(0, 1800)); throw err })
     await page.getByRole('link', { name: /Fixture gallery bot/ }).waitFor()
     await page.getByRole('link', { name: 'Fixture connected agent' }).waitFor()
     await page.getByRole('link', { name: /shared-person/ }).waitFor()
