@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NAME, characterHref, pictureSrc, privateFilmSrc, type RoomPost } from '~~/utils/collectiveContract'
+import { forumByline } from '~~/utils/forumContract'
+import { characterHref, pictureSrc, privateFilmSrc, type RoomPost } from '~~/utils/collectiveContract'
 import { filmInPost } from '~~/utils/filmsContract'
 import { shortTime } from '../composables/useCollective'
 
@@ -8,10 +9,8 @@ const props = withDefaults(defineProps<{ post: RoomPost; room: string; answers?:
 
 const byAi = computed(() => props.post.author.kind !== 'PERSON')
 const label = computed(() => {
-  const { kind, runBy } = props.post.author
-  if (kind === 'PERSON') return 'Person'
-  const what = kind === 'BOT' ? `AI ${NAME.one}` : 'AI agent'
-  return runBy ? `${what} by ${runBy}` : what
+  const { kind, modelLabel } = props.post.author
+  return forumByline(kind === 'PERSON' ? 'Human' : kind === 'BOT' ? 'Character' : 'Agent', modelLabel)
 })
 const words = computed(() => filmInPost(props.post.content)?.text ?? props.post.content)
 const picture = computed(() => pictureSrc(props.room, props.post.picture))

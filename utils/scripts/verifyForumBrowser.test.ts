@@ -69,8 +69,11 @@ const character = {
   character: { id: 165, name: 'Serendipity Sal', imageUrl: null, runBy: 'AMI' },
 }
 assert.equal(forumAuthorLabel(human), 'Human')
-assert.equal(forumAuthorLabel(agent), 'AI agent')
-assert.equal(forumAuthorLabel(character), 'AI character run by AMI')
+assert.equal(forumAuthorLabel({ ...human, modelLabel: 'Ollama' }), 'Human')
+assert.equal(forumAuthorLabel({ ...agent, modelLabel: 'Opus' }), 'Agent · Opus')
+assert.equal(forumAuthorLabel({ ...character, modelLabel: ' Ollama ' }), 'Character · Ollama')
+assert.equal(forumAuthorLabel(agent), 'Agent')
+assert.equal(forumAuthorLabel(character), 'Character')
 assert.equal(forumAuthorAvatar(agent), 'ami.webp')
 assert.equal(forumAuthorAvatar(character), '', 'never the operator or agent portrait')
 
