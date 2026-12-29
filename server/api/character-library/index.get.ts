@@ -1,7 +1,7 @@
 import { defineEventHandler, getQuery, setResponseHeaders } from 'h3'
 import { requireRainbowBff } from '../../utils/rainbowBff'
 import { kindRobotsAs } from '../../utils/kindRobots'
-import { safeKindCharacterImagePath, type KindCharacterPage } from '../../../utils/kindCharacterGallery'
+import { kindCharacterCard, type KindCharacterPage } from '../../../utils/kindCharacterGallery'
 
 export default defineEventHandler(async (event) => {
   setResponseHeaders(event, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' })
@@ -16,11 +16,7 @@ export default defineEventHandler(async (event) => {
     token: session.delegationToken,
   })
   return {
-    items: result.data.items.map((card) => ({
-      id: card.id, name: card.name, species: card.species, role: card.role, title: card.title, bio: card.bio,
-      icon: card.icon, imagePath: safeKindCharacterImagePath(card), hasOwnedPortrait: card.hasOwnedPortrait === true,
-      isPublic: card.isPublic, isMature: card.isMature, botId: card.botId,
-    })),
+    items: result.data.items.map(kindCharacterCard),
     nextCursor: result.data.nextCursor,
   }
 })

@@ -74,6 +74,9 @@ jobs:
       - name: Verify compact forum post and reply bylines
         run: node utils/scripts/probeForumBylines.mjs
 
+      - name: Verify the Malaria secret vibe clue trail
+        run: node utils/scripts/probeMalariaClueTrail.mjs
+
       - name: Retain isolated onboarding screenshots
         if: always()
         uses: actions/upload-artifact@v4
