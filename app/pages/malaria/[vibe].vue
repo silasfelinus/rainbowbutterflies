@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch, type Component } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch, type Component } from 'vue'
 import { findMalariaVibe, malariaVibePath, malariaVibes, nextMalariaVibe, randomMalariaVibe } from '~/data/malariaVibes'
 
 // Each vibe is a full-screen experience, so no app navigation here: just a
 // small floating bar to pick another vibe, share this one, or donate.
-definePageMeta({ layout: 'bare' })
+definePageMeta({ layout: 'bare', key: route => route.path })
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -56,6 +56,9 @@ const shareText = computed(() => `Against Malaria, but make it ${vibe.value?.nam
 const next = computed(() => nextMalariaVibe(slug.value))
 
 const sharing = ref(false)
+onMounted(() => {
+  if (vibe.value) void $fetch('/api/mission/vibe-progress', { method: 'POST', body: { slug: vibe.value.slug } }).catch(() => undefined)
+})
 watch(slug, () => (sharing.value = false))
 
 function surprise() {

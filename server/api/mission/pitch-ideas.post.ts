@@ -2,8 +2,6 @@ import { createError, defineEventHandler, readBody } from 'h3'
 import { kindRobotsPost } from '../../utils/kindRobots'
 import { pitchIdeaVisitorKey, takePitchIdeaSlot } from '../../utils/pitchIdeaLimit'
 import { matchPitchStyle } from '../../utils/secretVibeIndex'
-import { rememberFoundSecretVibe } from '../../utils/secretVibeUnlocks'
-import { findSecretVibe, secretVibeTile } from '../../data/secretVibes'
 import { findMalariaVibe } from '../../../app/data/malariaVibes'
 import {
   PITCH_IDEA_SCREEN_MESSAGES,
@@ -17,7 +15,7 @@ type UpstreamResponse = {
 }
 
 // The pitch idea box. Screens the words, checks them against the public vibes
-// and the hidden ones, and hands Kind Robots only the cleaned words and the
+// only, and hands Kind Robots only the cleaned words and the
 // match. Answers are one of: found (a hidden style is now open), exists (a
 // public vibe already does this), or thanks (saved for a human to read).
 // "thanks" never says whether anything hidden exists.
@@ -35,7 +33,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: PITCH_IDEA_SCREEN_MESSAGES[screen.reason] })
   }
 
-  const match = screen.flagged ? null : matchPitchStyle(screen.text)
+  const seen = screen.flagged ? null : matchPitchStyle(screen.text)
+  const match = seen?.kind === 'public' ? seen : null
   const vaultKey = String(useRuntimeConfig().rainbowVaultKey || process.env.RAINBOW_VAULT_KEY || '')
 
   let upstream: UpstreamResponse
@@ -60,18 +59,6 @@ export default defineEventHandler(async (event) => {
       statusCode: 503,
       message: 'The idea box is closed for a moment. Please try again soon.',
     })
-  }
-
-  if (match?.kind === 'secret' && upstream.data.unlocked) {
-    const spec = findSecretVibe(match.slug)
-    if (spec) {
-      const today = new Date().toISOString().slice(0, 10)
-      rememberFoundSecretVibe(spec.slug, today)
-      return {
-        success: true,
-        data: { result: 'found' as const, firstFind: upstream.data.firstFind, tile: secretVibeTile(spec, today) },
-      }
-    }
   }
 
   if (match?.kind === 'public') {

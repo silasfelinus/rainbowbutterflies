@@ -1,31 +1,29 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { SecretVibePage } from '~~/utils/secretVibeSpec'
 
 // The page for a hidden vibe that someone has found. Loaded by slug from the
 // server, which answers 404 for anything not found yet.
 const props = defineProps<{ slug: string }>()
-const route = useRoute()
-const clue = typeof route.query.clue === 'string' ? route.query.clue : ''
 const config = useRuntimeConfig()
 const fundraiserUrl = config.public.fundraiserUrl as string
 const siteUrl = (config.public.siteUrl as string).replace(/\/$/, '')
 
-const { data, error } = await useFetch<{ success: boolean; data: SecretVibePage & { fromClue?: boolean } }>(
+const { data, error } = await useFetch<{ success: boolean; data: SecretVibePage }>(
   () => `/api/mission/secret-vibes/${encodeURIComponent(props.slug)}`,
-  { key: `secret-vibe-${props.slug}-${clue}`, ...(clue ? { query: { clue } } : {}) },
+  { key: `secret-vibe-${props.slug}` },
 )
 if (error.value || !data.value?.data) {
-  const status = error.value?.statusCode === 503 ? 503 : 404
+  const status = error.value?.statusCode === 403 ? 403 : error.value?.statusCode === 503 ? 503 : 404
   throw createError({
     statusCode: status,
-    statusMessage: status === 503 ? 'That vibe is taking a nap. Try again soon.' : 'That vibe is not on the menu (yet).',
+    statusMessage: status === 403 ? 'Open the gallery and visit the earlier stages first.' : status === 503 ? 'That vibe is taking a nap. Try again soon.' : 'That vibe is not on the menu (yet).',
     fatal: true,
   })
 }
 
 const page = computed(() => data.value!.data)
-const fromClue = computed(() => page.value.fromClue === true)
+onMounted(() => { void $fetch('/api/mission/vibe-progress', { method: 'POST', body: { slug: props.slug } }).catch(() => undefined) })
 const pitch = computed(() => `vault-${page.value.slug}`)
 const shareUrl = computed(() => `${siteUrl}/malaria/${page.value.slug}`)
 const shareText = computed(() => `I found a hidden Against Malaria vibe: ${page.value.name.toLowerCase()} ${page.value.emoji}`)
@@ -33,7 +31,7 @@ const sharing = ref(false)
 
 useSeoMeta({
   title: () => `Against Malaria, the ${page.value.name} way`,
-  robots: () => fromClue.value ? 'noindex, follow' : undefined,
+  robots: 'noindex, follow',
   description: () => `${page.value.tagline} A hidden vibe, found by a visitor. Every net costs about US$2.`,
   ogTitle: () => `Against Malaria, but make it ${page.value.name.toLowerCase()} ${page.value.emoji}`,
   ogDescription: () => `${page.value.tagline} A hidden vibe someone found. Can you find another?`,
@@ -47,11 +45,11 @@ useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
 <template>
   <div class="vibe-page" :data-vibe="pitch">
     <MalariaSecretVibe :page="page" />
-    <MalariaVoteStrip v-if="!fromClue" :slug="pitch" :name="page.name" />
+    <MalariaVoteStrip :slug="pitch" :name="page.name" />
     <nav class="vibe-dock" aria-label="Vibe controls">
-      <span class="dock-name">Hidden vibe: {{ page.name }}</span>
-      <a class="dock-btn" :href="fromClue ? '/malaria#clue-hunt' : '/malaria'" :title="fromClue ? 'Back to clue hunt' : 'Pick another vibe'"><span aria-hidden="true">🦋</span><span class="dock-label">{{ fromClue ? 'Clue hunt' : 'All vibes' }}</span></a>
-      <button v-if="!fromClue" type="button" class="dock-btn" data-testid="malaria-share" @click="sharing = true"><span aria-hidden="true">📣</span><span class="dock-label">Share</span></button>
+      <span class="dock-name">Vibe: {{ page.name }}</span>
+      <a class="dock-btn" href="/malaria" title="Back to the pitch gallery"><span aria-hidden="true">🦋</span><span class="dock-label">All vibes</span></a>
+      <button type="button" class="dock-btn" data-testid="malaria-share" @click="sharing = true"><span aria-hidden="true">📣</span><span class="dock-label">Share</span></button>
       <a class="dock-btn dock-give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🛡️</span><span class="dock-label">Donate</span></a>
     </nav>
     <MalariaShareSheet v-if="sharing" :url="shareUrl" :text="shareText" :title="`Against Malaria, the ${page.name} way`" :pitch="pitch" @close="sharing = false" />
