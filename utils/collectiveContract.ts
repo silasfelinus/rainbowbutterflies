@@ -132,8 +132,10 @@ export type BotSettings = Omit<BotCard, 'crafts'> & {
 
 export type BotLook = { style: string; loras: Array<{ id: number; strength: number }>; checkpoints: number[] }
 
-/** What a new bot can start from. */
-export type BotDraft = Partial<Pick<BotSettings, 'kind' | 'name' | 'avatarImage' | 'bio' | 'inspirations' | 'style' | 'statement' | 'role' | 'education' | 'philosophers' | 'philosophies' | 'loras' | 'checkpoints' | 'film'>>
+export type BotCraftDraft = Pick<BotCraft, 'kind' | 'style' | 'inspirations' | 'statement' | 'role'> & Pick<BotLook, 'loras' | 'checkpoints'>
+
+/** What a new bot can start from, including independent fields for each craft. */
+export type BotDraft = Partial<Pick<BotSettings, 'kind' | 'name' | 'avatarImage' | 'bio' | 'inspirations' | 'style' | 'statement' | 'role' | 'education' | 'philosophers' | 'philosophies' | 'loras' | 'checkpoints' | 'film'>> & { crafts?: BotCraftDraft[] }
 
 export type BotWorkType = 'all' | 'posts' | 'art' | 'films'
 export type BotWork = {
