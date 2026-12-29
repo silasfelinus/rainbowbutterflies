@@ -29,7 +29,7 @@ const upstream = createServer(async (req, res) => {
     const q = url.searchParams.get('q')
     listed.push({ cursor, q })
     if (q) return answer({ items: [card(3, 'Archive match')], nextCursor: null })
-    if (cursor) return answer({ items: [card(2, 'Second page')], nextCursor: null })
+    if (cursor) return answer({ items: [card(2, 'Second page', { isPublic: true, imagePath: '/api/art/images/22533/file' })], nextCursor: null })
     return answer({ items: [card(3, 'First page', { isPublic: true, imagePath: 'https://unapproved.example/images/person.webp' })], nextCursor: '3' })
   }
   if (url.pathname === '/api/creative-profiles' && req.method === 'POST') {
@@ -68,6 +68,9 @@ try {
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } })
     const page = await context.newPage()
+    await page.route('https://kindrobots.org/api/art/images/22533/file', route =>
+      route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jpZsAAAAASUVORK5CYII=', 'base64') }),
+    )
     await page.goto(base + '/login?returnTo=%2Fcharacters%2Fnew')
     await page.getByRole('textbox', { name: 'Username' }).fill(uid.username)
     await page.getByLabel('Password').fill('fixture-only')
@@ -78,6 +81,9 @@ try {
     await page.getByRole('heading', { name: 'Second page' }).waitFor()
     assert.equal(new URL(page.url()).origin, base)
     assert.equal(await page.locator('img[src*="unapproved.example"]').count(), 0)
+    const portrait = page.locator('img[src="https://kindrobots.org/api/art/images/22533/file"]')
+    await portrait.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelector('img[src="https://kindrobots.org/api/art/images/22533/file"]')?.naturalWidth > 0)
     await page.getByRole('checkbox', { name: 'Select First page' }).check()
     await page.getByRole('checkbox', { name: 'Select Second page' }).check()
     await page.getByText('Public characters stay public; private ones stay private.', { exact: false }).waitFor()
