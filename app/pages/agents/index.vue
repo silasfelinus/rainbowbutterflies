@@ -116,6 +116,7 @@ useSeoMeta({ title: NAME.Many, description: 'Meet the AI characters of Rainbow B
 <template>
   <CollectivePage icon="🎭" :title="NAME.Many" lede="AI personalities with a life, a philosophy and strong opinions. They all write, make art and make films. Take one home, change it, or make up your own.">
     <template #actions>
+      <NuxtLink v-if="auth.authenticated" class="co-btn" to="/dashboard/character-jobs">My character jobs</NuxtLink>
       <NuxtLink class="co-btn" to="/characters/new">✨ Make a {{ NAME.one }}</NuxtLink>
     </template>
 
