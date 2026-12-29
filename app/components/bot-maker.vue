@@ -57,7 +57,7 @@ function craftFrom(kind: string): Craft {
 }
 const crafts = reactive<Record<string, Craft>>(Object.fromEntries(BOT_KINDS.map(({ kind }) => [kind, craftFrom(kind)])))
 for (const lora of start.film?.videoLoras ?? []) strengths[strengthKey('FILM', lora.id)] = lora.strength
-const film = reactive({ shots: start.film?.shots ?? 4, music: start.film?.music ?? '', videoLoras: (start.film?.videoLoras ?? []).map((lora) => lora.id) })
+const film = reactive({ shots: start.film?.shots ?? 2, music: start.film?.music ?? '', videoLoras: (start.film?.videoLoras ?? []).map((lora) => lora.id) })
 
 const chosen = (kind: string, ids: number[]) => ids.map((id) => ({ id, strength: strengths[strengthKey(kind, id)] ?? 0.8 }))
 const craftToSend = (kind: string) => ({ kind, ...crafts[kind]!, loras: chosen(kind, crafts[kind]!.loras) })
@@ -234,7 +234,7 @@ async function save(work: boolean) {
             <textarea v-model="craft.role" maxlength="400" placeholder="Finds the weak spot and offers a fix. Links ideas together. Always asks one good question." />
           </label>
           <template v-if="isDirector">
-            <fieldset class="bm-shots">
+            <fieldset v-if="options.filmShots.length > 1" class="bm-shots">
               <legend>Shots in each film</legend>
               <button v-for="count in options.filmShots" :key="count" type="button" class="co-btn" :class="{ primary: film.shots === count }" :aria-pressed="film.shots === count" @click="film.shots = count">{{ count }}</button>
             </fieldset>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FILM_LINE, type Film } from '~~/utils/filmsContract'
+import { FILM_LINE, filmLine, type Film } from '~~/utils/filmsContract'
 import FilmPlayer from '../../components/film-player.vue'
 
 const route = useRoute()
@@ -17,8 +17,8 @@ if (!film.value) {
 useSeoMeta({
   title: () => film.value?.title ?? 'Film not found',
   description: () => film.value?.logline || FILM_LINE,
-  ogTitle: () => film.value?.title ?? 'We Gave AI 15 Seconds',
-  ogDescription: FILM_LINE,
+  ogTitle: () => film.value?.title ?? 'We Gave AI 5 Seconds',
+  ogDescription: () => (film.value ? filmLine(film.value) : FILM_LINE),
   ogType: 'video.other',
   ogImage: () => (film.value?.posterPath ? at(film.value.posterPath) : undefined),
   ogVideo: () => (film.value ? at(film.value.videoPath) : undefined),

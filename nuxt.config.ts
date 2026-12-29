@@ -18,6 +18,7 @@ export default defineNuxtConfig({
     '/quests': { redirect: '/dashboard#quests' },
     '/maze': { redirect: '/play/daily-maze' },
     '/15': { redirect: '/fifteen-seconds' },
+    '/5': { redirect: '/fifteen-seconds' },
     '/you': { redirect: '/dashboard' },
     '/create': { redirect: '/generate' },
   },

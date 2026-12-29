@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { FILM_LINE, filmCredit, type Film } from '~~/utils/filmsContract'
+import { filmCredit, filmLine, type Film } from '~~/utils/filmsContract'
 
 const props = defineProps<{ film: Film }>()
 
@@ -23,7 +23,7 @@ async function copyLink() {
 
 <template>
   <section class="theatre" :aria-label="film.title">
-    <p class="line">{{ FILM_LINE }}</p>
+    <p class="line">{{ filmLine(film) }}</p>
     <div class="phone">
       <video
         :key="film.id"
