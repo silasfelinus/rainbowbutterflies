@@ -52,9 +52,15 @@ export function usualJobs(options: BotOptions, kind: string, homebody: boolean):
   return (options.kinds[kind]?.actions ?? []).flatMap((action) => usualJob(options, action, homebody) ?? [])
 }
 
+/** What a bot with these crafts can be asked to do, the first craft's jobs
+ * first. */
+export function actionsFor(options: BotOptions, crafts: readonly string[]): string[] {
+  return [...new Set(crafts.flatMap((kind) => options.kinds[kind]?.actions ?? []))]
+}
+
 /** The next job worth adding, or null when every place is taken. */
-export function nextJob(options: BotOptions, kind: string, homebody: boolean, taken: readonly JobDraft[]): JobDraft | null {
-  for (const action of options.kinds[kind]?.actions ?? []) {
+export function nextJob(options: BotOptions, actions: readonly string[], homebody: boolean, taken: readonly JobDraft[]): JobDraft | null {
+  for (const action of actions) {
     const job = usualJob(options, action, homebody, taken)
     if (job) return job
   }

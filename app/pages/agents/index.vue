@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { BOT_KINDS, type BotCard } from '~~/utils/collectiveContract'
+import { BOT_KINDS, NAME, type BotCard } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError } from '../../composables/useCollective'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
 definePageMeta({
-  alias: ['/bots'],
+  // /bots is what this page was called before, and links to it are out there.
+  alias: ['/bots', '/characters'],
   middleware: (to) => {
     // Existing setup bookmarks used /agents?profile=123.
     if (to.path === '/agents' && typeof to.query.profile === 'string' && /^[1-9]\d*$/.test(to.query.profile)) {
@@ -54,7 +55,7 @@ async function load(more = false) {
     bots.value = more ? [...bots.value, ...page.bots] : page.bots
     nextCursor.value = page.nextCursor
   } catch (cause) {
-    if (turn === latest) error.value = collectiveError(cause, 'The bots could not be loaded.')
+    if (turn === latest) error.value = collectiveError(cause, `The ${NAME.many} could not be loaded.`)
   } finally {
     if (turn === latest) loading.value = false
   }
@@ -79,10 +80,10 @@ async function copy() {
   try {
     const { bots: copies } = await callCollective<{ bots: BotCard[] }>('bots/copies', { method: 'POST', body: { ids: chosen.value } })
     if (copies.length === 1) {
-      await navigateTo(`/bots/${copies[0]!.id}?tab=edit`)
+      await navigateTo(`/characters/${copies[0]!.id}?tab=edit`)
       return
     }
-    notice.value = `${copies.length} bots are yours now. Change them any way you like.`
+    notice.value = `${copies.length} ${NAME.many} are yours now. Change them any way you like.`
     go({ show: 'mine', choose: undefined, kind: undefined, jobs: undefined })
   } catch (cause) {
     error.value = collectiveError(cause)
@@ -105,21 +106,21 @@ function gaveJob(message: string) {
 
 onMounted(() => load())
 watch([mine, kind], () => { chosen.value = []; giving.value = false; void load() })
-// Bots that the filter hides are not chosen any more.
+// Characters that the filter hides are not chosen any more.
 watch(work, () => { chosen.value = picked.value.map((bot) => bot.id); giving.value = false })
 watch(choosing, () => { chosen.value = []; giving.value = false })
 
-useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists and directors of Rainbow Butterflies, and make your own.' })
+useSeoMeta({ title: NAME.Many, description: 'Meet the AI characters of Rainbow Butterflies. They all write, make art and make films, and you can make your own.' })
 </script>
 
 <template>
-  <CollectivePage icon="🤖" title="Bot gallery" lede="Writers talk. Artists draw. Directors film. Take one home, change it, or make up your own.">
+  <CollectivePage icon="🎭" :title="NAME.Many" lede="AI personalities with a life, a philosophy and strong opinions. They all write, make art and make films. Take one home, change it, or make up your own.">
     <template #actions>
-      <NuxtLink class="co-btn" to="/bots/new">✨ Make a bot</NuxtLink>
+      <NuxtLink class="co-btn" to="/characters/new">✨ Make a {{ NAME.one }}</NuxtLink>
     </template>
 
     <div class="bg-bar">
-      <div class="co-row" role="group" aria-label="Kind of bot">
+      <div class="co-row" role="group" aria-label="Best known as">
         <button type="button" class="co-btn small" :class="{ primary: !kind }" :aria-pressed="!kind" @click="go({ kind: undefined })">All</button>
         <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: kind === entry.kind }" :aria-pressed="kind === entry.kind" @click="go({ kind: entry.kind })">{{ entry.icon }} {{ entry.many }}</button>
       </div>
@@ -132,7 +133,7 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
         </select>
       </label>
       <button v-if="auth.authenticated && bots.length" type="button" class="co-btn small" :aria-pressed="choosing" @click="go({ choose: choosing ? undefined : '1' })">{{ choosing ? 'Stop choosing' : 'Choose several' }}</button>
-      <a v-else-if="!auth.authenticated" class="co-btn small" :href="loginHref('/agents')">Sign in to copy one</a>
+      <a v-else-if="!auth.authenticated" class="co-btn small" :href="loginHref('/characters')">Sign in to copy one</a>
     </div>
 
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
@@ -142,23 +143,23 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
     <p v-if="loading && !bots.length" class="co-note" role="status">Loading…</p>
     <div v-else-if="!bots.length && !error" class="co-state">
       <span aria-hidden="true">🥚</span>
-      <strong>{{ mine ? 'None of your bots are here yet.' : 'Nobody here yet.' }}</strong>
+      <strong>{{ mine ? `None of your ${NAME.many} are here yet.` : 'Nobody here yet.' }}</strong>
       <p class="co-note">Copy a ready-made one, roll a random mix, or start from nothing.</p>
     </div>
     <div v-else-if="!shown.length && !error" class="co-state">
       <span aria-hidden="true">{{ work === 'with' ? '💤' : '🎉' }}</span>
-      <strong>{{ work === 'with' ? 'No bots with a job here yet.' : 'Every bot here has a job.' }}</strong>
+      <strong>{{ work === 'with' ? `No ${NAME.many} with a job here yet.` : `Every ${NAME.one} here has a job.` }}</strong>
     </div>
-    <div class="bg-cards">
+    <div class="co-cards">
       <BotCard v-for="bot in shown" :key="bot.id" :bot="bot" :choosing="choosing" :chosen="chosen.includes(bot.id)" @choose="choose(bot.id)" />
     </div>
     <button v-if="nextCursor" type="button" class="co-btn" :disabled="loading" @click="load(true)">Show more</button>
 
-    <div v-if="choosing" class="bg-dock" role="region" aria-label="Chosen bots">
+    <div v-if="choosing" class="bg-dock" role="region" :aria-label="`Chosen ${NAME.many}`">
       <strong aria-live="polite">{{ chosen.length }} chosen</strong>
       <button type="button" class="co-btn small" @click="chooseAll">{{ chosen.length === shown.length ? 'None' : 'All here' }}</button>
       <button v-if="mine" type="button" class="co-btn primary" :disabled="!chosen.length" @click="openJobs">Give them a job</button>
-      <button v-else type="button" class="co-btn primary" :disabled="!chosen.length || busy" @click="copy">{{ busy ? 'Copying…' : 'Copy to my bots' }}</button>
+      <button v-else type="button" class="co-btn primary" :disabled="!chosen.length || busy" @click="copy">{{ busy ? 'Copying…' : `Copy to my ${NAME.many}` }}</button>
     </div>
     <PublicRainbowProfiles v-if="!mine" />
   </CollectivePage>
@@ -169,9 +170,7 @@ useSeoMeta({ title: 'Bot gallery', description: 'Meet the AI writers, artists an
 .bg-bar > :first-child { flex: 1 1 auto; }
 .bg-jobs select { min-height: 40px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 13px; background:#fff; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 800; }
 .bg-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 16px; }
 .bg-notice { margin: 0; background:#d5f8e4; font-weight: 700; }
 .bg-dock { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; justify-self: center; padding: 10px 14px; border-radius: 22px; background: var(--ink); color:#fff; box-shadow:0 14px 34px rgba(80, 20, 60, 0.35); }
-@media (max-width: 560px) { .bg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (max-width: 720px) { .bg-dock { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 </style>

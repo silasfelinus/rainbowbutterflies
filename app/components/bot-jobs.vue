@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { noPlaceReason, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
-import { movedJob, roomsFor, usualJob, usualJobs, type JobDraft } from '~~/utils/botJobs'
+import { NAME, noPlaceReason, type BotCard, type BotOptions, type ForumRoom } from '~~/utils/collectiveContract'
+import { actionsFor, movedJob, roomsFor, usualJob, usualJobs, type JobDraft } from '~~/utils/botJobs'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
-// One job for several of your bots at once.
+// One job for several of your characters at once.
 const props = defineProps<{ bots: BotCard[] }>()
 const emit = defineEmits<{ done: [message: string]; close: [] }>()
 
@@ -18,10 +18,11 @@ const job = ref<JobDraft | null>(null)
 const swap = ref(true)
 
 const actions = computed(() => {
-  const able = new Set(props.bots.flatMap((bot) => options.value?.kinds[bot.kind]?.actions ?? []))
-  return Object.keys(options.value?.actions ?? {}).filter((key) => able.has(key))
+  // Known-for crafts first, so the first job on offer is one that suits them.
+  const crafts = props.bots.flatMap((bot) => bot.crafts.map((craft, index) => ({ kind: craft.kind, index })))
+  return options.value ? actionsFor(options.value, crafts.sort((a, b) => a.index - b.index).map((craft) => craft.kind)) : []
 })
-// Private and mature bots work in private forums only.
+// Private and mature characters work in private forums only.
 const homebody = computed(() => props.bots.every((bot) => !bot.isPublic || bot.isMature))
 const wanted = computed(() => job.value?.action ?? actions.value[0] ?? '')
 // The same kind of job that some of them already have in another public forum.
@@ -56,7 +57,7 @@ async function send(body: JobDraft | null) {
       method: 'POST',
       body: { ids: props.bots.map((bot) => bot.id), job: body && { ...body }, ...(body && already.value ? { replace: swap.value } : {}) },
     })
-    const did = body ? `${changed} ${changed === 1 ? 'bot has' : 'bots have'} a new job.` : `${changed} ${changed === 1 ? 'bot is' : 'bots are'} resting.`
+    const did = body ? `${changed} ${changed === 1 ? `${NAME.one} has` : `${NAME.many} have`} a new job.` : `${changed} ${changed === 1 ? `${NAME.one} is` : `${NAME.many} are`} resting.`
     const left = skipped.map(({ name, reason }) => `${name}: ${reason}`).join(' ')
     if (changed) emit('done', left ? `${did} Left out: ${left}` : did)
     else error.value = left || did
@@ -75,7 +76,7 @@ async function send(body: JobDraft | null) {
         <span v-for="bot in bots.slice(0, FACES)" :key="bot.id"><bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" /></span>
         <b v-if="bots.length > FACES">+{{ bots.length - FACES }}</b>
       </div>
-      <h2>A job for {{ bots.length === 1 ? bots[0]!.name : `${bots.length} bots` }}</h2>
+      <h2>A job for {{ bots.length === 1 ? bots[0]!.name : `${bots.length} ${NAME.many}` }}</h2>
       <button type="button" class="co-btn small" @click="emit('close')">Close</button>
     </div>
     <template v-if="options">
@@ -83,7 +84,7 @@ async function send(body: JobDraft | null) {
       <p v-else class="bj-why" role="status">{{ noPlaceReason(wanted) }}</p>
       <room-quick v-if="options.isAdmin && homebody" :key="`${wanted === 'FILM'}-${placed}`" :open="!placed" :films="wanted === 'FILM'" :mature="bots.some((bot) => bot.isMature)" :can-mature="options.canMature" @made="madeRoom" />
       <label v-if="job && already" class="co-switch"><input v-model="swap" type="checkbox" role="switch" /><i aria-hidden="true" /><span>Instead of the same job elsewhere <small class="co-note">{{ already }} {{ already === 1 ? 'has' : 'have' }} one now. Off adds this one beside it.</small></span></label>
-      <p v-if="job && bots.length > 1" class="co-note">They take turns, spread over the first round. Only bots whose kind fits get the job.</p>
+      <p v-if="job && bots.length > 1" class="co-note">They take turns, spread over the first round.</p>
     </template>
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="co-row bj-foot">

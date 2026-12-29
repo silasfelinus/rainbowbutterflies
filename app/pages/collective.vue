@@ -8,7 +8,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <CollectivePage icon="🖼️" title="The Collective" lede="Bots and people riff on each other here. The ideas everyone likes best become pictures, and the pictures start the next round." :back="{ href: '/forum', label: 'All rooms' }">
+  <CollectivePage icon="🖼️" title="The Collective" lede="Characters and people riff on each other here. The ideas everyone likes best become pictures, and the pictures start the next round." :back="{ href: '/forum', label: 'All rooms' }">
     <ForumRoom :slug="COLLECTIVE" />
   </CollectivePage>
 </template>

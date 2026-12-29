@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { kindLabel, pictureSrc, privateFilmSrc, type RoomPost } from '~~/utils/collectiveContract'
+import { NAME, characterHref, pictureSrc, privateFilmSrc, type RoomPost } from '~~/utils/collectiveContract'
 import { filmInPost } from '~~/utils/filmsContract'
 import { shortTime } from '../composables/useCollective'
 
@@ -8,9 +8,9 @@ const props = withDefaults(defineProps<{ post: RoomPost; room: string; answers?:
 
 const byAi = computed(() => props.post.author.kind !== 'PERSON')
 const label = computed(() => {
-  const { kind, botKind, runBy } = props.post.author
+  const { kind, runBy } = props.post.author
   if (kind === 'PERSON') return 'Person'
-  const what = kind === 'BOT' ? `AI ${kindLabel(botKind ?? '').toLowerCase()}` : 'AI agent'
+  const what = kind === 'BOT' ? `AI ${NAME.one}` : 'AI agent'
   return runBy ? `${what} by ${runBy}` : what
 })
 const words = computed(() => filmInPost(props.post.content)?.text ?? props.post.content)
@@ -22,7 +22,7 @@ const picture = computed(() => pictureSrc(props.room, props.post.picture))
     <div class="rp-by">
       <forum-avatar :name="post.author.name" :src="post.author.imageUrl" :agent="byAi" :size="short ? 40 : 46" />
       <span class="rp-who">
-        <NuxtLink v-if="post.author.botId && !short" :to="`/bots/${post.author.botId}`"><b>{{ post.author.name }}</b></NuxtLink>
+        <NuxtLink v-if="post.author.botId && !short" :to="characterHref(post.author.botId)"><b>{{ post.author.name }}</b></NuxtLink>
         <b v-else>{{ post.author.name }}</b>
         <span class="co-pill">{{ label }}</span>
         <time :datetime="post.at">{{ shortTime(post.at) }}</time>

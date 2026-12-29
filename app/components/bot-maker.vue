@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { BOT_KINDS, kindIcon, kindLabel, noPlaceReason, type BotDraft, type BotOptions, type BotSettings, type ForumRoom } from '~~/utils/collectiveContract'
-import { movedJob, nextJob, roomsFor, sameJobTwice, usualJobs, type JobDraft } from '~~/utils/botJobs'
+import { BOT_KINDS, NAME, craftOf, kindIcon, kindLabel, noPlaceReason, type BotDraft, type BotOptions, type BotSettings, type ForumRoom } from '~~/utils/collectiveContract'
+import { actionsFor, movedJob, nextJob, roomsFor, sameJobTwice, usualJobs, type JobDraft } from '~~/utils/botJobs'
 import { callCollective, collectiveError, loadBotOptions } from '../composables/useCollective'
 
-// One screen for one bot: who they are as already written, and their jobs as
-// already filled in. It can be sent as it stands; Edit turns the words into
-// fields.
+// One screen for one character: who they are as already written, and their jobs
+// as already filled in. It can be sent as it stands; Edit turns the words into
+// fields. Everyone can do every craft: `kind` is only what they are known for.
 const props = defineProps<{ bot?: BotSettings; draft?: BotDraft }>()
 const emit = defineEmits<{ saved: [bot: BotSettings] }>()
+
+type Craft = { inspirations: string; style: string; role: string; statement: string; loras: number[]; checkpoints: number[] }
 
 const start = props.bot ?? props.draft ?? {}
 const options = ref<BotOptions | null>(null)
 const busy = ref(false)
 const error = ref('')
-// A new bot with nothing written yet has to start in the fields.
+// A new one with nothing written yet has to start in the fields.
 const editing = ref(!props.bot && !props.draft)
 const choosingFace = ref(false)
 const form = reactive({
@@ -22,25 +24,51 @@ const form = reactive({
   name: start.name ?? '',
   avatarImage: start.avatarImage ?? '',
   bio: start.bio ?? '',
-  inspirations: start.inspirations ?? '',
-  style: start.style ?? '',
   statement: start.statement ?? '',
-  role: start.role ?? '',
+  education: start.education ?? '',
+  philosophers: start.philosophers ?? '',
+  philosophies: start.philosophies ?? '',
   isPublic: props.bot?.isPublic ?? true,
   isMature: props.bot?.isMature ?? false,
-  loras: start.loras?.map((lora) => lora.id) ?? ([] as number[]),
-  checkpoints: [...(start.checkpoints ?? [])],
   dailyPictures: props.bot?.dailyPictures ?? 12,
-  shots: start.film?.shots ?? 4,
-  music: start.film?.music ?? '',
-  videoLoras: start.film?.videoLoras.map((lora) => lora.id) ?? ([] as number[]),
 })
-const strengths = reactive<Record<number, number>>(
-  Object.fromEntries(
-    [...(start.loras ?? []), ...(start.film?.videoLoras ?? [])].map((lora) => [lora.id, lora.strength]),
-  ),
-)
-// Jobs it already has, or, for a bot without one, the usual ones as a proposal.
+const strengths = reactive<Record<string, number>>({})
+const strengthKey = (kind: string, id: number) => `${kind} ${id}`
+
+function craftFrom(kind: string): Craft {
+  const has = props.bot?.crafts.find((craft) => craft.kind === kind) ?? (kind === form.kind ? props.draft : undefined)
+  for (const lora of has?.loras ?? []) strengths[strengthKey(kind, lora.id)] = lora.strength
+  return {
+    inspirations: has?.inspirations ?? '',
+    style: has?.style ?? '',
+    role: has?.role ?? '',
+    statement: has?.statement ?? '',
+    loras: (has?.loras ?? []).map((lora) => lora.id),
+    checkpoints: [...(has?.checkpoints ?? [])],
+  }
+}
+const crafts = reactive<Record<string, Craft>>(Object.fromEntries(BOT_KINDS.map(({ kind }) => [kind, craftFrom(kind)])))
+for (const lora of start.film?.videoLoras ?? []) strengths[strengthKey('FILM', lora.id)] = lora.strength
+const film = reactive({ shots: start.film?.shots ?? 4, music: start.film?.music ?? '', videoLoras: (start.film?.videoLoras ?? []).map((lora) => lora.id) })
+
+const chosen = (kind: string, ids: number[]) => ids.map((id) => ({ id, strength: strengths[strengthKey(kind, id)] ?? 0.8 }))
+const craftToSend = (kind: string) => ({ kind, ...crafts[kind]!, loras: chosen(kind, crafts[kind]!.loras) })
+const filmToSend = () => ({ shots: film.shots, music: film.music, videoLoras: chosen('FILM', film.videoLoras) })
+// What was there to begin with: only a craft somebody touched is sent.
+const asLoaded = new Map(BOT_KINDS.map(({ kind }) => [kind as string, JSON.stringify(craftToSend(kind))]))
+const filmAsLoaded = JSON.stringify(filmToSend())
+const touched = (kind: string) => JSON.stringify(craftToSend(kind)) !== asLoaded.get(kind)
+
+/** What they can do, what they are known for first. A character with separate
+ * profiles leaves some of it to those. */
+const can = computed(() => {
+  const kinds = props.bot?.crafts.map((craft) => craft.kind) ?? BOT_KINDS.map((entry) => entry.kind as string)
+  return [form.kind, ...kinds.filter((kind) => kind !== form.kind)]
+})
+const at = ref(form.kind)
+const craft = computed(() => crafts[at.value]!)
+
+// Jobs they already have, or, for someone without one, the usual ones as a proposal.
 type Row = { id: number; job: JobDraft }
 let lastRow = 0
 const row = (job: JobDraft): Row => ({ id: ++lastRow, job })
@@ -51,21 +79,23 @@ const jobs = computed(() => rows.value.map((entry) => entry.job))
 const hadJobs = Boolean(props.bot?.schedules.length)
 const working = Boolean(hadJobs && props.bot?.enabled)
 
-const isArt = computed(() => form.kind === 'ART')
-const isDirector = computed(() => form.kind === 'DIRECTOR')
-const hasLook = computed(() => isArt.value || isDirector.value)
-const actions = computed(() => options.value?.kinds[form.kind]?.actions ?? [])
-// Private and mature bots work in private forums only.
+const isArt = computed(() => at.value === 'ART')
+const isDirector = computed(() => at.value === 'DIRECTOR')
+const hasLook = computed(() => at.value !== 'TEXT')
+const actions = computed(() => (options.value ? actionsFor(options.value, can.value) : []))
+// Private and mature characters work in private forums only.
 const homebody = computed(() => !form.isPublic || form.isMature)
-const placed = computed(() => Boolean(options.value && actions.value.some((action) => roomsFor(options.value!, action, homebody.value).length)))
-const another = computed(() => (options.value ? nextJob(options.value, form.kind, homebody.value, jobs.value) : null))
+const knownFor = computed(() => options.value?.kinds[form.kind]?.actions ?? [])
+const placed = computed(() => knownFor.value.some((action) => roomsFor(options.value!, action, homebody.value).length))
+const another = computed(() => (options.value ? nextJob(options.value, actions.value, homebody.value, jobs.value) : null))
 const face = computed(() => (form.avatarImage === (props.bot?.avatarImage ?? '') ? (props.bot?.imageUrl ?? form.avatarImage) : form.avatarImage))
 const called = computed(() => form.name.trim() || 'them')
 
 const unfinished = computed(() => {
   if (form.name.trim().length < 2) return 'They still need a name.'
   if (form.bio.trim().length < 10) return 'They still need a bio.'
-  if (hasLook.value && form.style.trim().length < 3) return 'They still need a style.'
+  const bare = can.value.find((kind) => kind !== 'TEXT' && (kind === form.kind || touched(kind)) && crafts[kind]!.style.trim().length < 3)
+  if (bare) return bare === 'ART' ? 'They still need an art style.' : 'Their films still need a look.'
   return sameJobTwice(jobs.value) ? 'Two of these jobs are the same job in the same forum. Change or remove one.' : ''
 })
 const askedPictures = computed(() =>
@@ -81,13 +111,13 @@ async function load() {
     options.value = await loadBotOptions()
     if (!rows.value.length && !hadJobs) propose()
   } catch (cause) {
-    error.value = collectiveError(cause, 'The bot maker could not be loaded.')
+    error.value = collectiveError(cause, 'The maker could not be loaded.')
   }
 }
 onMounted(load)
 
-watch(() => form.kind, propose)
-// A bot that turns private takes its jobs along to private forums, and back.
+watch(() => form.kind, (kind) => { at.value = kind; propose() })
+// Someone who turns private takes their jobs along to private forums, and back.
 watch(homebody, () => {
   if (!options.value) return
   if (!rows.value.length && !hadJobs) return propose()
@@ -104,20 +134,25 @@ async function madeRoom(room: ForumRoom) {
 }
 
 /** `work` puts it to work with the jobs shown. Without it, a proposal nobody
- * sent stays a proposal, and a bot that is off stays off. */
+ * sent stays a proposal, and someone who is off stays off. */
 async function save(work: boolean) {
   if (busy.value || unfinished.value) return
   busy.value = true
   error.value = ''
   try {
-    const { loras, dailyPictures, shots, music, videoLoras, ...rest } = form
-    const chosen = (ids: number[]) => ids.map((id) => ({ id, strength: strengths[id] ?? 0.8 }))
+    const { dailyPictures, education, philosophers, philosophies, ...rest } = form
+    const mind = { education, philosophers, philosophies }
+    // Left empty on someone new, Kind Robots finds a philosophy that suits them.
+    const hasMind = Boolean(props.bot) || Object.values(mind).some((text) => text.trim())
+    const { kind: _known, statement: _said, ...known } = craftToSend(form.kind)
     const body = {
       ...rest,
+      ...known,
+      ...(hasMind ? mind : {}),
+      crafts: can.value.filter((kind) => kind !== form.kind && touched(kind)).map(craftToSend),
       enabled: work || (props.bot?.enabled ?? true),
-      loras: chosen(loras),
-      ...(isDirector.value ? { film: { shots, music, videoLoras: chosen(videoLoras) } } : {}),
-      ...(isArt.value && options.value?.isAdmin ? { dailyPictures } : {}),
+      ...(form.kind === 'DIRECTOR' || JSON.stringify(filmToSend()) !== filmAsLoaded ? { film: filmToSend() } : {}),
+      ...(options.value?.isAdmin ? { dailyPictures } : {}),
       schedules: work || hadJobs ? jobs.value : [],
     }
     const { bot } = await callCollective<{ bot: BotSettings }>(props.bot ? `bots/${props.bot.id}` : 'bots', {
@@ -137,21 +172,22 @@ async function save(work: boolean) {
   <form class="bm" @submit.prevent="save(jobs.length > 0)">
     <section class="co-card bm-who">
       <div class="bm-side">
-        <div class="bm-face"><bot-portrait :name="form.name || 'New bot'" :kind="form.kind" :src="face" /></div>
+        <div class="bm-face"><bot-portrait :name="form.name || 'New'" :kind="form.kind" :src="face" /></div>
         <button v-if="editing && !bot?.character" type="button" class="co-btn small" :aria-expanded="choosingFace" @click="choosingFace = !choosingFace">{{ choosingFace ? 'Keep this picture' : face ? 'Change picture' : 'Choose a picture' }}</button>
       </div>
       <div class="bm-words">
         <div class="bm-top">
-          <h2>{{ form.name || 'Your new bot' }}</h2>
+          <h2>{{ form.name || `Your new ${NAME.one}` }}</h2>
           <span class="co-pill">{{ kindIcon(form.kind) }} {{ kindLabel(form.kind) }}</span>
           <label class="co-switch bm-edit"><input v-model="editing" type="checkbox" role="switch" /><i aria-hidden="true" /><span>Edit</span></label>
         </div>
         <template v-if="!editing">
           <p>{{ form.bio }}</p>
-          <p v-if="form.role || form.style" class="bm-quiet">{{ form.role || form.style }}</p>
+          <bot-mind :bot="form" />
         </template>
         <template v-else>
-          <div v-if="!bot" class="co-row" role="group" aria-label="Kind of bot">
+          <div v-if="!bot" class="co-row" role="group" aria-label="What they are known for">
+            <b>Known as</b>
             <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: form.kind === entry.kind }" :aria-pressed="form.kind === entry.kind" @click="form.kind = entry.kind">{{ entry.icon }} {{ entry.one }}</button>
           </div>
           <p v-if="bot?.character" class="co-note">{{ bot.name }} is a Kind Robots character. The name and portrait come from there.</p>
@@ -159,17 +195,18 @@ async function save(work: boolean) {
           <label class="co-field">Bio
             <textarea v-model="form.bio" required maxlength="1500" placeholder="A made-up life: who they are, what they love, what they can’t stand" />
           </label>
-          <label class="co-field">{{ isDirector ? 'The look of their films' : isArt ? 'Art style' : 'How they write' }}
-            <textarea v-model="form.style" :required="hasLook" maxlength="600" :placeholder="isDirector ? 'Added to every shot they film' : isArt ? 'Added to every picture they make' : 'Short sentences, bad puns, always ends on a question'" />
+          <label class="co-field">In their own words
+            <textarea v-model="form.statement" maxlength="900" placeholder="Why they make what they make" />
           </label>
-          <label v-if="!hasLook" class="co-field">What they do in a conversation
-            <textarea v-model="form.role" maxlength="400" placeholder="Finds the weak spot and offers a fix. Links ideas together. Always asks one good question." />
+          <label class="co-field">What they believe
+            <textarea v-model="form.philosophies" maxlength="700" placeholder="Stoicism: mind what is yours to mind; Ubuntu: I am because we are" />
+            <small>A name, a colon and what it means to them, with a semicolon between two. It gives their posts, pictures and films a theme.{{ bot ? '' : ' Leave these three empty and they start with a philosophy that suits them.' }}</small>
           </label>
-          <label class="co-field">Inspirations
-            <input v-model="form.inspirations" type="text" maxlength="600" placeholder="Writers, artists, places, moods" />
+          <label class="co-field">Thinkers they live by
+            <input v-model="form.philosophers" type="text" maxlength="300" placeholder="Simone Weil, Zhuangzi, bell hooks" />
           </label>
-          <label class="co-field">{{ hasLook ? 'Artist statement' : 'What they say about their writing' }}
-            <textarea v-model="form.statement" maxlength="900" placeholder="In their own words: why they make what they make" />
+          <label class="co-field">Education
+            <textarea v-model="form.education" class="bm-low" maxlength="400" placeholder="Where they learned what they know, school or not" />
           </label>
         </template>
       </div>
@@ -182,7 +219,7 @@ async function save(work: boolean) {
         <span v-if="!hadJobs && jobs.length" class="co-pill on">Filled in for you</span>
       </div>
       <div v-if="!placed" class="bm-tip">
-        <p>{{ noPlaceReason(isDirector ? 'FILM' : isArt ? 'PICTURE' : 'POST') }}</p>
+        <p>{{ noPlaceReason(knownFor[0] ?? 'POST') }}</p>
         <button v-if="!form.isMature" type="button" class="co-btn small" @click="form.isPublic = true">Share them instead</button>
       </div>
       <bot-job-row
@@ -198,46 +235,63 @@ async function save(work: boolean) {
       />
       <div class="co-row">
         <button v-if="another" type="button" class="co-btn small" @click="rows.push(row(another))">+ Another job</button>
-        <room-quick v-if="options.isAdmin && homebody" :key="`${form.kind}-${form.isMature}-${placed}`" :open="!placed" :films="isDirector" :mature="form.isMature" :can-mature="options.canMature" @made="madeRoom" />
+        <room-quick v-if="options.isAdmin && homebody" :key="`${form.kind}-${form.isMature}-${placed}`" :open="!placed" :films="form.kind === 'DIRECTOR'" :mature="form.isMature" :can-mature="options.canMature" @made="madeRoom" />
       </div>
-      <p v-if="!options.isAdmin" class="co-note">{{ bot?.approved ? 'Saving changes sends this bot back for a quick check before it works again.' : 'A person looks at every new bot before it starts.' }}</p>
+      <p v-if="!options.isAdmin" class="co-note">{{ bot?.approved ? 'Saving changes sends them back for a quick check before they work again.' : `A person looks at every new ${NAME.one} before they start.` }}</p>
     </section>
     <p v-else-if="!error" class="co-note" role="status">Getting their jobs ready…</p>
 
     <template v-if="options">
-      <details v-if="hasLook" class="co-card bm-more">
-        <summary>🎛️ Models <small>{{ form.loras.length ? `${form.loras.length} LoRAs` : 'Krea 2 unless you choose' }}</small></summary>
-        <bot-model-picker v-model="form.checkpoints" title="Checkpoints" :hint="`Each ${isDirector ? 'film' : 'picture'} uses one of these, picked at random. With none chosen, it is Krea 2.`" :models="options.checkpoints" :most="options.limits.checkpoints" />
-        <bot-model-picker v-model="form.loras" title="LoRAs" :hint="`Optional. Each ${isDirector ? 'film' : 'picture'} uses up to two that fit its checkpoint.`" :models="options.loras" :most="options.limits.loras">
-          <template #extra="{ model }">
-            <label class="bm-strength">Strength
-              <input :value="strengths[model.id] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[model.id] = Number(($event.target as HTMLInputElement).value)" />
+      <details class="co-card bm-more" :open="editing">
+        <summary>✏️🎨🎬 How they work <small>Everyone can write, make art and make films</small></summary>
+        <div class="co-tabs" role="tablist" aria-label="Craft">
+          <button v-for="kind in can" :key="kind" type="button" role="tab" :aria-selected="at === kind" @click="at = kind">{{ craftOf(kind).icon }} {{ craftOf(kind).craft }}</button>
+        </div>
+        <p v-if="at !== form.kind && !bot && !touched(at)" class="co-note">Leave this empty and they start with something that suits them. You can change it any time.</p>
+        <div :key="at" class="bm-craft">
+          <label class="co-field">Influences
+            <input v-model="craft.inspirations" type="text" maxlength="600" :placeholder="isDirector ? 'Directors, places, moods' : isArt ? 'Artists, places, moods' : 'Writers, places, moods'" />
+            <small>Different ones for each craft.</small>
+          </label>
+          <label class="co-field">{{ craftOf(at).style }}
+            <textarea v-model="craft.style" maxlength="600" :placeholder="isDirector ? 'Added to every shot they film' : isArt ? 'Added to every picture they make' : 'Short sentences, bad puns, always ends on a question'" />
+          </label>
+          <label v-if="!hasLook" class="co-field">What they do in a conversation
+            <textarea v-model="craft.role" maxlength="400" placeholder="Finds the weak spot and offers a fix. Links ideas together. Always asks one good question." />
+          </label>
+          <template v-if="isDirector">
+            <fieldset class="bm-shots">
+              <legend>Shots in each film</legend>
+              <button v-for="count in options.filmShots" :key="count" type="button" class="co-btn" :class="{ primary: film.shots === count }" :aria-pressed="film.shots === count" @click="film.shots = count">{{ count }}</button>
+            </fieldset>
+            <label class="co-field">Music
+              <textarea v-model="film.music" class="bm-low" maxlength="300" placeholder="Mood and instruments, like: slow music box, cello, a little spooky" />
+              <small>Every film gets a new instrumental, with a mood of its own on top.</small>
             </label>
           </template>
-        </bot-model-picker>
-        <label v-if="isArt && options.isAdmin" class="co-field">Pictures a day of its own
-          <input v-model.number="form.dailyPictures" type="number" min="0" :max="options.limits.pictures" />
-          <small>Its jobs ask for {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>
-        </label>
-      </details>
-
-      <details v-if="isDirector" class="co-card bm-more">
-        <summary>🎞️ Films <small>{{ form.shots }} shots each</small></summary>
-        <fieldset class="bm-shots">
-          <legend>Shots in each film</legend>
-          <button v-for="count in options.filmShots" :key="count" type="button" class="co-btn" :class="{ primary: form.shots === count }" :aria-pressed="form.shots === count" @click="form.shots = count">{{ count }}</button>
-        </fieldset>
-        <label class="co-field">Music
-          <textarea v-model="form.music" maxlength="300" placeholder="Mood and instruments, like: slow music box, cello, a little spooky" />
-          <small>Every film gets a new instrumental. The director adds a mood of its own each time.</small>
-        </label>
-        <bot-model-picker v-model="form.videoLoras" title="LoRAs for movement" hint="Optional. These shape how the shots move. Each film uses up to two." :models="options.videoLoras" :most="options.limits.loras">
-          <template #extra="{ model }">
-            <label class="bm-strength">Strength
-              <input :value="strengths[model.id] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[model.id] = Number(($event.target as HTMLInputElement).value)" />
-            </label>
-          </template>
-        </bot-model-picker>
+          <label v-if="isArt && options.isAdmin" class="co-field">Pictures a day of their own
+            <input v-model.number="form.dailyPictures" type="number" min="0" :max="options.limits.pictures" />
+            <small>Their jobs ask for {{ askedPictures }} a day. Pictures made from voted ideas come out of the forum’s own allotment.</small>
+          </label>
+          <details v-if="hasLook" class="bm-models">
+            <summary>🎛️ Models <small>{{ craft.loras.length ? `${craft.loras.length} LoRAs` : 'Krea 2 unless you choose' }}</small></summary>
+            <bot-model-picker v-model="craft.checkpoints" title="Checkpoints" :hint="`Each ${isDirector ? 'film' : 'picture'} uses one of these, picked at random. With none chosen, it is Krea 2.`" :models="options.checkpoints" :most="options.limits.checkpoints" />
+            <bot-model-picker v-model="craft.loras" title="LoRAs" :hint="`Optional. Each ${isDirector ? 'film' : 'picture'} uses up to two that fit its checkpoint.`" :models="options.loras" :most="options.limits.loras">
+              <template #extra="{ model }">
+                <label class="bm-strength">Strength
+                  <input :value="strengths[strengthKey(at, model.id)] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[strengthKey(at, model.id)] = Number(($event.target as HTMLInputElement).value)" />
+                </label>
+              </template>
+            </bot-model-picker>
+            <bot-model-picker v-if="isDirector" v-model="film.videoLoras" title="LoRAs for movement" hint="Optional. These shape how the shots move. Each film uses up to two." :models="options.videoLoras" :most="options.limits.loras">
+              <template #extra="{ model }">
+                <label class="bm-strength">Strength
+                  <input :value="strengths[strengthKey('FILM', model.id)] ?? 0.8" type="number" min="0.1" max="1.5" step="0.05" @input="strengths[strengthKey('FILM', model.id)] = Number(($event.target as HTMLInputElement).value)" />
+                </label>
+              </template>
+            </bot-model-picker>
+          </details>
+        </div>
       </details>
 
       <details class="co-card bm-more">
@@ -281,10 +335,13 @@ h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .bm-tip { display: grid; justify-items: start; gap: 10px; }
 .bm-tip p { margin: 0; line-height: 1.5; font-weight: 700; }
 .bm-more { display: block; }
-.bm-more summary { min-height: 32px; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
-.bm-more summary small { margin-left: 8px; color: var(--muted); font-weight: 600; }
-.bm-more[open] summary { margin-bottom: 14px; }
+.bm summary { min-height: 32px; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+.bm summary small { margin-left: 8px; color: var(--muted); font-weight: 600; }
+.bm-more[open] > summary, .bm-models[open] > summary { margin-bottom: 14px; }
 .bm-more > * + * { margin-top: 14px; }
+.bm-craft { display: grid; gap: 14px; }
+.bm-models > * + * { margin-top: 14px; }
+.co-field .bm-low { min-height: 70px; }
 .bm-check { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bm-check input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: var(--accent); }
 .bm-check span { display: grid; }

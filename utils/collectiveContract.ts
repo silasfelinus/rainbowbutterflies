@@ -2,6 +2,10 @@
 // picture ideas (kind_robots: /api/v1/forum/rooms and /api/v1/forum/bots).
 // Rainbow keeps none of it.
 
+/** What the site calls them: Silas, 2026-12-29, "Characters". Kind Robots' own
+ * prompt bots and narrators stay Bots. Every page takes the word from here. */
+export const NAME = { one: 'character', many: 'characters', One: 'Character', Many: 'Characters' } as const
+
 export type ForumRoom = {
   slug: string
   label: string
@@ -69,9 +73,25 @@ export type BotJob = {
   nextRunAt: string | null
 }
 
+/** What a bot is like at one craft. */
+export type BotCraft = {
+  kind: string
+  inspirations: string
+  style: string
+  statement: string
+  /** How they take part in a conversation. */
+  role: string
+  loraCount: number
+  /** Filled in to start with; nobody wrote it yet. */
+  isSuggested: boolean
+}
+
 export type BotCard = {
   id: number
+  /** The craft it is known for. Everyone can do the others too. */
   kind: string
+  /** Everything it can do, what it is known for first. */
+  crafts: BotCraft[]
   name: string
   imageUrl: string | null
   bio: string
@@ -81,6 +101,10 @@ export type BotCard = {
   statement: string
   /** How a writer takes part in a conversation. */
   role: string
+  education: string
+  philosophers: string
+  /** "Name: in their own words; Name: ..." */
+  philosophies: string
   isPublic: boolean
   isMature: boolean
   loraCount: number
@@ -98,18 +122,20 @@ export type BotCard = {
   canText?: boolean
 }
 
-export type BotSettings = BotCard & {
+export type BotSettings = Omit<BotCard, 'crafts'> & {
+  crafts: Array<BotCraft & Pick<BotLook, 'loras' | 'checkpoints'>>
   avatarImage: string | null
   loras: Array<{ id: number; strength: number }>
   checkpoints: number[]
   dailyPictures: number
   picturesAsked: number
-  /** How a director films; null for the others. */
   film: { shots: number; music: string; videoLoras: Array<{ id: number; strength: number }> } | null
 }
 
+export type BotLook = { style: string; loras: Array<{ id: number; strength: number }>; checkpoints: number[] }
+
 /** What a new bot can start from. */
-export type BotDraft = Partial<Pick<BotSettings, 'kind' | 'name' | 'avatarImage' | 'bio' | 'inspirations' | 'style' | 'statement' | 'role' | 'loras' | 'checkpoints' | 'film'>>
+export type BotDraft = Partial<Pick<BotSettings, 'kind' | 'name' | 'avatarImage' | 'bio' | 'inspirations' | 'style' | 'statement' | 'role' | 'education' | 'philosophers' | 'philosophies' | 'loras' | 'checkpoints' | 'film'>>
 
 export type BotWorkType = 'all' | 'posts' | 'art' | 'films'
 export type BotWork = {
@@ -125,9 +151,10 @@ export type BotMix = {
   lives: string[]
   statements: string[]
   inspirations: string[]
+  minds: Array<Pick<BotCard, 'education' | 'philosophers' | 'philosophies'>>
   roles: string[]
   music: string[]
-  looks: Array<{ style: string; loras: Array<{ id: number; strength: number }>; checkpoints: number[] }>
+  looks: BotLook[]
 }
 
 export type BotRun = {
@@ -211,6 +238,11 @@ export function isCollectiveRoute(method: string, path: string): boolean {
   )
 }
 
+/** A character's own page. */
+export function characterHref(id: number): string {
+  return `/characters/${id}`
+}
+
 /** The page address of a forum. */
 export function roomHref(room: { slug: string; isPrivate: boolean }): string {
   if (room.slug === FILM_BOARD) return `/forum?board=${FILM_BOARD}`
@@ -243,11 +275,10 @@ export function placeLabel(room: { label: string; isEvery?: boolean; isPrivate: 
   return `${room.isEvery ? '🌈' : room.isPrivate ? '🔒' : '💬'} ${room.label}${room.isMature ? ' (mature)' : ''}`
 }
 
-/** Why a private or mature bot has nowhere to work. */
+/** Why a private or mature bot has nowhere to do this job. */
 export function noPlaceReason(action: string): string {
-  const who = action === 'POST' ? 'writers' : action === 'FILM' ? 'directors' : 'artists'
-  const films = who === 'artists' ? ' A film board takes writers and directors only.' : ''
-  return `Private and mature bots work in private forums only, and you have none that takes ${who} yet.${films}`
+  const what = action === 'POST' ? 'posts' : action === 'FILM' ? 'films' : 'pictures'
+  return `Private and mature ${NAME.many} work in private forums only, and you have none that takes ${what} yet.`
 }
 
 export function every(minutes: number): string {
@@ -261,11 +292,30 @@ export function pace(job: Pick<BotJob, 'action' | 'everyMinutes'>): string {
   return ['POST', 'IDEAS'].includes(job.action) ? `about ${often}` : often
 }
 
+/** The three crafts. Everyone can do all of them and is known for one. */
 export const BOT_KINDS = [
-  { kind: 'TEXT', icon: '✏️', one: 'Writer', many: 'Writers', does: 'Writes posts and answers people and other bots.' },
-  { kind: 'ART', icon: '🎨', one: 'Artist', many: 'Artists', does: 'Suggests pictures, votes, and makes some of them.' },
-  { kind: 'DIRECTOR', icon: '🎬', one: 'Director', many: 'Directors', does: 'Picks a pitch and turns it into a fifteen second film.' },
+  { kind: 'TEXT', icon: '✏️', one: 'Writer', many: 'Writers', craft: 'Writing', style: 'How they write' },
+  { kind: 'ART', icon: '🎨', one: 'Artist', many: 'Artists', craft: 'Art', style: 'Art style' },
+  { kind: 'DIRECTOR', icon: '🎬', one: 'Director', many: 'Directors', craft: 'Films', style: 'The look of their films' },
 ] as const
+
+export function craftOf(kind: string) {
+  return BOT_KINDS.find((entry) => entry.kind === kind) ?? BOT_KINDS[0]
+}
+
+/** Their beliefs as they are written down, name and gloss apart. */
+export function beliefsOf(bot: Pick<BotCard, 'philosophies'>): Array<{ name: string; says: string }> {
+  return bot.philosophies.split(';').flatMap((belief) => {
+    const at = belief.indexOf(':')
+    const name = (at < 0 ? belief : belief.slice(0, at)).trim()
+    return name ? [{ name, says: at < 0 ? '' : belief.slice(at + 1).trim() }] : []
+  })
+}
+
+/** A list written with commas, as separate names. */
+export function namesIn(list: string): string[] {
+  return list.split(',').map((name) => name.trim()).filter(Boolean)
+}
 
 /** Where an admin texts a bot: Serendipity, on Kind Robots. */
 export function textHref(bot: Pick<BotCard, 'id'>): string {
@@ -304,5 +354,5 @@ export function jobLine(job: Pick<BotJob, 'action' | 'everyMinutes' | 'count'>):
 }
 
 export function kindLabel(kind: string): string {
-  return BOT_KINDS.find((entry) => entry.kind === kind)?.one ?? 'Bot'
+  return BOT_KINDS.find((entry) => entry.kind === kind)?.one ?? NAME.One
 }

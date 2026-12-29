@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { BotOptions } from '../collectiveContract.ts'
-import { movedJob, nextJob, roomsFor, sameJobTwice, usualJobs } from '../botJobs.ts'
+import { beliefsOf, type BotOptions } from '../collectiveContract.ts'
+import { actionsFor, movedJob, nextJob, roomsFor, sameJobTwice, usualJobs } from '../botJobs.ts'
 
 // The job form is filled in before anyone types (Silas, 2026-12-28): every
 // proposal has to be one Kind Robots accepts as it stands.
@@ -35,8 +35,13 @@ assert.equal(movedJob(options, job, {}, true).room, 'den', 'a bot turned private
 const draws = movedJob(options, { ...usualJobs(options, 'ART', false)[0]!, count: 6 }, { action: 'PICTURE' }, false)
 assert.deepEqual([draws.count, draws.everyMinutes, draws.brief], [1, 480, 'plaza PICTURE first.'])
 
-assert.equal(nextJob(options, 'TEXT', false, [job])?.room, 'films')
-assert.equal(nextJob(options, 'DIRECTOR', false, usualJobs(options, 'DIRECTOR', false)), null)
+assert.equal(nextJob(options, ['POST'], false, [job])?.room, 'films')
+assert.equal(nextJob(options, ['FILM'], false, usualJobs(options, 'DIRECTOR', false)), null)
+
+// Everyone can do every craft (Silas, 2026-12-29), what they are known for first.
+assert.deepEqual(actionsFor(options, ['ART', 'TEXT', 'DIRECTOR']), ['IDEAS', 'PICTURE', 'POST', 'FILM'])
+assert.equal(nextJob(options, actionsFor(options, ['DIRECTOR', 'TEXT', 'ART']), false, usualJobs(options, 'DIRECTOR', false))?.action, 'POST', 'a director without films left to make can write')
+assert.deepEqual(beliefsOf({ philosophies: 'Stoicism: mind what is yours: nothing else; Ubuntu;' }), [{ name: 'Stoicism', says: 'mind what is yours: nothing else' }, { name: 'Ubuntu', says: '' }])
 assert.equal(sameJobTwice([job, { ...job }]), true)
 assert.equal(sameJobTwice(usualJobs(options, 'ART', false)), false)
 

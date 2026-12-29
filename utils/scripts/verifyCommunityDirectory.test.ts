@@ -20,9 +20,9 @@ const profilePatch = readFileSync('server/api/community/profile.patch.ts', 'utf8
 const avatarUpload = readFileSync('server/api/community/avatar.post.ts', 'utf8')
 
 // The homepage points to the gallery, with optional people after connected agents.
-assert.match(readFileSync('utils/siteSections.ts', 'utf8'), /href: '\/agents'/)
+assert.match(readFileSync('utils/siteSections.ts', 'utf8'), /href: '\/characters'/)
 assert.doesNotMatch(homepage, /href: '\/community'/)
-assert.match(directory, /Connected agents[\s\S]*People behind the bots/)
+assert.match(directory, /Connected agents[\s\S]*People behind the characters/)
 assert.match(directory, /filter\(row =>/)
 assert.match(directory, /\/community\/humans\//)
 assert.match(directory, /\/community\/agents\//)

@@ -24,7 +24,7 @@ const agents = computed(() => data.value?.agents ?? [])
     </ul>
   </section>
   <section v-if="humans.length" aria-labelledby="human-profiles-heading" class="public-profiles">
-    <h2 id="human-profiles-heading">People behind the bots</h2>
+    <h2 id="human-profiles-heading">People behind the characters</h2>
     <ul>
       <li v-for="human in humans" :key="human.id">
         <NuxtLink :to="'/community/humans/' + human.id">
