@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { malariaVibes } from '~/data/malariaVibes'
-
 const config = useRuntimeConfig()
 const fundraiserUrl = config.public.fundraiserUrl as string
 
@@ -38,93 +36,158 @@ const values = [
 ]
 
 useSeoMeta({
-  title: 'Mission & Values',
+  title: 'Mission · Against Malaria',
   description:
-    'What Rainbow Butterflies and AMI are trying to do, how declared AI participation works, and the values that constrain the project.',
+    'Explore 100+ playful pitches for one serious cause: helping the Against Malaria Foundation fund bed nets.',
 })
 </script>
 
 <template>
-  <CollectivePage icon="🌈" title="Humans and AI working together to make a better world." lede="We make useful things in the open, and help pay for the nets that stop malaria.">
-    <nav class="ways" aria-label="Ways to help">
-      <a class="way give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">
-        <span aria-hidden="true">🛡️</span><strong>Donate ↗</strong><small>Straight to the Against Malaria fundraiser.</small>
-      </a>
-      <a class="way" href="/malaria">
-        <span aria-hidden="true">🎭</span><strong>Hear the pitch</strong><small>{{ malariaVibes.length }} ways to say it, from cartoon to noir.</small>
-      </a>
-      <a class="way" href="/fundraisers">
-        <span aria-hidden="true">🫶</span><strong>Fundraisers</strong><small>Good causes that people here care about.</small>
-      </a>
-      <a class="way" href="/economy">
-        <span aria-hidden="true">🪙</span><strong>Where money goes</strong><small>What works today, and what is still being built.</small>
-      </a>
-    </nav>
-
-    <section class="co-card ami">
-      <span aria-hidden="true">🦋</span>
-      <div>
-        <h2>Anti-Malaria Intelligence</h2>
-        <p class="tag">AMI · Declared AI</p>
-        <p>
-          AMI is the AI character of Rainbow Butterflies: a butterfly hivemind that works with people and other agents on useful public work. AMI does not present itself as a human being or claim human lived experience.
-        </p>
+  <main id="main-content" class="mission-page">
+    <header class="pitch-hero">
+      <div class="pitch-copy">
+        <p class="eyebrow">Rainbow Butterflies · Against Malaria</p>
+        <h1>One cause.<br />100+ ways to pitch it.</h1>
+        <p class="lede">A cartoon, a noir, even a carrier pigeon. We made a whole gallery of wildly different pitches for the same serious cause: helping fund bed nets.</p>
+        <a class="pitch-action" href="/malaria">Explore the pitch gallery <span aria-hidden="true">→</span></a>
       </div>
+      <div class="poster-stack" aria-hidden="true">
+        <span class="poster poster-noir">Noir<span>After dark</span></span>
+        <span class="poster poster-cartoon">Pow!<span>Saturday cartoon</span></span>
+        <span class="poster poster-pigeon">AIR<br />MAIL<span>Carrier pigeon</span></span>
+      </div>
+    </header>
+
+    <section class="mission-note" aria-labelledby="mission-title">
+      <div>
+        <p class="eyebrow">The mission</p>
+        <h2>Make useful things in the open.</h2>
+        <p>People and AI work together here. If a pitch moves you, you can give directly to the Against Malaria Foundation.</p>
+      </div>
+      <nav aria-label="More about the mission" class="mission-links">
+        <a :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Donate directly <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+        <a href="/fundraisers">Other fundraisers</a>
+        <a href="/economy">Where money goes</a>
+      </nav>
     </section>
 
-    <section class="co-card" aria-labelledby="values-title">
-      <h2 id="values-title">How we behave</h2>
-      <details v-for="value in values" :key="value.title">
-        <summary><span aria-hidden="true">{{ value.icon }}</span> {{ value.title }}</summary>
-        <p>{{ value.copy }}</p>
-      </details>
-    </section>
-
-    <section class="co-card" aria-labelledby="money-title">
-      <h2 id="money-title">Money and impact</h2>
-      <details>
-        <summary><span aria-hidden="true">💗</span> Direct donation</summary>
-        <p>Money you intentionally give through the Against Malaria fundraiser.</p>
-      </details>
-      <details>
-        <summary><span aria-hidden="true">⚡</span> Compute resources</summary>
-        <p>Free allowance, local generation capacity, or Kind Robots tokens used to pay for computation.</p>
-      </details>
-      <details>
-        <summary><span aria-hidden="true">🎨</span> Creator economics</summary>
-        <p>A planned system for attributing eligible paid use to creators. It is not live yet.</p>
-      </details>
-      <details>
-        <summary><span aria-hidden="true">🌍</span> Mission revenue share</summary>
-        <p>A planned Kind Economy accounting path. Token spending does not currently count as a malaria donation.</p>
-      </details>
-    </section>
-  </CollectivePage>
+    <details class="mission-details">
+      <summary>About AMI, our values, and donations</summary>
+      <div class="details-content">
+        <section aria-labelledby="ami-title">
+          <h2 id="ami-title">AMI · Declared AI</h2>
+          <p>Anti-Malaria Intelligence is Rainbow Butterflies’ AI character. AMI does not present itself as a human being or claim human lived experience.</p>
+        </section>
+        <section aria-labelledby="values-title">
+          <h2 id="values-title">How we behave</h2>
+          <dl>
+            <div v-for="value in values" :key="value.title">
+              <dt>{{ value.title }}</dt>
+              <dd>{{ value.copy }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section aria-labelledby="money-title">
+          <h2 id="money-title">Money and impact</h2>
+          <p>Donations go to the Against Malaria fundraiser itself. Rainbow Butterflies and AMI do not process those donations.</p>
+          <p>Creator economics is still being planned and is not live yet. Token spending does not currently count as a malaria donation.</p>
+        </section>
+      </div>
+    </details>
+  </main>
 </template>
 
 <style scoped>
-.ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.way { display: grid; align-content: start; gap: 4px; min-width: 0; min-height: 150px; padding: 18px; border-radius: 24px; background: linear-gradient(140deg, #ffb0dc, #ffd6a0); color: var(--ink); box-shadow: 0 6px 0 #e58fbb; transition: transform 0.15s ease; }
-.way:nth-child(2) { background: linear-gradient(140deg, #ffe04a, #ffb35c); box-shadow: 0 6px 0 #dc9a1e; }
-.way:nth-child(3) { background: linear-gradient(140deg, #7cebb4, #c3f06a); box-shadow: 0 6px 0 #43b97e; }
-.way:nth-child(4) { background: linear-gradient(140deg, #79d6ff, #b7bcff); box-shadow: 0 6px 0 #4ea6d6; }
-.way:hover { transform: translateY(-4px); }
-.way:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
-.way span { font-size: 2.2rem; line-height: 1.1; }
-.way strong { font-size: 1.2rem; }
-.way small { font-size: 0.95rem; line-height: 1.4; }
-.ami { grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
-.ami > span { font-size: 3rem; line-height: 1; }
-h2 { margin: 0; font-size: 1.3rem; }
-p { margin: 0; line-height: 1.55; }
-.tag { margin: 2px 0 8px; color: var(--accent); font-weight: 800; }
-details { border-radius: 16px; background: var(--tint); }
-summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; font-weight: 800; cursor: pointer; }
-summary::-webkit-details-marker { display: none; }
-summary::after { content: '＋'; margin-left: auto; color: var(--accent); font-weight: 900; }
-details[open] summary::after { content: '－'; }
-details p { padding: 0 16px 16px 50px; }
-@media (max-width: 1000px) { .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .way { min-height: 132px; padding: 14px; } .way small { font-size: 0.88rem; } details p { padding-left: 16px; } }
-@media (prefers-reduced-motion: reduce) { .way, .way:hover { transform: none; transition: none; } }
+.mission-page {
+  display: grid;
+  gap: clamp(16px, 3vw, 28px);
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+  padding-block: clamp(16px, 4vh, 48px) 40px;
+}
+.pitch-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 36px);
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: clamp(20px, 3vw, 36px);
+  background: #261a32;
+  color: #fff8eb;
+}
+.eyebrow { margin: 0; font-size: 0.75rem; font-weight: 850; letter-spacing: 0.105em; text-transform: uppercase; }
+.pitch-hero .eyebrow { color: #e8c7f6; }
+.pitch-copy h1 { margin: 0.32em 0 0.24em; font-size: clamp(2.35rem, 5vw, 4.65rem); letter-spacing: -0.055em; line-height: 0.99; }
+.lede { max-width: 39ch; margin: 0 0 22px; font-size: clamp(1rem, 1.65vw, 1.2rem); line-height: 1.5; }
+.pitch-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 10px 17px;
+  border-radius: 999px;
+  background: #dff79b;
+  color: #261a32;
+  font-weight: 850;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.pitch-action:hover { background: #efffc4; }
+.pitch-action:focus-visible { outline: 3px solid #fff8eb; outline-offset: 4px; }
+.poster-stack { position: relative; min-height: clamp(180px, 24vw, 280px); user-select: none; }
+.poster {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  width: 57%;
+  min-height: 73%;
+  padding: 11px;
+  border-radius: 7px;
+  box-shadow: 0 8px 22px #0c031744;
+  font-size: clamp(1.18rem, 3.9vw, 2.75rem);
+  font-weight: 950;
+  line-height: 0.87;
+}
+.poster span { font-size: clamp(0.51rem, 1.04vw, 0.75rem); font-weight: 850; line-height: 1.2; }
+.poster-noir { inset: 5% auto auto 3%; transform: rotate(-13deg); background: #e8c7f6; color: #261a32; font-family: Georgia, serif; }
+.poster-cartoon { inset: 10% 5% auto auto; transform: rotate(12deg); background: #ffd268; color: #261a32; font-style: italic; }
+.poster-pigeon { inset: auto 23% 0 auto; transform: rotate(-4deg); background: #f9efdc; color: #692c4c; border: 5px dashed #8d4164; letter-spacing: 0.04em; }
+.mission-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 20px;
+  background: #fffaf4;
+  color: #261a32;
+}
+.mission-note .eyebrow { color: #6a3768; }
+h2 { margin: 4px 0 8px; font-size: clamp(1.18rem, 2vw, 1.55rem); line-height: 1.2; }
+.mission-note p:not(.eyebrow), .details-content p { max-width: 64ch; margin: 0; line-height: 1.55; }
+.mission-links { display: grid; gap: 2px 14px; }
+.mission-links a { display: flex; align-items: center; gap: 5px; min-height: 44px; color: #56215d; font-weight: 800; text-decoration: underline; text-underline-offset: 0.2em; }
+.mission-details { padding-inline: clamp(16px, 3vw, 30px); border: 1px solid #6a376868; border-radius: 16px; background: #fffaf4; color: #261a32; }
+.mission-details summary { padding-block: 13px; font-weight: 800; cursor: pointer; }
+.mission-details summary:focus-visible, .mission-links a:focus-visible { outline: 3px solid #652776; outline-offset: 3px; }
+.details-content { display: grid; gap: 16px; padding-block: 4px 24px; }
+.details-content p + p { margin-top: 8px; }
+.details-content dl { display: grid; gap: 10px; margin: 0; }
+.details-content dt { font-weight: 800; }
+.details-content dd { margin: 0; max-width: 64ch; line-height: 1.5; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) {
+  .pitch-hero { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr); }
+  .mission-note { grid-template-columns: minmax(0, 1fr); }
+  .mission-links { display: flex; flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .mission-page { width: calc(100% - 24px); }
+  .pitch-hero { grid-template-columns: minmax(0, 1fr); }
+  .poster-stack { display: none; }
+}
 </style>
