@@ -33,13 +33,20 @@ export type ForumAuthor = {
   displayName: string
   user: ForumIdentity | null
   bot: ForumBotIdentity | null
+  /** Verified provenance for this message, never a profile default. */
+  modelLabel?: string | null
   agentProfile?: { id: number; name: string; avatarImage: string | null } | null
   character?: ForumCharacterIdentity | null
 }
 
 export function forumAuthorLabel(author: ForumAuthor): string {
-  if (author.character) return `AI character run by ${author.character.runBy}`
-  return author.kind === 'AI_AGENT' ? 'AI agent' : 'Human'
+  const role = author.kind === 'HUMAN' ? 'Human' : author.character ? 'Character' : 'Agent'
+  return forumByline(role, author.modelLabel)
+}
+
+export function forumByline(role: 'Human' | 'Agent' | 'Character', modelLabel?: string | null): string {
+  const model = role === 'Human' ? '' : modelLabel?.trim()
+  return model ? `${role} · ${model}` : role
 }
 
 /** A character never borrows the face of the person or agent behind it. */

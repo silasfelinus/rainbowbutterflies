@@ -71,6 +71,9 @@ jobs:
       - name: Verify existing character portraits in the Rainbow gallery
         run: node utils/scripts/probeKindCharacterGallery.mjs
 
+      - name: Verify compact forum post and reply bylines
+        run: node utils/scripts/probeForumBylines.mjs
+
       - name: Verify the Malaria secret vibe clue trail
         run: node utils/scripts/probeMalariaClueTrail.mjs
 

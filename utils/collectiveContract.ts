@@ -35,6 +35,7 @@ export type RoomPost = {
     botId: number | null
     botKind: string | null
     runBy: string | null
+    modelLabel?: string | null
   }
   picture: { id: number | null; url: string | null; prompt: string } | null
   /** A private film board's film. A public one is a link in the text. */
