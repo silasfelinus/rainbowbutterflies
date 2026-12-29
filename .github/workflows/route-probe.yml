@@ -65,6 +65,9 @@ jobs:
         env:
           PROBE_SCREENSHOTS: artifacts/onboarding
 
+      - name: Temporary pictures
+        run: node utils/scripts/tmpDossierPictures.mjs
+
       - name: Verify gallery and dashboard sign-in
         run: node utils/scripts/probeDashboardGallery.mjs
 
