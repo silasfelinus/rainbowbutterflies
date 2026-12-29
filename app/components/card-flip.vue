@@ -24,6 +24,7 @@ function onKey(event: KeyboardEvent) {
 function release() {
   document.removeEventListener('keydown', onKey)
   document.body.style.overflow = ''
+  document.body.style.paddingRight = ''
 }
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
@@ -40,6 +41,8 @@ watch(open, async (isOpen) => {
   before = document.activeElement instanceof HTMLElement ? document.activeElement : null
   there.value = true
   document.addEventListener('keydown', onKey)
+  // The page behind must not shift when its scroll bar goes.
+  document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`
   document.body.style.overflow = 'hidden'
   await nextTick()
   await frame()

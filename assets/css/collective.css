@@ -10,7 +10,7 @@
 .co-tabs { display: flex; gap: 6px; padding: 6px; overflow-x: auto; border-radius: 20px; background: var(--tint); }
 .co-tabs button { flex: 1 0 auto; min-height: 46px; padding: 0 14px; border: 0; border-radius: 15px; background: transparent; color: var(--accent); font: inherit; font-weight: 800; cursor: pointer; }
 .co-tabs button[aria-selected='true'] { background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--tone); }
-.co-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(150, 50, 90, 0.1); }
+.co-card { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(150, 50, 90, 0.1); }
 .co-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
 .co-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .co-field { display: grid; gap: 6px; min-width: 0; font-weight: 800; }
