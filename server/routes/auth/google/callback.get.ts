@@ -68,8 +68,8 @@ export default defineEventHandler(async (event) => {
       throw new Error('Kind Robots did not return a complete Google identity handoff.')
     }
 
-    setRainbowSessionCookie(event, result.user)
-    setRainbowDelegationCookie(event, delegationToken)
+    setRainbowSessionCookie(event, result.user, flow.remember === true)
+    setRainbowDelegationCookie(event, delegationToken, flow.remember === true)
     clearPendingAuthCookie(event)
     return await sendRedirect(event, decision.returnTo, 302)
   } catch {

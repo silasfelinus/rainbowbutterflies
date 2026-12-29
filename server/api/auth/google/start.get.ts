@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
     state,
     verifier,
     returnTo,
+    remember: query.remember === '1',
   })
 
   const configQuery = new URLSearchParams({

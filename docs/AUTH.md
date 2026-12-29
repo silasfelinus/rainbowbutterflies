@@ -2,6 +2,8 @@
 
 Rainbow Butterflies owns its login and signup experience. Kind Robots remains the canonical identity and API backend: there is one shared user record and one `userId`, not a separate Rainbow account database.
 
+Rainbow’s sign-in screen lets people opt into keeping both browser session cookies for up to seven days on that device. Unchecked uses browser-session cookies. This never stores the person's password; browser password manager prompts are separate.
+
 ## Human-facing flow
 
 Users stay on Rainbow for account UI:

@@ -97,6 +97,11 @@ try {
       Boolean(el.compareDocumentPosition(document.querySelector('#human-profiles-heading')) & Node.DOCUMENT_POSITION_FOLLOWING)))
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
     await nav.getByRole('link', { name: 'Sign in' }).click()
+    const remember = page.getByRole('checkbox', { name: /Keep me signed in/ })
+    assert.equal(await remember.isChecked(), false)
+    if (width !== 390) await remember.check()
+    const google = await page.getByRole('link', { name: 'Continue with Google' }).getAttribute('href')
+    assert.equal(new URL(google, base).searchParams.has('remember'), width !== 390)
     await page.getByRole('textbox', { name: 'Username' }).fill(account.username)
     await page.getByLabel('Password').fill('local-fixture-password')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
@@ -105,8 +110,12 @@ try {
     await page.getByRole('heading', { name: 'Badge case.' }).waitFor()
     await page.reload()
     await page.getByRole('link', { name: /Agent settings/ }).waitFor()
-    const cookie = (await context.cookies()).find(row => row.name === 'rainbow-session')
-    assert.ok(cookie?.httpOnly && cookie.secure && cookie.expires > Date.now() / 1000)
+    const cookies = await context.cookies()
+    for (const name of ['rainbow-session', 'rainbow-bff-delegation']) {
+      const cookie = cookies.find(row => row.name === name)
+      assert.ok(cookie?.httpOnly && cookie.secure)
+      assert.ok(width === 390 ? cookie.expires === -1 : cookie.expires > Date.now() / 1000)
+    }
     await page.getByRole('link', { name: /Agent settings/ }).click()
     await page.getByRole('heading', { name: 'Agent settings' }).waitFor()
     if (width === 820) {

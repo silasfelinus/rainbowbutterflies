@@ -10,6 +10,7 @@ type RegisterBody = {
   username?: unknown
   email?: unknown
   password?: unknown
+  remember?: unknown
   referralCode?: unknown
 }
 
@@ -94,8 +95,8 @@ export default defineEventHandler(async (event) => {
     const session = setRainbowSessionCookie(event, {
       id,
       username: resolvedUsername,
-    })
-    setRainbowDelegationCookie(event, delegationToken)
+    }, body?.remember === true)
+    setRainbowDelegationCookie(event, delegationToken, body?.remember === true)
 
     return {
       success: true,

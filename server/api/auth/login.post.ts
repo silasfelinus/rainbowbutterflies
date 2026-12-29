@@ -9,6 +9,7 @@ import { RAINBOW_AUTH_CLIENT_ID } from '../../../utils/authSessionContract'
 type LoginBody = {
   username?: unknown
   password?: unknown
+  remember?: unknown
 }
 
 type KindLoginResponse = {
@@ -60,8 +61,8 @@ export default defineEventHandler(async (event) => {
     const session = setRainbowSessionCookie(event, {
       id,
       username: resolvedUsername,
-    })
-    setRainbowDelegationCookie(event, delegationToken)
+    }, body?.remember === true)
+    setRainbowDelegationCookie(event, delegationToken, body?.remember === true)
 
     return {
       success: true,

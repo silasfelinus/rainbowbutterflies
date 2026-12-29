@@ -22,6 +22,7 @@ export type PendingAuthorization = {
   verifier: string
   redirectUri: string
   returnTo: string
+  remember?: true
   issuedAt: number
   expiresAt: number
 }
@@ -175,6 +176,7 @@ export function buildPendingAuthorization(input: {
   verifier: string
   redirectUri: string
   returnTo?: string
+  remember?: boolean
   now?: number
 }): PendingAuthorization {
   const now = input.now ?? Date.now()
@@ -198,6 +200,7 @@ export function buildPendingAuthorization(input: {
     verifier,
     redirectUri,
     returnTo: normalizeLocalReturnPath(input.returnTo),
+    ...(input.remember === true ? { remember: true as const } : {}),
     issuedAt: now,
     expiresAt: now + PENDING_AUTH_TTL_MS,
   }
@@ -208,6 +211,7 @@ function isPendingAuthorization(value: unknown): value is PendingAuthorization {
   const row = value as Record<string, unknown>
   return (
     row.kind === 'pending-auth' &&
+    (row.remember === undefined || row.remember === true) &&
     typeof row.state === 'string' &&
     row.state.length >= 43 &&
     BASE64URL_PATTERN.test(row.state) &&

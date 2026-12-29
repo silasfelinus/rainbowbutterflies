@@ -88,6 +88,23 @@ assert.equal(
   'https://rainbowbutterflies.org/auth/google/callback',
 )
 
+assert.equal(googlePending.remember, undefined)
+const rememberedGoogle = buildPendingAuthorization({
+  state,
+  verifier,
+  redirectUri: googlePending.redirectUri,
+  remember: true,
+  now,
+})
+assert.equal(
+  readPendingAuthorization(signCookiePayload(rememberedGoogle, secret), secret, now)?.remember,
+  true,
+)
+assert.equal(
+  readPendingAuthorization(signCookiePayload({ ...rememberedGoogle, remember: 'true' }, secret), secret, now),
+  null,
+)
+
 const tamperedPending = `${signedPending.slice(0, -1)}${
   signedPending.endsWith('A') ? 'B' : 'A'
 }`

@@ -151,6 +151,7 @@ export function createPendingGoogleAuthFlow(input: {
   state: string
   verifier: string
   returnTo?: string
+  remember?: boolean
 }): PendingAuthorization {
   return buildPendingAuthorization({
     ...input,
@@ -182,11 +183,12 @@ export function clearPendingAuthCookie(event: H3Event): void {
 export function setRainbowSessionCookie(
   event: H3Event,
   user: RainbowIdentity,
+  remember = true,
 ): RainbowSession {
   const session = buildRainbowSession({ user })
   setCookie(event, SESSION_COOKIE, signCookiePayload(session, getSessionSecret()), {
     ...cookieSecurity(),
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    ...(remember ? { maxAge: Math.floor(SESSION_TTL_MS / 1000) } : {}),
   })
   return session
 }
@@ -207,13 +209,13 @@ export function clearRainbowSessionCookie(event: H3Event): void {
  * encrypted HttpOnly cookie. Browser JavaScript never receives the token and
  * inspecting the cookie reveals only AES-GCM ciphertext.
  */
-export function setRainbowDelegationCookie(event: H3Event, token: string): void {
+export function setRainbowDelegationCookie(event: H3Event, token: string, remember = true): void {
   const cleanToken = token.trim()
   if (!cleanToken) throw new Error('A first-party delegation token is required.')
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString()
   setCookie(event, DELEGATION_COOKIE, sealDelegation(cleanToken, expiresAt), {
     ...cookieSecurity(),
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    ...(remember ? { maxAge: Math.floor(SESSION_TTL_MS / 1000) } : {}),
   })
 }
 

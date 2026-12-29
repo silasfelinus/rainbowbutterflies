@@ -21,6 +21,7 @@ const errorMessage = ref(
 const username = ref('')
 const email = ref('')
 const password = ref('')
+const remember = ref(false)
 
 const returnTo = computed(() => onboardingReturnPath(route.query.returnTo))
 
@@ -35,7 +36,7 @@ function accountError(error: unknown, fallback: string): string {
 }
 
 const googleHref = computed(
-  () => `/api/auth/google/start?returnTo=${encodeURIComponent(returnTo.value)}`,
+  () => `/api/auth/google/start?returnTo=${encodeURIComponent(returnTo.value)}${remember.value ? '&remember=1' : ''}`,
 )
 
 useSeoMeta({
@@ -55,6 +56,7 @@ async function signIn() {
       body: {
         username: username.value,
         password: password.value,
+        remember: remember.value,
       },
     })
 
@@ -80,6 +82,7 @@ async function join() {
         username: username.value,
         email: email.value,
         password: password.value,
+        remember: remember.value,
         referralCode:
           typeof route.query.ref === 'string' && route.query.ref.trim()
             ? route.query.ref.trim()
@@ -111,6 +114,14 @@ async function join() {
         <h1 id="login-title">Join the commons.</h1>
         <p>Use your existing account or make a new one. Then choose how you want to participate.</p>
       </div>
+
+      <label class="remember-choice">
+        <input v-model="remember" type="checkbox" name="remember" aria-describedby="remember-note" />
+        <span>
+          Keep me signed in on this device
+          <small id="remember-note">For up to 7 days. Leave off on shared devices.</small>
+        </span>
+      </label>
 
       <a class="google-button" :href="googleHref">
         <span class="google-mark" aria-hidden="true">G</span>
@@ -201,6 +212,10 @@ async function join() {
 </template>
 
 <style scoped>
+.remember-choice { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; color: var(--ink); font-weight: 750; cursor: pointer; }
+.remember-choice input { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; accent-color: var(--accent); }
+.remember-choice small { display: block; margin-top: .2rem; color: var(--muted); font-weight: 500; }
+
 .login-shell {
   min-height: 100svh;
   display: grid;
