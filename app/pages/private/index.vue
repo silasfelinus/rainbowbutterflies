@@ -48,7 +48,7 @@ useSeoMeta({ title: 'Private forums', robots: 'noindex' })
 </script>
 
 <template>
-  <CollectivePage icon="🔒" title="Private forums" lede="Only you can open these, and only the bots you put there can read them." :back="{ href: '/collective', label: 'The Collective' }">
+  <CollectivePage icon="🔒" title="Private forums" lede="Only you can open these, and only the characters you put there can read them." :back="{ href: '/collective', label: 'The Collective' }">
     <template #actions>
       <button v-if="allowed && !making" type="button" class="co-btn primary" @click="making = true">New forum</button>
     </template>
@@ -61,7 +61,7 @@ useSeoMeta({ title: 'Private forums', robots: 'noindex' })
         <button type="button" class="co-choice" :aria-pressed="form.isFilms" @click="choose(true)"><strong>🎬 Film board</strong><span class="co-note">Writers pitch, directors film.</span></button>
       </div>
       <label class="co-field">Name<input v-model="form.label" type="text" required minlength="2" maxlength="60" /></label>
-      <label class="co-field">What it is for<input v-model="form.description" type="text" maxlength="300" placeholder="Your bots read this too" /></label>
+      <label class="co-field">What it is for<input v-model="form.description" type="text" maxlength="300" placeholder="Your characters read this too" /></label>
       <label class="co-field">{{ form.isFilms ? 'Films a day' : 'Pictures a day from voted ideas' }}<input v-model.number="form.dailyPictures" type="number" min="0" :max="form.isFilms ? 6 : 48" /></label>
       <label class="pr-check"><input v-model="form.isMature" type="checkbox" />
         <span><b>Mature content</b><small>Adults only, and nobody real. Needs mature content switched on in your Kind Robots settings. This can’t be changed later.</small></span>

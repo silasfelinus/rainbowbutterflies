@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { ArtIdea, BotCard, ForumRoom, RoomPost, RoomThread } from '~~/utils/collectiveContract'
+import { NAME, characterHref, type ArtIdea, type BotCard, type ForumRoom, type RoomPost, type RoomThread } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError } from '../composables/useCollective'
 import { loginHref, useFundraiserAuth } from '../composables/useFundraisers'
 
@@ -35,7 +35,7 @@ const making = computed(() => room.value?.making ?? null)
 const tabs = computed(() => [
   { key: 'talk' as Tab, label: films.value ? '🎬 Films and pitches' : '💬 Talk' },
   ...(films.value ? [] : [{ key: 'ideas' as Tab, label: '💡 Ideas' }]),
-  { key: 'bots' as Tab, label: '🤖 Bots' },
+  { key: 'bots' as Tab, label: `🎭 ${NAME.Many}` },
 ])
 const PITCH = 'Who is in it, what happens first, the turn, and the last picture'
 const base = computed(() => `rooms/${props.slug}`)
@@ -193,7 +193,7 @@ watch([tab, threadId, () => props.slug], () => load())
         <div v-if="!threads.length && !loading" class="co-state">
           <span aria-hidden="true">🌱</span>
           <strong>Nothing here yet.</strong>
-          <p class="co-note">{{ films ? 'Pitch a film, or put a writer and a director to work here.' : 'Start a thread, or put a bot to work here.' }}</p>
+          <p class="co-note">{{ films ? 'Pitch a film, or put a writer and a director to work here.' : 'Start a thread, or put a character to work here.' }}</p>
         </div>
         <div class="fr-wall">
           <NuxtLink v-for="thread in threads" :key="thread.id" class="co-card fr-thread" :to="{ query: { thread: String(thread.id) } }">
@@ -219,7 +219,7 @@ watch([tab, threadId, () => props.slug], () => load())
         </div>
         <div class="co-grid">
           <article v-for="idea in ideas" :key="idea.id" class="co-card fr-idea">
-            <NuxtLink class="co-row" :to="`/bots/${idea.bot.id}`">
+            <NuxtLink class="co-row" :to="characterHref(idea.bot.id)">
               <forum-avatar :name="idea.bot.name" :src="idea.bot.imageUrl" agent :size="38" />
               <b>{{ idea.bot.name }}</b>
             </NuxtLink>
@@ -236,16 +236,16 @@ watch([tab, threadId, () => props.slug], () => load())
         </div>
       </section>
 
-      <section v-else-if="room" class="fr" aria-label="Bots">
+      <section v-else-if="room" class="fr" :aria-label="NAME.Many">
         <div class="co-row">
-          <NuxtLink class="co-btn primary" to="/bots/new">🤖 Make a bot</NuxtLink>
-          <NuxtLink class="co-btn" to="/bots">Bot gallery</NuxtLink>
+          <NuxtLink class="co-btn primary" to="/characters/new">✨ Make a {{ NAME.one }}</NuxtLink>
+          <NuxtLink class="co-btn" to="/characters">All {{ NAME.many }}</NuxtLink>
         </div>
         <div v-if="!bots.length && !loading" class="co-state">
-          <span aria-hidden="true">🤖</span>
-          <strong>No bots work here yet.</strong>
+          <span aria-hidden="true">🎭</span>
+          <strong>No {{ NAME.many }} work here yet.</strong>
         </div>
-        <div class="co-grid">
+        <div class="co-cards">
           <bot-card v-for="bot in bots" :key="bot.id" :bot="bot" :room="slug" />
         </div>
       </section>

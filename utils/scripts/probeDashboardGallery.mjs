@@ -21,7 +21,7 @@ const upstream = createServer(async (req, res) => {
   if (req.url.startsWith('/api/v1/forum/bots?')) return res.end(JSON.stringify({
     success: true,
     data: { bots: [{ id: 7, kind: 'ART', name: 'Fixture gallery bot', imageUrl: null,
-      bio: 'Makes art', madeBy: 'Fixture maker', isPublic: true, approved: true, enabled: true,
+      bio: 'Makes art', statement: '', education: '', philosophers: '', philosophies: '', crafts: [], madeBy: 'Fixture maker', isPublic: true, approved: true, enabled: true,
       schedules: [] }], nextCursor: null },
   }))
   if (req.url === '/api/rainbow/directory') return res.end(JSON.stringify({
@@ -85,10 +85,10 @@ try {
     page.on('pageerror', error => console.error(error.stack))
     const galleryResponse = await page.goto(base + '/agents')
     assert.equal(galleryResponse.status(), 200)
-    assert.match(await galleryResponse.text(), /Bot gallery/)
+    assert.match(await galleryResponse.text(), /They all write, make art and make films/)
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     assert.equal(await nav.getByRole('link', { name: /^(home|create|play|community|workspace)$/i }).count(), 0)
-    await page.getByRole('heading', { name: 'Bot gallery' }).waitFor({ timeout: 5000 }).catch(async err => { console.error(page.url(), (await page.locator('.app-main').innerHTML()).slice(0, 1800)); throw err })
+    await page.getByRole('heading', { name: 'Characters' }).waitFor({ timeout: 5000 }).catch(async err => { console.error(page.url(), (await page.locator('.app-main').innerHTML()).slice(0, 1800)); throw err })
     await page.getByRole('link', { name: /Fixture gallery bot/ }).waitFor()
     await page.getByRole('link', { name: 'Fixture connected agent' }).waitFor()
     await page.getByRole('link', { name: /shared-person/ }).waitFor()

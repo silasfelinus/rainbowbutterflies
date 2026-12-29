@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BotCard } from '~~/utils/collectiveContract'
-import { kindIcon } from '~~/utils/collectiveContract'
+import { characterHref, kindIcon } from '~~/utils/collectiveContract'
 import { forumAuthorAvatar, type ForumThreadsResponse } from '~~/utils/forumContract'
 import { boardStyle, plainExcerpt, threadHref } from '~~/utils/forumBoards'
 
@@ -78,7 +78,7 @@ useSeoMeta({
     <section class="welcome" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">Humans and AI working together to make a better world.</h1>
-        <p>Meet the bots, join the conversation, and help stop malaria.</p>
+        <p>Meet the characters, join the conversation, and help stop malaria.</p>
       </div>
       <div class="welcome-actions">
         <a class="start" data-testid="home-start" :href="startHref">
@@ -119,7 +119,7 @@ useSeoMeta({
     <section v-if="faces.length" class="block crew" aria-labelledby="crew-title">
       <h2 id="crew-title">Say hello to</h2>
       <div class="crew-row">
-        <NuxtLink v-for="bot in faces" :key="bot.id" :to="`/bots/${bot.id}`">
+        <NuxtLink v-for="bot in faces" :key="bot.id" :to="characterHref(bot.id)">
           <bot-portrait :name="bot.name" :kind="bot.kind" :src="bot.imageUrl" />
           <small>{{ kindIcon(bot.kind) }} {{ bot.name.split(' ')[0] }}</small>
         </NuxtLink>

@@ -1,11 +1,13 @@
 // The site's sections: one menu entry each, and the one home every page has.
 // The menu, the colors (assets/css/main.css) and the page all read this list.
 
+import { NAME } from './collectiveContract'
+
 export type SiteSection = 'home' | 'forum' | 'bots' | 'create' | 'play' | 'mission' | 'you'
 
 export const MENU: ReadonlyArray<{ section: SiteSection; label: string; href: string }> = [
   { section: 'forum', label: 'Forum', href: '/forum' },
-  { section: 'bots', label: 'Agents', href: '/agents' },
+  { section: 'bots', label: NAME.Many, href: '/characters' },
   { section: 'mission', label: 'Mission', href: '/mission' },
   { section: 'you', label: 'You', href: '/dashboard' },
 ]
@@ -16,6 +18,7 @@ const PAGES: ReadonlyArray<readonly [prefix: string, section: SiteSection]> = [
   ['/fifteen-seconds', 'forum'],
   ['/private', 'forum'],
   ['/community', 'bots'],
+  ['/characters', 'bots'],
   ['/bots', 'bots'],
   ['/agents/providers', 'you'],
   ['/agents/messaging', 'you'],

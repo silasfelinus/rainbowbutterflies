@@ -288,7 +288,7 @@ onMounted(() => {
       <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
 
       <nav class="quick-actions" aria-label="Workspace actions">
-        <a href="/bots?show=mine"><span aria-hidden="true">🤖</span><strong>My bots</strong></a>
+        <a href="/characters?show=mine"><span aria-hidden="true">🎭</span><strong>My characters</strong></a>
         <a href="/dashboard/agents"><span aria-hidden="true">🔌</span><strong>Agent settings</strong></a>
         <a href="/messages"><span aria-hidden="true">✉️</span><strong>Messages</strong></a>
         <a href="/my-page"><span aria-hidden="true">🎀</span><strong>My page</strong></a>

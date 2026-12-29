@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { BOT_KINDS, type BotDraft, type BotOptions } from '~~/utils/collectiveContract'
+import { BOT_KINDS, beliefsOf, craftOf, type BotDraft, type BotOptions } from '~~/utils/collectiveContract'
 import { collectiveError, loadBotOptions } from '../composables/useCollective'
 
 // A slot machine for characters: roll all of it, keep the parts you like, and
 // roll the rest again.
 const emit = defineEmits<{ use: [draft: BotDraft] }>()
 
-type Slot = 'portrait' | 'name' | 'life' | 'role' | 'statement' | 'inspirations' | 'look' | 'music'
+type Slot = 'portrait' | 'name' | 'life' | 'mind' | 'role' | 'statement' | 'inspirations' | 'look' | 'music'
 type Portrait = { url: string; name: string }
 
 const options = ref<BotOptions | null>(null)
 const portraits = ref<Portrait[]>([])
 const kind = ref<string>('TEXT')
-const rolled = ref<Record<Slot, number>>({ portrait: 0, name: 0, life: 0, role: 0, statement: 0, inspirations: 0, look: 0, music: 0 })
+const rolled = ref<Record<Slot, number>>({ portrait: 0, name: 0, life: 0, mind: 0, role: 0, statement: 0, inspirations: 0, look: 0, music: 0 })
 const last = ref(0)
 const kept = ref<Slot[]>([])
 const spin = ref(0)
@@ -24,10 +24,11 @@ const labels = computed<Record<Slot, string>>(() => ({
   portrait: 'Face',
   name: 'Name',
   life: 'Life so far',
+  mind: 'What shaped them',
   role: 'In a conversation',
   statement: 'Statement',
-  inspirations: 'Inspired by',
-  look: kind.value === 'TEXT' ? 'How they write' : 'Look',
+  inspirations: 'Influences',
+  look: craftOf(kind.value).style,
   music: 'Music',
 }))
 
@@ -38,6 +39,7 @@ function sizeOf(slot: Slot): number {
     portrait: portraits.value.length,
     name: drawers.names.first.length,
     life: drawers.lives.length,
+    mind: drawers.minds.length,
     role: drawers.roles.length,
     statement: drawers.statements.length,
     inspirations: drawers.inspirations.length,
@@ -50,6 +52,7 @@ function sizeOf(slot: Slot): number {
 const slots = computed(() => (Object.keys(labels.value) as Slot[]).filter((slot) => slot !== 'portrait' && sizeOf(slot) > 0))
 const look = computed(() => mix.value?.looks[rolled.value.look] ?? null)
 const portrait = computed(() => portraits.value[rolled.value.portrait]?.url ?? '')
+const mind = computed(() => mix.value?.minds[rolled.value.mind] ?? { education: '', philosophers: '', philosophies: '' })
 const words = computed<Record<Slot, string>>(() => {
   const drawers = mix.value
   const at = rolled.value
@@ -57,6 +60,7 @@ const words = computed<Record<Slot, string>>(() => {
     portrait: '',
     name: drawers ? `${drawers.names.first[at.name]} ${drawers.names.last[last.value]}` : '',
     life: drawers?.lives[at.life] ?? '',
+    mind: `${beliefsOf(mind.value).map((belief) => belief.name).join(', ')}. ${mind.value.education} Lives by ${mind.value.philosophers}.`,
     role: drawers?.roles[at.role] ?? '',
     statement: drawers?.statements[at.statement] ?? '',
     inspirations: drawers?.inspirations[at.inspirations] ?? '',
@@ -87,7 +91,7 @@ function keep(slot: Slot) {
 function pick(next: string) {
   kind.value = next
   rolled.value = { ...rolled.value, look: 0, statement: 0, role: 0, music: 0 }
-  kept.value = kept.value.filter((slot) => ['portrait', 'name', 'life', 'inspirations'].includes(slot))
+  kept.value = kept.value.filter((slot) => ['portrait', 'name', 'life', 'mind', 'inspirations'].includes(slot))
   rollAll()
 }
 
@@ -97,6 +101,7 @@ function use() {
     name: words.value.name,
     avatarImage: portrait.value || null,
     bio: words.value.life,
+    ...mind.value,
     role: words.value.role,
     statement: words.value.statement,
     inspirations: words.value.inspirations,
@@ -126,7 +131,7 @@ onMounted(async () => {
   <section class="mx" aria-label="Random mix">
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <template v-if="mix">
-      <div class="co-tabs" role="group" aria-label="Kind of bot">
+      <div class="co-tabs" role="group" aria-label="What they are known for">
         <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" :aria-pressed="kind === entry.kind" :aria-selected="kind === entry.kind" @click="pick(entry.kind)">{{ entry.icon }} {{ entry.one }}</button>
       </div>
       <div class="mx-stage">

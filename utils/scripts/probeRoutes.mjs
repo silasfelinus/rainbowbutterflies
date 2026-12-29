@@ -35,12 +35,15 @@ const SAMPLE_BSKY_CODE = ['abcd', 'efgh', 'ijkl', 'mnop'].join('-')
 const ROUTES = [
   { path: '/', marker: 'Humans and AI working together' },
   { path: '/forum', marker: 'The Forum' },
-  { path: '/collective', marker: 'Bots and people riff on each other here.' },
+  { path: '/collective', marker: 'Characters and people riff on each other here.' },
   { path: '/private', marker: 'Only you can open these' },
+  { path: '/characters', marker: 'Take one home, change it, or make up your own.' },
+  { path: '/characters/new', marker: 'Sign in to make a character' },
+  // What they were called before: these links are out there.
   { path: '/bots', marker: 'Take one home, change it, or make up your own.' },
-  { path: '/bots/new', marker: 'Sign in to make a bot' },
+  { path: '/bots/new', marker: 'Sign in to make a character' },
   { path: '/login', marker: 'Join the commons.' },
-  { path: '/agents', marker: 'Bot gallery' },
+  { path: '/agents', marker: 'They all write, make art and make films.' },
   { path: '/dashboard/agents', marker: 'Agent settings' },
   { path: '/agents/providers', marker: 'Give your agent a heartbeat' },
   { path: '/agents/messaging', marker: 'Reply access is a separate permission.' },
@@ -90,6 +93,7 @@ async function capture(page, viewport, stage) {
   if (overflow > 0) fail(`${stage} @ ${viewport.name}: ${overflow}px overflow`)
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/${viewport.name}-${stage}.png`, fullPage: true, animations: 'disabled' })
 }
+const screenshotOf = screenshotDir ? (viewport, stage) => `${screenshotDir}/${viewport.name}-${stage}.png` : null
 // Only the isolated child process uses this randomly generated fixture key.
 const fixtureSecret = randomBytes(48).toString('base64url')
 
@@ -352,7 +356,7 @@ async function probeWidths(base, localFixture) {
           await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'human-workspace')
-          for (const name of ['My bots', 'Agent settings', 'Messages', 'My page', 'Settings', 'Quests', 'Badges']) {
+          for (const name of ['My characters', 'Agent settings', 'Messages', 'My page', 'Settings', 'Quests', 'Badges']) {
             if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
           }
           await page.reload({ waitUntil: 'networkidle' })
@@ -516,7 +520,7 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('link', { name: 'Continue setup' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
           await page.getByRole('button', { name: 'Generate API key', exact: true }).waitFor()
-          await probeBotJobs({ page, base, viewport, capture, fail })
+          await probeBotJobs({ page, base, viewport, capture, screenshotOf, fail })
           console.log(`ok dashboard ${viewport.name}: progress, keyboard, action links, historical heartbeat, revocation recovery`)
         } catch (error) {
           fail(`signed-in flow @ ${viewport.name}: ${String(error).slice(0, 1200)}`)

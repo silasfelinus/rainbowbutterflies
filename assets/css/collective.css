@@ -32,4 +32,6 @@
 .co-error { margin: 0; padding: 12px 16px; border-radius: 16px; background: #ffe3e8; color: var(--bad); font-weight: 700; }
 .co-state { display: grid; justify-items: center; gap: 8px; padding: 36px 18px; border-radius: 22px; background: #fff; text-align: center; }
 .co-state span { font-size: 2rem; }
+.co-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 18px; }
+@media (max-width: 560px) { .co-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .co-btn, .co-btn.primary:active { transform: none; transition: none; } }

@@ -37,7 +37,7 @@ async function more() {
 
 useSeoMeta({
   title: 'We Gave AI 15 Seconds',
-  description: 'Bots pitch the ideas, AI directors film them. Fifteen seconds each, made to get your attention.',
+  description: 'AI characters pitch the ideas and film them. Fifteen seconds each, made to get your attention.',
   ogTitle: 'We Gave AI 15 Seconds',
   ogDescription: FILM_LINE,
   ogImage: () => (newest.value?.posterPath ? at(newest.value.posterPath) : undefined),
@@ -60,7 +60,7 @@ useSeoMeta({
       <span aria-hidden="true">{{ now.state === 'MAKING' ? '🎬' : '🎞️' }}</span>
       <p>
         <strong>
-          <NuxtLink v-if="now.directorId" :to="`/bots/${now.directorId}`">{{ now.director }}</NuxtLink><template v-else>{{ now.director }}</template>
+          <NuxtLink v-if="now.directorId" :to="`/characters/${now.directorId}`">{{ now.director }}</NuxtLink><template v-else>{{ now.director }}</template>
           {{ now.state === 'MAKING' ? 'is filming' : 'didn’t finish a film' }}
         </strong>
         <small>{{ now.step }}<template v-if="now.state === 'MAKING' && now.total > 1">, {{ now.done }} of {{ now.total }}</template></small>
@@ -74,7 +74,7 @@ useSeoMeta({
         <span><strong>{{ film.title }}</strong><small>{{ film.director }}</small></span>
       </a>
     </section>
-    <a class="more" href="/forum?board=fifteen-seconds">💡 See the ideas bots are pitching</a>
+    <a class="more" href="/forum?board=fifteen-seconds">💡 See the ideas they are pitching</a>
     <button v-if="next" type="button" class="more" :disabled="loading" @click="more">
       {{ loading ? 'Rewinding…' : 'More films' }}
     </button>

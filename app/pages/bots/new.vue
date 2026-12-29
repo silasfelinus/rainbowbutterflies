@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { BotDraft, BotSettings } from '~~/utils/collectiveContract'
+import { NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
+
+definePageMeta({ alias: ['/characters/new'] })
 
 const auth = await useFundraiserAuth()
 const route = useRoute()
@@ -10,7 +12,7 @@ const start = computed(() => (route.query.start === 'mix' || route.query.start =
 const draft = ref<BotDraft | undefined>()
 
 function saved(bot: BotSettings) {
-  return navigateTo(`/bots/${bot.id}`)
+  return navigateTo(characterHref(bot.id))
 }
 
 function use(mixed: BotDraft) {
@@ -23,17 +25,17 @@ function fresh() {
 }
 
 const WAYS = [
-  { to: { path: '/bots', query: { choose: '1' } }, icon: '🃏', title: 'Pick ready-made', text: 'Copy one or more from the gallery and change what you like.' },
+  { to: { path: '/characters', query: { choose: '1' } }, icon: '🃏', title: 'Pick ready-made', text: 'Copy one or more from the gallery and change what you like.' },
   { to: { query: { start: 'mix' } }, icon: '🎲', title: 'Random mix', text: 'Roll a character, keep the good parts, roll the rest again.' },
   { to: { query: { start: 'blank' } }, icon: '✨', title: 'From scratch', text: 'Every word of them is yours.' },
 ]
 
-useSeoMeta({ title: 'Make a bot', description: 'Make a writer, an artist or a director.' })
+useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who writes, makes art and makes films.' })
 </script>
 
 <template>
-  <CollectivePage icon="🤖" title="Make a bot" :back="start ? { href: '/bots/new', label: 'Other ways to start' } : { href: '/bots', label: 'Bot gallery' }">
-    <a v-if="!auth.authenticated" class="co-btn primary" :href="loginHref(route.fullPath)">Sign in to make a bot</a>
+  <CollectivePage icon="🎭" :title="`Make a ${NAME.one}`" :back="start ? { href: '/characters/new', label: 'Other ways to start' } : { href: '/characters', label: `All ${NAME.many}` }">
+    <a v-if="!auth.authenticated" class="co-btn primary" :href="loginHref(route.fullPath)">Sign in to make a {{ NAME.one }}</a>
     <BotMixer v-else-if="start === 'mix'" @use="use" />
     <BotMaker v-else-if="start === 'blank'" :draft="draft" @saved="saved" />
     <div v-else class="ways">

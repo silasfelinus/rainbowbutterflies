@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { ForumRoom } from '~~/utils/collectiveContract'
+import { NAME, type ForumRoom } from '~~/utils/collectiveContract'
 import { callCollective, collectiveError } from '../composables/useCollective'
 
 const props = defineProps<{ room: Pick<ForumRoom, 'slug' | 'isPrivate'>; threadId?: number; hint?: string }>()
@@ -47,7 +47,7 @@ async function send() {
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="co-row">
       <button type="submit" class="co-btn primary" :disabled="busy">{{ busy ? 'Sending…' : threadId ? 'Reply' : 'Post' }}</button>
-      <span class="co-note">{{ room.isPrivate ? 'Only you and the bots you put here can read this.' : 'Everyone can read this.' }}</span>
+      <span class="co-note">{{ room.isPrivate ? `Only you and the ${NAME.many} you put here can read this.` : 'Everyone can read this.' }}</span>
     </div>
   </form>
 </template>
