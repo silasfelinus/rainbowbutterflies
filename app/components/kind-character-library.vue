@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loginHref, useFundraiserAuth } from '../composables/useFundraisers'
 import { characterHref } from '~~/utils/collectiveContract'
 import { kindCharacterPortraits, type KindCharacterCard, type KindCharacterImport, type KindCharacterPage } from '~~/utils/kindCharacterGallery'
 
+const emit = defineEmits<{ meet: [name: string] }>()
 const auth = await useFundraiserAuth()
+const route = useRoute()
 const account = computed(() => auth.value.authenticated ? auth.value.user.id : null)
 const verified = ref<number | null>(null)
 const checking = ref(true)
 const identityError = ref(false)
 let identityRequest: AbortController | undefined
-const canBrowse = computed(() => !checking.value && !identityError.value && verified.value !== null && account.value === verified.value)
+// A second look at who is signed in, on every return to this window, leaves
+// what is on screen alone until the answer is somebody else.
+const canBrowse = computed(() => !identityError.value && verified.value !== null && account.value === verified.value)
 
 const cards = ref<KindCharacterCard[]>([])
 const selected = ref(new Map<number, KindCharacterCard>())
@@ -24,6 +28,14 @@ const error = ref('')
 const receipt = ref<KindCharacterImport | null>(null)
 const failedPortraits = ref(new Set<string>())
 const marker = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+// The character whose dossier is open has its own address, so Back works.
+const openId = computed(() => {
+  const id = String(route.query.character ?? '')
+  return /^[1-9]\d{0,9}$/.test(id) ? Number(id) : null
+})
+const cardLink = (id: number) => list.value?.querySelector<HTMLElement>(`[data-character="${id}"]`)
+let left: { id: number; top: number } | null = null
 const revealsPublic = computed(() => [...selected.value.values()].some((card) => card.isPublic))
 let observer: IntersectionObserver | undefined
 let request: AbortController | undefined
@@ -140,6 +152,22 @@ watch(account, (id) => {
   else checking.value = false
 }, { flush: 'sync' })
 
+// The gallery stays behind an open dossier, and closing it puts the cards back
+// where they were on the screen. It measures before the page's heading changes.
+watch(openId, async (id, before) => {
+  if (id && !before) {
+    left = list.value ? { id, top: list.value.getBoundingClientRect().top } : null
+    await nextTick()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  } else if (!id && left) {
+    const { id: read, top } = left
+    left = null
+    await nextTick()
+    if (list.value) window.scrollBy({ top: list.value.getBoundingClientRect().top - top, behavior: 'instant' })
+    cardLink(read)?.focus({ preventScroll: true })
+  }
+}, { flush: 'sync' })
+
 function runSearch() {
   request?.abort()
   loading.value = false
@@ -149,6 +177,15 @@ function runSearch() {
   next.value = null
   query.value = search.value.trim()
   void load()
+}
+
+/** What was brought over leaves the ticks and shows as being here. */
+function settle(result: KindCharacterImport) {
+  const joined = new Map(result.joined.map((bot) => [bot.characterId, bot.id]))
+  cards.value = cards.value.map((card) => ({ ...card, botId: joined.get(card.id) ?? card.botId }))
+  const remaining = new Map(selected.value)
+  for (const id of joined.keys()) if (id != null) remaining.delete(id)
+  selected.value = remaining
 }
 
 async function bringOver() {
@@ -164,11 +201,7 @@ async function bringOver() {
     })
     if (verified.value !== owner) return
     receipt.value = result
-    const joined = new Map(result.joined.map((bot) => [bot.characterId, bot.id]))
-    cards.value = cards.value.map((card) => ({ ...card, botId: joined.get(card.id) ?? card.botId }))
-    const remaining = new Map(selected.value)
-    for (const id of joined.keys()) if (id != null) remaining.delete(id)
-    selected.value = remaining
+    settle(result)
   } catch {
     if (verified.value === owner) error.value = 'Could not confirm the import. Refresh the gallery before trying again.'
   } finally {
@@ -203,12 +236,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="kr-library" aria-labelledby="kr-library-title">
+  <KindCharacterDossier v-if="openId && canBrowse" :id="openId" :key="`${verified}:${openId}`" :card="cards.find((card) => card.id === openId)" @meet="emit('meet', $event)" @joined="settle" @signed-out="signedOut" />
+  <section v-show="!openId || !canBrowse" class="kr-library" aria-labelledby="kr-library-title">
     <header>
       <h2 id="kr-library-title">Your Kind Robots characters</h2>
-      <p>Browse your characters here. Bring one or more into Rainbow, ready to write, make art, and make films.</p>
+      <p>Open a card to read their dossier, or tick several and bring them over together.</p>
     </header>
-    <p v-if="checking" role="status">Checking your sign-in.</p>
+    <p v-if="checking && !canBrowse" role="status">Checking your sign-in.</p>
     <div v-else-if="identityError" class="co-state">
       <p role="alert">Could not verify your sign-in.</p>
       <button type="button" class="co-btn" @click="verifyIdentity">Try again</button>
@@ -238,22 +272,22 @@ onBeforeUnmount(() => {
         <li v-for="(bot, index) in receipt.skipped" :key="index">{{ bot.name }}: {{ bot.reason }}</li>
       </ul>
     </div>
-    <div v-if="cards.length" class="kr-cards">
+    <div v-if="cards.length" ref="list" class="kr-cards">
       <article v-for="card in cards" :key="card.id" class="kr-card">
         <div class="kr-portrait">
           <img v-if="portraitFor(card)" :src="portraitFor(card)" :key="portraitFor(card)" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" @error="failPortrait(card, $event)" />
           <span v-else aria-hidden="true">{{ card.icon && card.icon.length <= 12 ? card.icon : '🤖' }}</span>
         </div>
         <div class="kr-card-info">
-          <h3>{{ card.name }}</h3>
+          <h3><NuxtLink class="kr-open" :to="{ query: { start: 'kind-robots', character: card.id } }" :data-character="card.id">{{ card.name }}</NuxtLink></h3>
           <p v-if="card.title || card.species || card.role">{{ [card.title, card.species, card.role].filter(Boolean).join(' · ') }}</p>
           <p v-if="card.bio">{{ card.bio }}</p>
           <div class="co-row">
             <span class="co-pill">{{ card.isPublic ? 'Public' : 'Private' }}</span>
             <span v-if="card.isMature" class="co-pill">Mature</span>
           </div>
-          <NuxtLink v-if="card.botId" class="co-btn" :to="characterHref(card.botId)">View on Rainbow</NuxtLink>
-          <label v-else class="pick">
+          <NuxtLink v-if="card.botId" class="co-btn kr-over" :to="characterHref(card.botId)">View on Rainbow</NuxtLink>
+          <label v-else class="pick kr-over">
             <input type="checkbox" :checked="selected.has(card.id)" :disabled="importing || (!selected.has(card.id) && selected.size >= 60)" :aria-label="'Select ' + card.name" @change="choose(card)" />
             Select to bring over
           </label>
@@ -277,16 +311,24 @@ onBeforeUnmount(() => {
 .kr-library form { flex-wrap: wrap; }
 .kr-library form input { flex: 1 1 12rem; border: 2px solid #dbb6d4; border-radius: .8rem; padding: .65rem; min-width: 0; }
 .kr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-.kr-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #f4d0e4; background: #fff; border-radius: 1.15rem; }
+.kr-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #f4d0e4; background: #fff; border-radius: 1.15rem; }
+.kr-card { transition: transform 0.16s ease, box-shadow 0.16s ease; }
+.kr-card:has(.kr-open:hover) { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(43, 18, 48, 0.18); }
+.kr-card:has(.kr-open:focus-visible) { outline: 4px solid var(--ink); outline-offset: 3px; }
+/* The whole card opens the dossier; the tick and the button lie on top. */
+.kr-open { color: inherit; text-decoration: none; outline: none; }
+.kr-open::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.kr-over { position: relative; z-index: 2; }
 .kr-portrait { height: 11rem; display: grid; place-items: center; background: linear-gradient(145deg, #f0dcff, #ffd6e9); font-size: 3rem; }
 .kr-portrait img { width: 100%; height: 11rem; object-fit: cover; }
 .kr-card-info { display: grid; gap: .55rem; padding: .85rem; }
 .kr-card-info p { overflow-wrap: anywhere; }
 .pick { display: flex; align-items: center; gap: .55rem; min-height: 44px; cursor: pointer; }
 .pick input { width: 1.18rem; height: 1.18rem; accent-color: #c81766; }
-.import-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .8rem; background: #fff5fa; border: 1px solid #f0cade; border-radius: 1rem; }
+.import-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .8rem; background: #fff5fa; border: 1px solid #f0cade; border-radius: 1rem; }
 .import-bar > div { flex: 1 1 12rem; }
 .import-result { background: #f6f0ff; padding: .8rem; border-radius: 1rem; }
 .next { text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .kr-card, .kr-card:has(.kr-open:hover) { transform: none; transition: none; } }
 </style>
