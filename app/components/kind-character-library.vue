@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { characterHref } from '~~/utils/collectiveContract'
-import { kindCharacterPortrait, type KindCharacterCard, type KindCharacterImport, type KindCharacterPage } from '~~/utils/kindCharacterGallery'
+import { kindCharacterPortraits, type KindCharacterCard, type KindCharacterImport, type KindCharacterPage } from '~~/utils/kindCharacterGallery'
 
 const cards = ref<KindCharacterCard[]>([])
 const selected = ref(new Map<number, KindCharacterCard>())
@@ -13,11 +13,20 @@ const loading = ref(false)
 const importing = ref(false)
 const error = ref('')
 const receipt = ref<KindCharacterImport | null>(null)
-const missingPortrait = ref(new Set<number>())
+const failedPortraits = ref(new Set<string>())
 const marker = ref<HTMLElement | null>(null)
 const revealsPublic = computed(() => [...selected.value.values()].some((card) => card.isPublic))
 let observer: IntersectionObserver | undefined
 let request: AbortController | undefined
+
+function portraitFor(card: KindCharacterCard) {
+  return kindCharacterPortraits(card).find((src) => !failedPortraits.value.has(card.id + ':' + src))
+}
+
+function failPortrait(card: KindCharacterCard, event: Event) {
+  const src = (event.currentTarget as HTMLImageElement).getAttribute('src')
+  if (src) failedPortraits.value.add(card.id + ':' + src)
+}
 
 function choose(card: KindCharacterCard) {
   const options = new Map(selected.value)
@@ -57,6 +66,7 @@ function runSearch() {
   loading.value = false
   loaded.value = false
   cards.value = []
+  failedPortraits.value.clear()
   next.value = null
   query.value = search.value.trim()
   void load()
@@ -135,7 +145,7 @@ onBeforeUnmount(() => {
     <div v-if="cards.length" class="kr-cards">
       <article v-for="card in cards" :key="card.id" class="kr-card">
         <div class="kr-portrait">
-          <img v-if="kindCharacterPortrait(card.imagePath) && !missingPortrait.has(card.id)" :src="kindCharacterPortrait(card.imagePath)" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" @error="missingPortrait.add(card.id)" />
+          <img v-if="portraitFor(card)" :src="portraitFor(card)" :key="portraitFor(card)" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" @error="failPortrait(card, $event)" />
           <span v-else aria-hidden="true">{{ card.icon && card.icon.length <= 12 ? card.icon : '🤖' }}</span>
         </div>
         <div class="kr-card-info">
