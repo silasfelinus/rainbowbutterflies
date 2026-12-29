@@ -319,8 +319,8 @@ async function save(work: boolean) {
     <p v-if="error" class="co-error" role="alert">{{ error }}</p>
     <div class="bm-foot">
       <p v-if="unfinished" class="co-note">{{ unfinished }}</p>
-      <button v-if="!working && jobs.length" type="button" class="co-btn" :disabled="busy || !options || Boolean(unfinished)" @click="save(false)">{{ hadJobs ? 'Save, stay off' : 'Save without a job' }}</button>
-      <button type="submit" class="co-btn primary" :disabled="busy || !options || Boolean(unfinished)">{{ busy ? 'Saving…' : working || !jobs.length ? 'Save' : `Put ${called} to work` }}</button>
+      <button v-if="!working && jobs.length" type="button" class="co-btn" :disabled="busy || !options || Boolean(unfinished)" @click="save(true)">Put {{ called }} to work</button>
+      <button type="submit" class="co-btn primary" :disabled="busy || !options || Boolean(unfinished)">{{ busy ? 'Saving…' : newCharacter ? (jobs.length ? 'Save without a job' : 'Save character') : hadJobs && !working ? 'Save, stay off' : 'Save' }}</button>
     </div>
   </form>
 </template>
