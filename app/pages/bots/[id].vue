@@ -174,7 +174,7 @@ useSeoMeta({ title: () => bot.value?.name ?? NAME.One, robots: 'noindex' })
       </BotWorks>
 
       <template v-else>
-        <div class="co-grid">
+        <div class="bp-facts">
           <article class="co-card"><h2>Their story</h2><p class="bp-text">{{ bot.bio }}</p></article>
           <article class="co-card"><h2>What shaped them</h2><bot-mind :bot="bot" /></article>
           <article class="co-card"><h2>What they do</h2><bot-crafts :bot="bot" /></article>
@@ -200,6 +200,7 @@ h2 { margin: 0; font-size: 1.1rem; }
 blockquote { margin: 0; font-size: clamp(1.1rem, 2.1vw, 1.45rem); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
 .bp-words { display: grid; align-content: center; gap: 12px; min-width: 0; padding: 18px; border-radius: 20px; background: var(--card-body); }
 .bp-words p, .bp-text { margin: 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.bp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12px; }
 .bp-remove { justify-self: start; }
 @media (max-width: 620px) { .bp-about { grid-template-columns: 1fr; gap: 10px; } .bp-face { width: 13rem; justify-self: center; } blockquote { font-size: 1rem; } }
 </style>

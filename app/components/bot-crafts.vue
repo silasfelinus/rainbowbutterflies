@@ -29,7 +29,7 @@ const craft = computed(() => props.bot.crafts.find((entry) => entry.kind === kin
 <style scoped>
 .cr { display: grid; gap: 14px; min-width: 0; }
 .cr-tabs { display: flex; gap: 6px; padding: 5px; border-radius: 18px; background: var(--card-chip, var(--tint)); }
-.cr-tabs button { flex: 1; min-height: 44px; padding: 0 8px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.cr-tabs button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 0.95rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .cr-tabs button[aria-selected='true'] { background: var(--card-body, #fff); box-shadow: 0 2px 6px rgba(43, 18, 48, 0.18); }
 .cr-tabs button:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 dl { display: grid; gap: 14px; margin: 0; }
