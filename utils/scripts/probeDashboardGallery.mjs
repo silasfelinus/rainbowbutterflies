@@ -9,6 +9,7 @@ import { chromium } from 'playwright'
 
 const account = { id: 42, username: 'gallery-fixture' }
 let ownedRequests = 0
+let runRequests = 0
 const portrait = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jhioAAAAASUVORK5CYII=', 'base64')
 const schedule = (id, action, everyMinutes, roomLabel) => ({
   id, action, everyMinutes, roomLabel, room: 'fixture-room', count: 1,
@@ -35,6 +36,26 @@ const upstream = createServer(async (req, res) => {
     return res.end(portrait)
   }
   const url = new URL(req.url, 'http://127.0.0.1')
+  if (url.pathname === '/api/v1/forum/bots/runs') {
+    assert.equal(req.method, 'GET')
+    assert.equal(req.headers.authorization, 'Bearer local-fixture-only')
+    for (const key of url.searchParams.keys()) assert.equal(key, 'cursor')
+    runRequests++
+    const next = url.searchParams.get('cursor') === '25'
+    const recorded = (id, name, action, outcome, roomLabel, trigger) => ({
+      id, bot: { id: 11, name, kind: 'TEXT', imageUrl: '/api/v1/forum/bots/11/portrait' },
+      at: '2030-01-03T11:00:00.000Z', updatedAt: '2030-01-03T11:01:00.000Z',
+      action, outcome, roomLabel, trigger,
+    })
+    const rows = next
+      ? [recorded(24, 'Older picture', 'PICTURE', 'POSTED', 'Art Room', 'POOL')]
+      : [
+          recorded(27, 'Film runner', 'FILM', 'DRAWING', 'Film Room', 'SLOT'),
+          recorded(26, 'Picture runner', 'PICTURE', 'FAILED', 'Art Room', 'NOW'),
+          recorded(25, 'Text runner', 'POST', 'POSTED', 'The Collective', 'SLOT'),
+        ]
+    return res.end(JSON.stringify({ success: true, data: { runs: rows, nextCursor: next ? null : 25 } }))
+  }
   if (url.pathname === '/api/v1/forum/bots' && url.searchParams.get('mine') === '1') {
     assert.equal(req.method, 'GET')
     assert.equal(req.headers.authorization, 'Bearer local-fixture-only')
@@ -107,6 +128,9 @@ try {
     throw new Error('Fixture site did not start')
   }
   await start()
+  const denied = await fetch(base + '/api/collective/bots/runs')
+  assert.equal(denied.status, 401, 'the run proxy requires a Rainbow session')
+  assert.equal(runRequests, 0, 'signed-out reads never reach Kind Robots')
   const anonymous = await fetch(base + '/api/auth/me')
   assert.equal((await anonymous.json()).authenticated, false)
   assert.equal(anonymous.headers.has('set-cookie'), false, 'an anonymous auth read cannot reset a concurrent login')
@@ -171,6 +195,24 @@ try {
     assert.equal(await jobs.getByRole('listitem').count(), 4, 'overlapping cursor pages do not duplicate rows')
     assert.equal(await page.getByRole('button', { name: 'Show more jobs' }).count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+    const priorRuns = runRequests
+    await page.getByRole('link', { name: 'Recorded runs', exact: true }).click()
+    const recorded = page.getByRole('list', { name: 'Recorded runs' })
+    await recorded.getByText('Generating film').waitFor()
+    assert.equal(runRequests, priorRuns + 1)
+    await recorded.getByText('Picture · Art Room').waitFor()
+    await recorded.getByText('Text · The Collective').waitFor()
+    await recorded.getByText('Failed', { exact: true }).waitFor()
+    const runFirst = recorded.getByRole('listitem').first()
+    await runFirst.locator('img').evaluate((img) => img.decode())
+    assert.equal(await runFirst.evaluate((row) => row.querySelector('img').getBoundingClientRect().right < row.querySelector('strong').getBoundingClientRect().left), true)
+    await page.getByRole('button', { name: 'Show older runs' }).click()
+    await recorded.getByText('Older picture').waitFor()
+    assert.equal(await recorded.getByRole('listitem').count(), 4)
+    assert.equal(await page.getByRole('button', { name: 'Show older runs' }).count(), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+    await page.getByRole('link', { name: 'Schedules', exact: true }).click()
+    await page.getByRole('list', { name: 'Scheduled jobs' }).getByText('Portrait fixture').first().waitFor()
     await page.getByRole('link', { name: /Back to my dashboard/ }).click()
     await page.getByRole('link', { name: /Agent settings/ }).click()
     await page.getByRole('heading', { name: 'Agent settings' }).waitFor()

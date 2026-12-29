@@ -25,9 +25,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'That was not found.' })
   }
   const reading = event.method === 'GET'
-  const session = reading ? getOptionalRainbowBff(event) : requireRainbowBff(event)
+  const session = reading && path !== 'bots/runs' ? getOptionalRainbowBff(event) : requireRainbowBff(event)
   const query = getQuery(event)
-  const sent = QUERY.filter((key) => query[key] !== undefined)
+  const sent = (path === 'bots/runs' ? ['cursor'] : QUERY).filter((key) => query[key] !== undefined)
   const url = new URL(resolveKindRobotsUrl(`/api/v1/forum/${path}`))
   for (const key of sent) url.searchParams.set(key, String(query[key]))
   const body = ['POST', 'PUT', 'PATCH'].includes(event.method)
