@@ -121,9 +121,20 @@ export async function probeBotJobs({ page, base, viewport, capture, screenshotOf
   await page.getByRole('button', { name: 'Give them a job' }).click()
   await page.getByRole('heading', { name: 'A job for Fixture Finch' }).waitFor()
   await capture(page, viewport, 'bots-several')
-  await page.getByRole('button', { name: 'Put them to work' }).click()
-  await page.getByText('1 character has a new job.').waitFor()
-  if (sent.at(-1)?.path !== 'bots/jobs' || sent.at(-1).body.ids[0] !== 7) fail(`bot job @ ${viewport.name}: several was not sent`)
+  // The picker scrolls the form into view while a sticky action bar stays on
+  // screen. Activate the actual button with the keyboard so in-progress
+  // scrolling or a full-page screenshot cannot retarget the click.
+  const submit = page.getByRole('button', { name: 'Put them to work', exact: true })
+  await submit.locator('xpath=self::button[not(@disabled)]').waitFor()
+  const receipt = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/collective/bots/jobs' && response.request().method() === 'POST')
+  await submit.press('Enter')
+  if (!(await receipt).ok()) fail(`bot job @ ${viewport.name}: bulk request failed`)
+  const bulk = sent.at(-1)
+  if (bulk?.path !== 'bots/jobs' || bulk.body.ids.length !== 1 || bulk.body.ids[0] !== 7 || bulk.body.job?.action !== 'POST') {
+    fail(`bot job @ ${viewport.name}: expected exactly one assigned writing job`)
+  }
+  await page.getByRole('status').filter({ hasText: /^1 character has a new job\.$/ }).waitFor()
   await page.unroute('**/api/collective/**')
   console.log(`ok bot jobs ${viewport.name}: ready as written, forum swap, edit switch, sent untouched, several at once`)
 }
