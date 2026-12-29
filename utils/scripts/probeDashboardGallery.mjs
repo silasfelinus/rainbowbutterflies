@@ -8,6 +8,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium } from 'playwright'
 
 const account = { id: 42, username: 'gallery-fixture' }
+let ownedRequests = 0
+const portrait = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jhioAAAAASUVORK5CYII=', 'base64')
+const schedule = (id, action, everyMinutes, roomLabel) => ({
+  id, action, everyMinutes, roomLabel, room: 'fixture-room', count: 1,
+  nextRunAt: '2030-01-03T11:00:00.000Z',
+})
+const owned = (id, name, schedules, other = {}) => ({
+  id, name, kind: 'TEXT', mine: true, approved: true, enabled: true,
+  imageUrl: null, schedules, ...other,
+})
 const upstream = createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json')
   if (req.url === '/api/auth/first-party/password' && req.method === 'POST') {
@@ -17,6 +27,30 @@ const upstream = createServer(async (req, res) => {
       return res.end(JSON.stringify({ success: false }))
     }
     return res.end(JSON.stringify({ success: true, user: account, delegationToken: 'local-fixture-only' }))
+  }
+  if (req.url === '/api/v1/forum/bots/11/portrait') {
+    assert.equal(req.method, 'GET')
+    assert.equal(req.headers.authorization, 'Bearer local-fixture-only')
+    res.setHeader('content-type', 'image/png')
+    return res.end(portrait)
+  }
+  const url = new URL(req.url, 'http://127.0.0.1')
+  if (url.pathname === '/api/v1/forum/bots' && url.searchParams.get('mine') === '1') {
+    assert.equal(req.method, 'GET')
+    assert.equal(req.headers.authorization, 'Bearer local-fixture-only')
+    ownedRequests++
+    const next = url.searchParams.get('cursor') === '12'
+    const bots = next
+      ? [
+          owned(12, 'Paused fixture', [schedule(21, 'FILM', 43200, 'Film Room')], { enabled: false }),
+          owned(13, 'Unapproved fixture', [schedule(31, 'POST', 240, 'The Collective')], { approved: false }),
+        ]
+      : [
+          owned(11, 'Portrait fixture', [schedule(11, 'POST', 10080, 'The Collective'), schedule(12, 'PICTURE', 1440, 'Art Room')], { imageUrl: '/api/v1/forum/bots/11/portrait' }),
+          owned(12, 'Paused fixture', [schedule(21, 'FILM', 43200, 'Film Room')], { enabled: false }),
+          owned(99, 'Unowned fixture', [schedule(99, 'POST', 240, 'Private room')], { mine: false }),
+        ]
+    return res.end(JSON.stringify({ success: true, data: { bots, nextCursor: next ? null : 12 } }))
   }
   if (req.url.startsWith('/api/v1/forum/bots?')) return res.end(JSON.stringify({
     success: true,
@@ -92,6 +126,10 @@ try {
     page.on('console', msg => { if (['warning', 'error'].includes(msg.type())) console.error(msg.text()) })
     page.on('response', r => { if (r.status() >= 400) console.error(r.status(), new URL(r.url()).pathname) })
     page.on('pageerror', error => console.error(error.stack))
+    const prior = ownedRequests
+    await page.goto(base + '/dashboard/character-jobs')
+    await page.getByRole('link', { name: 'Sign in to see your jobs' }).waitFor()
+    assert.equal(ownedRequests, prior, 'signed-out view never requests jobs')
     const galleryResponse = await page.goto(base + '/agents')
     assert.equal(galleryResponse.status(), 200)
     assert.match(await galleryResponse.text(), /They all write, make art and make films/)
@@ -116,6 +154,24 @@ try {
     await page.getByRole('link', { name: /Agent settings/ }).waitFor()
     const cookie = (await context.cookies()).find(row => row.name === 'rainbow-session')
     assert.ok(cookie?.httpOnly && cookie.secure && cookie.expires > Date.now() / 1000)
+    await page.getByRole('link', { name: 'Character jobs', exact: true }).click()
+    const jobs = page.getByRole('list', { name: 'Scheduled jobs' })
+    const first = jobs.getByRole('listitem').first()
+    await first.getByText('writes once a week · The Collective').waitFor()
+    await first.locator('img').evaluate((img) => img.decode())
+    assert.equal(await first.evaluate((row) => row.querySelector('img').getBoundingClientRect().right < row.querySelector('strong').getBoundingClientRect().left), true, 'portrait is to the left of job name')
+    assert.equal(await first.getByText('Next due').count(), 1)
+    assert.equal(await jobs.getByText('Next due').count(), 2, 'paused jobs do not advertise a next-run time')
+    assert.equal(await jobs.getByRole('listitem').count(), 3, 'one row per schedule, not one per bot')
+    assert.equal(await jobs.getByText('Unowned fixture').count(), 0)
+    assert.equal(await first.getByRole('link', { name: 'Jobs and edit for Portrait fixture' }).getAttribute('href'), '/characters/11?tab=edit')
+    assert.equal(await first.getByRole('link', { name: 'View run log for Portrait fixture' }).getAttribute('href'), '/characters/11?tab=log')
+    await page.getByRole('button', { name: 'Show more jobs' }).click()
+    await jobs.getByText('Waiting for approval').waitFor()
+    assert.equal(await jobs.getByRole('listitem').count(), 4, 'overlapping cursor pages do not duplicate rows')
+    assert.equal(await page.getByRole('button', { name: 'Show more jobs' }).count(), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+    await page.getByRole('link', { name: /Back to my dashboard/ }).click()
     await page.getByRole('link', { name: /Agent settings/ }).click()
     await page.getByRole('heading', { name: 'Agent settings' }).waitFor()
     if (width === 820) {
