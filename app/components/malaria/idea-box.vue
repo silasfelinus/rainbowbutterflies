@@ -10,6 +10,12 @@ type IdeaResult =
 
 const emit = defineEmits<{ found: [tile: SecretVibeTile] }>()
 const text = ref('')
+const ideaInput = ref<HTMLInputElement | null>(null)
+function tryPhrase(phrase: string) {
+  text.value = phrase
+  ideaInput.value?.focus()
+}
+defineExpose({ tryPhrase })
 const sending = ref(false)
 const error = ref('')
 const answer = ref<IdeaResult | null>(null)
@@ -47,6 +53,7 @@ async function send() {
       <label class="sr-only" for="idea-text">Your vibe idea</label>
       <input
         id="idea-text"
+        ref="ideaInput"
         v-model="text"
         type="text"
         :maxlength="PITCH_IDEA_MAX_LENGTH"

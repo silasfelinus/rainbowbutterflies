@@ -1,4 +1,5 @@
-import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { createError, defineEventHandler, getQuery, getRouterParam, setResponseHeaders } from 'h3'
+import { secretVibeFromClue } from '../../../utils/secretVibeClues'
 import { listFoundSecretVibes } from '../../../utils/secretVibeUnlocks'
 import { findSecretVibe, secretVibePage } from '../../../data/secretVibes'
 import { normalizePitchSlug } from '../../../../utils/missionPitchIdeaContract'
@@ -11,6 +12,17 @@ export default defineEventHandler(async (event) => {
   const notFound = () =>
     createError({ statusCode: 404, message: 'That vibe is not on the menu (yet).' })
   if (!spec) throw notFound()
+
+  const clue = getQuery(event).clue
+  if (clue !== undefined) {
+    const found = secretVibeFromClue(spec.slug, clue)
+    if (!found) throw notFound()
+    setResponseHeaders(event, {
+      'Cache-Control': 'public, max-age=60',
+      'X-Robots-Tag': 'noindex',
+    })
+    return { success: true, data: { ...secretVibePage(found, ''), fromClue: true } }
+  }
 
   let rows
   try {

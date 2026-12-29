@@ -71,6 +71,9 @@ jobs:
       - name: Verify existing character portraits in the Rainbow gallery
         run: node utils/scripts/probeKindCharacterGallery.mjs
 
+      - name: Verify the Malaria secret vibe clue trail
+        run: node utils/scripts/probeMalariaClueTrail.mjs
+
       - name: Retain isolated onboarding screenshots
         if: always()
         uses: actions/upload-artifact@v4
