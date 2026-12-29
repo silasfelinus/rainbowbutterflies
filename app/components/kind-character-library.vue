@@ -152,20 +152,19 @@ watch(account, (id) => {
   else checking.value = false
 }, { flush: 'sync' })
 
-// The gallery stays behind an open dossier, and closing it puts the card back
-// where it was on the screen. It measures before the page's heading changes.
+// The gallery stays behind an open dossier, and closing it puts the cards back
+// where they were on the screen. It measures before the page's heading changes.
 watch(openId, async (id, before) => {
   if (id && !before) {
-    const link = cardLink(id)
-    left = link ? { id, top: link.getBoundingClientRect().top } : null
+    left = list.value ? { id, top: list.value.getBoundingClientRect().top } : null
     await nextTick()
     window.scrollTo({ top: 0, behavior: 'instant' })
   } else if (!id && left) {
-    await nextTick()
-    const link = cardLink(left.id)
-    if (link) window.scrollBy({ top: link.getBoundingClientRect().top - left.top, behavior: 'instant' })
-    link?.focus({ preventScroll: true })
+    const { id: read, top } = left
     left = null
+    await nextTick()
+    if (list.value) window.scrollBy({ top: list.value.getBoundingClientRect().top - top, behavior: 'instant' })
+    cardLink(read)?.focus({ preventScroll: true })
   }
 }, { flush: 'sync' })
 
