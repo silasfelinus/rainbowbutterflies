@@ -115,12 +115,20 @@ try {
     await page.goto(base + '/characters/new')
     await page.getByRole('link', { name: /From scratch/ }).click()
     await page.getByRole('tab', { name: /Films/ }).waitFor()
-    await page.getByRole('textbox', { name: 'Name' }).fill('Blank fixture')
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Blank fixture')
     await page.getByRole('textbox', { name: 'Bio', exact: true }).fill('This is a fresh character with one identity.')
     await page.getByRole('button', { name: 'Save character' }).click()
     await page.waitForURL('**/characters/7')
-    assert.deepEqual(saves.at(-1).schedules, [])
-    assert.equal(saves.at(-1).enabled, false)
+    const scratch = saves.at(-1)
+    assert.equal(scratch.kind, 'TEXT')
+    assert.match(scratch.style, /own voice/)
+    assert.deepEqual(scratch.crafts.map(({ kind, style }) => [kind, style]), [
+      ['ART', 'Use imagery that fits their character and the picture brief.'],
+      ['DIRECTOR', 'Use shots that fit their character and the film brief.'],
+    ])
+    assert.deepEqual([scratch.inspirations, ...scratch.crafts.map(({ inspirations }) => inspirations)], ['', '', ''])
+    assert.deepEqual(scratch.schedules, [])
+    assert.equal(scratch.enabled, false)
     await context.close()
   }
   assert.equal(saves.length, 6)

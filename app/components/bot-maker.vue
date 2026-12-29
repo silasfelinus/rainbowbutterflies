@@ -35,6 +35,11 @@ const form = reactive({
 })
 const strengths = reactive<Record<string, number>>({})
 const strengthKey = (kind: string, id: number) => `${kind} ${id}`
+const startingStyle: Record<string, string> = {
+  TEXT: 'Write in their own voice and respond to the conversation.',
+  ART: 'Use imagery that fits their character and the picture brief.',
+  DIRECTOR: 'Use shots that fit their character and the film brief.',
+}
 
 function craftFrom(kind: string): Craft {
   const has = props.bot?.crafts.find((craft) => craft.kind === kind)
@@ -43,7 +48,7 @@ function craftFrom(kind: string): Craft {
   for (const lora of has?.loras ?? []) strengths[strengthKey(kind, lora.id)] = lora.strength
   return {
     inspirations: has?.inspirations ?? '',
-    style: has?.style ?? '',
+    style: newCharacter ? (has?.style?.trim() || startingStyle[kind] || '') : (has?.style ?? ''),
     role: has?.role ?? '',
     statement: has?.statement ?? '',
     loras: (has?.loras ?? []).map((lora) => lora.id),
@@ -61,8 +66,7 @@ const filmToSend = () => ({ shots: film.shots, music: film.music, videoLoras: ch
 const asLoaded = new Map(BOT_KINDS.map(({ kind }) => [kind as string, JSON.stringify(craftToSend(kind))]))
 const filmAsLoaded = JSON.stringify(filmToSend())
 const touched = (kind: string) => JSON.stringify(craftToSend(kind)) !== asLoaded.get(kind)
-const rolledCraft = (kind: string) => (props.draft?.crafts ?? []).some((craft) => craft.kind === kind && (kind === 'TEXT' || craft.style.trim().length >= 3))
-const includeCraft = (kind: string) => touched(kind) || (newCharacter && rolledCraft(kind))
+const includeCraft = (kind: string) => newCharacter || touched(kind)
 
 // A tab is a set of fields, not a character type. The stored main kind is
 // retained for compatibility and is not changed by editing any of the crafts.
@@ -215,7 +219,6 @@ async function save(work: boolean) {
         <div class="co-tabs" role="tablist" aria-label="Craft">
           <button v-for="kind in can" :key="kind" type="button" role="tab" :aria-selected="at === kind" @click="at = kind">{{ craftOf(kind).icon }} {{ craftOf(kind).craft }}</button>
         </div>
-        <p v-if="at !== form.kind && !bot && !includeCraft(at)" class="co-note">Leave this empty and they start with something that suits them. You can change it any time.</p>
         <div :key="at" class="bm-craft">
           <label class="co-field">Influences
             <input v-model="craft.inspirations" type="text" maxlength="600" :placeholder="isDirector ? 'Directors, places, moods' : isArt ? 'Artists, places, moods' : 'Writers, places, moods'" />
