@@ -62,7 +62,7 @@ const ROUTES = [
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
   { path: '/economy', marker: 'Make the money claims' },
-  { path: '/mission', marker: 'to make a better world.' },
+  { path: '/mission', marker: 'Explore the pitch gallery' },
   { path: '/privacy', marker: 'Small footprints, useful data.' },
   { path: '/terms', marker: 'Build kindly. Stay accountable.' },
   { path: '/malaria', marker: 'Pick your vibe.' },
