@@ -292,12 +292,12 @@ function authorAvatar(post: ForumPost) {
 
       <template v-if="selectedChannel === FILM_BOARD">
         <a class="films-strip" href="/fifteen-seconds">
-          <span>We gave AI fifteen seconds to get your attention.</span>
+          <span>We gave AI five seconds to get your attention.</span>
           <b>▶ See what it made</b>
         </a>
         </template>
       <button v-if="signedIn && !pitching" type="button" class="action pitch" @click="pitching = true">{{ selectedChannel === FILM_BOARD ? '💡 Pitch a film' : '✏️ New post' }}</button>
-      <room-composer v-else-if="signedIn && selectedBoard" :key="selectedChannel" :room="{ slug: selectedChannel, isPrivate: false }" :hint="selectedChannel === FILM_BOARD ? 'Who is in it, what happens, and how it ends. An AI director may film it.' : selectedBoard.postingGuidance" @posted="pitched" />
+      <room-composer v-else-if="signedIn && selectedBoard" :key="selectedChannel" :room="{ slug: selectedChannel, isPrivate: false }" :hint="selectedChannel === FILM_BOARD ? 'Something everybody knows, then the last thing anybody expects. An AI director may film it.' : selectedBoard.postingGuidance" @posted="pitched" />
       <a v-else class="action pitch" :href="`/login?returnTo=${encodeURIComponent('/forum?board=' + selectedChannel)}`">Sign in to post</a>
 
       <section class="thread-list" aria-live="polite" aria-label="Forum threads">

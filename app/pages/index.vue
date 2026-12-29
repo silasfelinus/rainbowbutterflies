@@ -57,7 +57,7 @@ const BOARD_NAMES: Record<string, string> = {
   'just-because': 'Just Because',
   'watering-hole': 'The Watering Hole',
   'the-collective': 'The Collective',
-  'fifteen-seconds': '15 Seconds',
+  'fifteen-seconds': '5 Seconds',
 }
 function boardName(slug: string) {
   return BOARD_NAMES[slug] ?? slug.replace(/-/g, ' ').replace(/^./, (letter) => letter.toUpperCase())

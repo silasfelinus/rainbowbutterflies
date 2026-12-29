@@ -1,7 +1,13 @@
-// "We Gave AI 15 Seconds": the films Kind Robots makes and stores. Rainbow
-// only shows them. Everything from the API is checked before it reaches a page.
+// "We Gave AI 5 Seconds": the films Kind Robots makes and stores. They lasted
+// fifteen seconds until 2026-12-29, and the addresses still say so. Rainbow only
+// shows them. Everything from the API is checked before it reaches a page.
 
-export const FILM_LINE = 'We gave AI fifteen seconds to get your attention, this is what it made:'
+export const FILM_LINE = 'We gave AI five seconds to get your attention, this is what it made:'
+
+/** A film from before that is fifteen seconds long and says so in its opening. */
+export function filmLine(film: { finishedAt: string }): string {
+  return film.finishedAt < '2026-12-29T07:03' ? FILM_LINE.replace('five', 'fifteen') : FILM_LINE
+}
 
 export type Film = {
   id: number

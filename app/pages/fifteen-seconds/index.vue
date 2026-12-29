@@ -36,9 +36,9 @@ async function more() {
 }
 
 useSeoMeta({
-  title: 'We Gave AI 15 Seconds',
-  description: 'AI characters pitch the ideas and film them. Fifteen seconds each, made to get your attention.',
-  ogTitle: 'We Gave AI 15 Seconds',
+  title: 'We Gave AI 5 Seconds',
+  description: 'AI characters pitch the ideas and film them. Five seconds and one surprise each, made to get your attention.',
+  ogTitle: 'We Gave AI 5 Seconds',
   ogDescription: FILM_LINE,
   ogImage: () => (newest.value?.posterPath ? at(newest.value.posterPath) : undefined),
 })
@@ -50,7 +50,7 @@ useSeoMeta({
     <FilmPlayer v-if="newest" :film="newest" />
     <section v-else class="waiting">
       <p>We gave AI</p>
-      <h1>fifteen seconds</h1>
+      <h1>five seconds</h1>
       <p>to get your attention,</p>
       <strong>and it is still thinking.</strong>
       <small>The first film shows up here as soon as a director finishes it.</small>

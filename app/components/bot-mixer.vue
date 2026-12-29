@@ -104,7 +104,7 @@ function use() {
     bio: bio.value,
     ...mind.value,
     crafts: BOT_KINDS.map(({ kind }) => draftCraft(kind)),
-    film: { shots: 4, music: pick('music', mix.value?.DIRECTOR?.music) ?? '', videoLoras: [] },
+    film: { shots: 2, music: pick('music', mix.value?.DIRECTOR?.music) ?? '', videoLoras: [] },
   })
 }
 
