@@ -60,13 +60,16 @@ jobs:
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
 
+      - name: Temporary pictures
+        run: node utils/scripts/tmpDossierPictures.mjs
+
+      - name: Temporary early gallery check
+        run: node utils/scripts/probeKindCharacterGallery.mjs
+
       - name: Probe every route at phone, tablet and desktop widths
         run: node utils/scripts/probeRoutes.mjs
         env:
           PROBE_SCREENSHOTS: artifacts/onboarding
-
-      - name: Temporary pictures
-        run: node utils/scripts/tmpDossierPictures.mjs
 
       - name: Verify gallery and dashboard sign-in
         run: node utils/scripts/probeDashboardGallery.mjs

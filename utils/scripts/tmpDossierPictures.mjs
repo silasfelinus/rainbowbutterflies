@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
@@ -19,12 +19,10 @@ await once(up, 'listening')
 const base = 'http://127.0.0.1:4311'
 const app = spawn(process.execPath, ['.output/server/index.mjs'], { env: { ...process.env, HOST: '127.0.0.1', PORT: '4311', NODE_ENV: 'production', NUXT_RAINBOW_SESSION_SECRET: 'p'.repeat(48), NUXT_PUBLIC_SITE_URL: base, NUXT_KIND_ROBOTS_BASE_URL: 'http://127.0.0.1:' + up.address().port } })
 for (let i = 0; i < 100 && !(await fetch(base + '/api/health').catch(() => null))?.ok; i++) await wait(150)
-const out = 'artifacts/onboarding'
-mkdirSync(out, { recursive: true })
 const browser = await chromium.launch()
 for (const [kind, width, height] of [['phone', 390, 844], ['tablet', 820, 1180], ['computer', 1440, 900]]) {
   const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: kind === 'phone' ? 2 : 1 })).newPage()
-  const shot = async (name, fullPage = false) => { await page.waitForLoadState('networkidle').catch(() => {}); await wait(400); await page.screenshot({ path: `${out}/dossier-${kind}-${name}.png`, fullPage }) }
+  const shot = async (name, fullPage = false) => { await page.waitForLoadState('networkidle').catch(() => {}); await wait(400); const jpg = await page.screenshot({ type: 'jpeg', quality: 78, fullPage }); if (kind !== 'tablet' || name === 'story') console.log(`\nPICTURE ${kind}-${name}\n${jpg.toString('base64').replace(/.{1,4000}/g, 'B64 $&\n')}`) }
   await page.goto(base + '/login?returnTo=%2Fcharacters%2Fnew%3Fstart%3Dkind-robots')
   await page.getByRole('textbox', { name: 'Username' }).fill('silas')
   await page.getByLabel('Password').fill('fixture')
@@ -40,7 +38,7 @@ for (const [kind, width, height] of [['phone', 390, 844], ['tablet', 820, 1180],
   await shot('beliefs', true)
   await page.getByRole('tab', { name: /Crafts/ }).click()
   await shot('crafts', true)
-  await page.getByRole('button', { name: /^Yes, add/ }).click()
+  await page.getByRole('button', { name: /Yes, add/ }).click()
   await page.getByRole('heading', { name: /is on Rainbow now/ }).waitFor()
   await shot('added')
   await page.goto(base + '/characters/new?start=kind-robots&character=4252')
