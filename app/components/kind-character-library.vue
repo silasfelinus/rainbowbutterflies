@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { loginHref, useFundraiserAuth } from '../composables/useFundraisers'
 import { characterHref } from '~~/utils/collectiveContract'
 import { kindCharacterPortraits, type KindCharacterCard, type KindCharacterImport, type KindCharacterPage } from '~~/utils/kindCharacterGallery'
+
+const auth = await useFundraiserAuth()
+const account = computed(() => auth.value.authenticated ? auth.value.user.id : null)
+const verified = ref<number | null>(null)
+const checking = ref(true)
+const identityError = ref(false)
+let identityRequest: AbortController | undefined
+const canBrowse = computed(() => !checking.value && !identityError.value && verified.value !== null && account.value === verified.value)
 
 const cards = ref<KindCharacterCard[]>([])
 const selected = ref(new Map<number, KindCharacterCard>())
@@ -36,7 +45,7 @@ function choose(card: KindCharacterCard) {
 }
 
 async function load() {
-  if (loading.value || (loaded.value && !next.value)) return
+  if (!canBrowse.value || loading.value || (loaded.value && !next.value)) return
   const controller = new AbortController()
   request = controller
   loading.value = true
@@ -54,12 +63,82 @@ async function load() {
   } catch (cause) {
     if (!controller.signal.aborted) {
       const status = (cause as { statusCode?: number }).statusCode
-      error.value = status === 401 ? 'Your sign-in expired. Sign in again to view your characters.' : 'Could not load your Kind Robots characters. Try again.'
+      if (status === 401 || status === 403) {
+        identityRequest?.abort()
+        signedOut()
+      }
+      else error.value = 'Could not load your Kind Robots characters. Try again.'
     }
   } finally {
     if (!controller.signal.aborted) loading.value = false
   }
 }
+
+function clearGallery() {
+  request?.abort()
+  cards.value = []
+  selected.value = new Map()
+  failedPortraits.value.clear()
+  search.value = ''
+  query.value = ''
+  next.value = null
+  loaded.value = false
+  loading.value = false
+  importing.value = false
+  receipt.value = null
+  error.value = ''
+}
+
+function signedOut() {
+  clearGallery()
+  verified.value = null
+  auth.value = { authenticated: false, user: null, expiresAt: null }
+}
+
+async function verifyIdentity() {
+  identityRequest?.abort()
+  const controller = new AbortController()
+  identityRequest = controller
+  checking.value = true
+  identityError.value = false
+  try {
+    const fresh = await $fetch<typeof auth.value>('/api/auth/me', { signal: controller.signal, cache: 'no-store' })
+    if (controller.signal.aborted) return
+    if (fresh.authenticated && Number.isSafeInteger(fresh.user?.id)) {
+      if (verified.value !== fresh.user.id) clearGallery()
+      verified.value = fresh.user.id
+      auth.value = fresh
+    } else signedOut()
+  } catch {
+    if (!controller.signal.aborted) {
+      clearGallery()
+      verified.value = null
+      identityError.value = true
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      checking.value = false
+      if (canBrowse.value && !loaded.value) void load()
+    }
+  }
+}
+
+function refreshIfVisible() {
+  if (document.visibilityState === 'visible') void verifyIdentity()
+}
+
+function onRestore(event: PageTransitionEvent) {
+  if (event.persisted) refreshIfVisible()
+}
+
+watch(account, (id) => {
+  if (id === verified.value) return
+  identityRequest?.abort()
+  clearGallery()
+  verified.value = null
+  if (id !== null) void verifyIdentity()
+  else checking.value = false
+}, { flush: 'sync' })
 
 function runSearch() {
   request?.abort()
@@ -73,7 +152,8 @@ function runSearch() {
 }
 
 async function bringOver() {
-  if (importing.value || !selected.value.size) return
+  if (!canBrowse.value || importing.value || !selected.value.size) return
+  const owner = verified.value
   importing.value = true
   error.value = ''
   receipt.value = null
@@ -82,6 +162,7 @@ async function bringOver() {
       method: 'POST',
       body: { ids: [...selected.value.keys()] },
     })
+    if (verified.value !== owner) return
     receipt.value = result
     const joined = new Map(result.joined.map((bot) => [bot.characterId, bot.id]))
     cards.value = cards.value.map((card) => ({ ...card, botId: joined.get(card.id) ?? card.botId }))
@@ -89,9 +170,9 @@ async function bringOver() {
     for (const id of joined.keys()) if (id != null) remaining.delete(id)
     selected.value = remaining
   } catch {
-    error.value = 'Could not confirm the import. Refresh the gallery before trying again.'
+    if (verified.value === owner) error.value = 'Could not confirm the import. Refresh the gallery before trying again.'
   } finally {
-    importing.value = false
+    if (verified.value === owner) importing.value = false
   }
 }
 
@@ -101,7 +182,10 @@ onMounted(() => {
       if (entries.some((entry) => entry.isIntersecting) && loaded.value && next.value && !error.value) void load()
     }, { rootMargin: '280px' })
   }
-  void load()
+  window.addEventListener('focus', refreshIfVisible)
+  window.addEventListener('pageshow', onRestore)
+  document.addEventListener('visibilitychange', refreshIfVisible)
+  void verifyIdentity()
 })
 watch(marker, (value, older) => {
   if (older) observer?.unobserve(older)
@@ -109,7 +193,12 @@ watch(marker, (value, older) => {
 }, { flush: 'post' })
 onBeforeUnmount(() => {
   observer?.disconnect()
+  verified.value = null
+  identityRequest?.abort()
   request?.abort()
+  window.removeEventListener('focus', refreshIfVisible)
+  window.removeEventListener('pageshow', onRestore)
+  document.removeEventListener('visibilitychange', refreshIfVisible)
 })
 </script>
 
@@ -119,6 +208,13 @@ onBeforeUnmount(() => {
       <h2 id="kr-library-title">Your Kind Robots characters</h2>
       <p>Browse your characters here. Bring one or more into Rainbow, ready to write, make art, and make films.</p>
     </header>
+    <p v-if="checking" role="status">Checking your sign-in.</p>
+    <div v-else-if="identityError" class="co-state">
+      <p role="alert">Could not verify your sign-in.</p>
+      <button type="button" class="co-btn" @click="verifyIdentity">Try again</button>
+    </div>
+    <a v-else-if="!canBrowse" class="co-btn" :href="loginHref('/characters/new?start=kind-robots')">Sign in to browse your characters</a>
+    <template v-else>
     <form class="co-row" role="search" aria-label="Search your characters" @submit.prevent="runSearch">
       <label for="kr-character-search" class="sr-only">Search by name, species, or role</label>
       <input id="kr-character-search" v-model="search" maxlength="80" placeholder="Name, species, or role" type="search" />
@@ -170,6 +266,7 @@ onBeforeUnmount(() => {
     <div v-else-if="next || (error && !loaded)" ref="marker" class="next">
       <button class="co-btn" type="button" @click="load">{{ error ? 'Try again' : 'Load more characters' }}</button>
     </div>
+    </template>
   </section>
 </template>
 

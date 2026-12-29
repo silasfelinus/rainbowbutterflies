@@ -63,6 +63,9 @@ const upstream = createServer(async (req, res) => {
     res.setHeader('content-type', 'image/png')
     return res.end(portraitPng)
   }
+  if (url.pathname === '/api/creative-profiles/catalog' && req.headers.authorization === 'Bearer fixture-other') {
+    return answer({ items: [card(43, 'Second account only')], nextCursor: null })
+  }
   if (req.headers.authorization !== 'Bearer fixture-only') {
     res.statusCode = 401
     return res.end('{}')
@@ -175,6 +178,24 @@ try {
     assert.equal(await page.getByRole('heading', { name: 'First page' }).count(), 0)
     assert.equal(listed.at(-1).q, 'archive')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+    if (width === 820) {
+      await page.getByRole('button', { name: 'Clear', exact: true }).click()
+      await privatePortrait.scrollIntoViewIfNeeded()
+      await privatePortrait.evaluate((img) => img.decode())
+      await page.evaluate(() => { document.body.dataset.sameDocumentFixture = 'yes' })
+      const swapped = await context.request.post(base + '/api/auth/login', { data: { username: other.username, password: 'fixture-only' } })
+      assert.ok(swapped.ok())
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await page.getByRole('heading', { name: 'Second account only' }).waitFor()
+      assert.equal(await page.getByRole('heading', { name: 'Archive match' }).count(), 0)
+      assert.equal(await page.locator('img[src*="demo.webp"], img[src="/api/character-library/3/portrait"]').count(), 0)
+      const logout = await context.request.post(base + '/api/auth/logout')
+      assert.ok(logout.ok())
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await page.getByRole('link', { name: 'Sign in to make a character' }).waitFor()
+      assert.equal(await page.getByRole('heading', { name: 'Second account only' }).count(), 0)
+      assert.equal(await page.locator('body').getAttribute('data-same-document-fixture'), 'yes')
+    }
     await context.close()
   }
   console.log('Rainbow character library: authenticated browsing, infinite pagination, search, private portrait bytes and tenant/redirect/type boundaries, public fallback and explicit bulk import passed at 390px, 820px and 1440px.')
