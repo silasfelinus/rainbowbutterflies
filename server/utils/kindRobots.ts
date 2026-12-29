@@ -57,6 +57,7 @@ export async function kindRobotsAs<T>(input: {
   path: string
   token: string
   method?: AuthenticatedMethod
+  query?: Record<string, string>
   body?: Record<string, unknown>
 }): Promise<T> {
   const token = input.token.trim()
@@ -64,6 +65,7 @@ export async function kindRobotsAs<T>(input: {
 
   const response = await $fetch(resolveKindRobotsUrl(input.path), {
     method: input.method ?? 'GET',
+    ...(input.query ? { query: input.query } : {}),
     headers: {
       accept: 'application/json',
       authorization: `Bearer ${token}`,

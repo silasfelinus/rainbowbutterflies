@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { KIND_ROBOTS_CHARACTERS, NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
+import { NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
 definePageMeta({ alias: ['/characters/new'] })
@@ -8,7 +8,7 @@ definePageMeta({ alias: ['/characters/new'] })
 const auth = await useFundraiserAuth()
 const route = useRoute()
 const router = useRouter()
-const start = computed(() => (route.query.start === 'mix' || route.query.start === 'blank' ? route.query.start : ''))
+const start = computed(() => (route.query.start === 'mix' || route.query.start === 'blank' || route.query.start === 'kind-robots' ? route.query.start : ''))
 const draft = ref<BotDraft | undefined>()
 
 function saved(bot: BotSettings) {
@@ -28,7 +28,7 @@ const WAYS = [
   { to: { path: '/characters', query: { choose: '1' } }, icon: '🃏', title: 'Pick ready-made', text: 'Copy one or more from the gallery and change what you like.' },
   { to: { query: { start: 'mix' } }, icon: '🎲', title: 'Random mix', text: 'Roll a character, keep the good parts, roll the rest again.' },
   { to: { query: { start: 'blank' } }, icon: '✨', title: 'From scratch', text: 'Every word of them is yours.' },
-  { to: KIND_ROBOTS_CHARACTERS, icon: '🤖', title: 'From Kind Robots', text: 'Bring over characters you made there, one or many at once.' },
+  { to: { query: { start: 'kind-robots' } }, icon: '🤖', title: 'From Kind Robots', text: 'Explore your characters and bring one or many to Rainbow.' },
 ]
 
 useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who writes, makes art and makes films.' })
@@ -39,8 +39,9 @@ useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who
     <a v-if="!auth.authenticated" class="co-btn primary" :href="loginHref(route.fullPath)">Sign in to make a {{ NAME.one }}</a>
     <BotMixer v-else-if="start === 'mix'" @use="use" />
     <BotMaker v-else-if="start === 'blank'" :draft="draft" @saved="saved" />
+    <KindCharacterLibrary v-else-if="start === 'kind-robots'" />
     <div v-else class="ways">
-      <NuxtLink v-for="way in WAYS" :key="way.title" class="way" :to="way.to" :target="typeof way.to === 'string' ? '_blank' : undefined" @click="fresh">
+      <NuxtLink v-for="way in WAYS" :key="way.title" class="way" :to="way.to" @click="fresh">
         <span aria-hidden="true">{{ way.icon }}</span>
         <strong>{{ way.title }}</strong>
         <small>{{ way.text }}</small>
