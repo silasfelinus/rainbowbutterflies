@@ -18,6 +18,17 @@ const card = (id, name, extra = {}) => ({
   id, name, species: 'Koala', role: 'Archivist', title: null, bio: 'Keeps the moon archive.',
   icon: '🐨', imagePath: null, isPublic: false, isMature: false, botId: null, ...extra,
 })
+const dossiers = { 3: { honorific: 'the Moon Keeper', class: 'Night archivist', personality: 'Patient, nosy', sampleResponse: 'Shh. The moon is reading.' }, 2: {} }
+const dossier = (id, name, extra, about) => ({
+  card: { ...card(id, name, extra), userId: 42, artPrompt: 'never sent to a browser' },
+  honorific: 'adventurer', class: null, alignment: null, gender: null, designer: null, presentation: null,
+  backstory: 'Keeps the moon archive.', personality: null, drive: 'A second moon', quirks: null, voice: null,
+  sampleResponse: null, achievements: null, artPrompt: 'never sent to a browser',
+  stats: { charm: 'RARE', empathy: 'COMMON', grace: 'COMMON', luck: 'COMMON', might: 'COMMON', wits: 'EPIC' },
+  mind: { education: 'Night school.', philosophers: 'Hypatia, Laozi', philosophies: 'Patience: the moon comes back' },
+  crafts: ['TEXT', 'ART', 'DIRECTOR'].map((kind) => ({ kind, inspirations: kind + ' influence', style: kind + ' style', statement: '', jobs: 0, isSuggested: true })),
+  needsApproval: false, ...about,
+})
 const upstream = createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json')
   const url = new URL(req.url, 'http://fixture')
@@ -80,9 +91,12 @@ const upstream = createServer(async (req, res) => {
     if (cursor) return answer({ items: [card(2, 'Second page', { isPublic: true, imagePath: '/api/art/images/22533/file' })], nextCursor: null })
     return answer({ items: [card(3, 'First page', { hasOwnedPortrait: true, imagePath: 'https://unapproved.example/images/person.webp' })], nextCursor: '3' })
   }
+  if (url.pathname === '/api/creative-profiles/catalog/3') return answer(dossier(3, 'First page', { hasOwnedPortrait: true }, dossiers[3]))
+  if (url.pathname === '/api/creative-profiles/catalog/2') return answer(dossier(2, 'Second page', { isPublic: true }, dossiers[2]))
   if (url.pathname === '/api/creative-profiles' && req.method === 'POST') {
     const body = JSON.parse(Buffer.concat(await Array.fromAsync(req)).toString())
     imported.push(body)
+    if (body.partners.length === 1) return answer({ joined: [{ id: 78, characterId: 2, name: 'Second page' }], skipped: [] })
     return answer({ joined: [{ id: 77, characterId: 3, name: 'First page' }], skipped: [{ name: 'Second page', reason: 'Already joined elsewhere.' }] })
   }
   res.statusCode = 404
@@ -113,6 +127,7 @@ try {
   assert.equal((await fetch(base + '/api/character-library', { method: 'POST', headers: { origin: 'https://wrong.example' } })).status, 403)
   assert.equal(listed.length, 0)
   assert.equal((await fetch(base + '/api/character-library/3/portrait')).status, 401)
+  assert.equal((await fetch(base + '/api/character-library/3')).status, 401)
   assert.equal(portraitRequests, 0, 'a signed-out request never reaches Kind Robots')
   browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
   const anotherContext = await browser.newContext()
@@ -177,6 +192,31 @@ try {
     await portrait.scrollIntoViewIfNeeded()
     await page.waitForFunction(() => document.querySelector('img[src="https://kindrobots.org/api/art/images/22533/file"]')?.naturalWidth > 0)
     await page.getByRole('checkbox', { name: 'Select First page' }).check()
+    // A card opens the dossier at its own address; the tick stays behind it.
+    const place = await page.getByRole('link', { name: 'Second page' }).evaluate((link) => link.getBoundingClientRect().top)
+    await page.getByRole('link', { name: 'First page' }).click()
+    await page.getByRole('heading', { name: 'Add First page to Rainbow?' }).waitFor()
+    await page.getByRole('heading', { name: 'First page', level: 1 }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('character'), '3')
+    await page.getByText('Shh. The moon is reading.').waitFor()
+    await page.getByText('the Moon Keeper').waitFor()
+    assert.equal(await page.getByRole('link', { name: /on Kind Robots/ }).getAttribute('href'), 'https://kindrobots.org/characters?character=3')
+    await page.getByRole('tab', { name: /Beliefs/ }).click()
+    await page.getByText('the moon comes back').waitFor()
+    await page.getByRole('tab', { name: /Crafts/ }).click()
+    await page.getByText('TEXT style').waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+    // Coming back from the Kind Robots tab checks the sign-in and changes nothing.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForTimeout(300)
+    await page.getByText('TEXT style').waitFor()
+    await page.goBack()
+    await page.getByRole('checkbox', { name: 'Select First page' }).waitFor()
+    assert.ok(await page.getByRole('checkbox', { name: 'Select First page' }).isChecked(), 'ticks are kept')
+    assert.ok(Math.abs(await page.getByRole('link', { name: 'Second page' }).evaluate((link) => link.getBoundingClientRect().top) - place) < 3, 'the gallery keeps its place')
+    const raw = await page.evaluate(() => fetch('/api/character-library/3').then((response) => response.text()))
+    assert.ok(!raw.includes('never sent'), 'only what the dossier shows leaves the server')
+    assert.equal(await page.evaluate(() => fetch('/api/character-library/2147483648').then((response) => response.status)), 404)
     await page.getByRole('checkbox', { name: 'Select Second page' }).check()
     await page.getByText('Public characters stay public; private ones stay private.', { exact: false }).waitFor()
     assert.equal(imported.length, beforeImport, 'selection does not import')
@@ -184,6 +224,13 @@ try {
     await page.getByText('1 now on Rainbow.').waitFor()
     await page.getByText('Second page: Already joined elsewhere.').waitFor()
     assert.deepEqual(imported.at(-1), { partners: [{ partnerKind: 'CHARACTER', partnerId: 3 }, { partnerKind: 'CHARACTER', partnerId: 2 }] })
+    // Adding one from its dossier, opened by its address.
+    await page.goto(base + '/characters/new?start=kind-robots&character=2')
+    await page.getByRole('button', { name: 'Yes, add Second page' }).click()
+    await page.getByRole('heading', { name: 'Second page is on Rainbow now!' }).waitFor()
+    assert.deepEqual(imported.at(-1), { partners: [{ partnerKind: 'CHARACTER', partnerId: 2 }] })
+    assert.equal(await page.getByRole('link', { name: /Give them a job/ }).getAttribute('href'), '/characters/78?tab=edit')
+    await page.getByRole('link', { name: 'Meet more characters' }).click()
     await page.getByRole('searchbox').fill('archive')
     await page.getByRole('button', { name: 'Search', exact: true }).click()
     await page.getByRole('heading', { name: 'Archive match' }).waitFor()
@@ -219,7 +266,7 @@ try {
     }
     await context.close()
   }
-  console.log('Rainbow character library: authenticated browsing, infinite pagination, search, private portrait bytes and tenant/redirect/type boundaries, public fallback and explicit bulk import passed at 390px, 820px and 1440px.')
+  console.log('Rainbow character library: authenticated browsing, infinite pagination, search, private portrait bytes and tenant/redirect/type boundaries, public fallback, dossiers and explicit bulk import passed at 390px, 820px and 1440px.')
 } finally {
   await browser?.close()
   app.kill()

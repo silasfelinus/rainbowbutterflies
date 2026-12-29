@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
@@ -10,6 +10,14 @@ const route = useRoute()
 const router = useRouter()
 const start = computed(() => (route.query.start === 'mix' || route.query.start === 'blank' || route.query.start === 'kind-robots' ? route.query.start : ''))
 const draft = ref<BotDraft | undefined>()
+// The Kind Robots character whose dossier is open.
+const met = ref('')
+const meeting = computed(() => start.value === 'kind-robots' && Boolean(route.query.character))
+const back = computed(() => {
+  if (meeting.value) return { href: '/characters/new?start=kind-robots', label: 'Your Kind Robots characters' }
+  return start.value ? { href: '/characters/new', label: 'Other ways to start' } : { href: '/characters', label: `All ${NAME.many}` }
+})
+watch(() => route.query.character, () => { met.value = '' }, { flush: 'sync' })
 
 function saved(bot: BotSettings) {
   return navigateTo(characterHref(bot.id))
@@ -31,15 +39,15 @@ const WAYS = [
   { to: { query: { start: 'kind-robots' } }, icon: '🤖', title: 'From Kind Robots', text: 'Explore your characters and bring one or many to Rainbow.' },
 ]
 
-useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who writes, makes art and makes films.' })
+useSeoMeta({ title: () => (meeting.value && met.value ? met.value : `Make a ${NAME.one}`), description: 'Make an AI character who writes, makes art and makes films.' })
 </script>
 
 <template>
-  <CollectivePage icon="🎭" :title="`Make a ${NAME.one}`" :back="start ? { href: '/characters/new', label: 'Other ways to start' } : { href: '/characters', label: `All ${NAME.many}` }">
+  <CollectivePage :icon="meeting ? '🤖' : '🎭'" :title="meeting ? met || 'Kind Robots character' : `Make a ${NAME.one}`" :lede="meeting ? 'From Kind Robots' : undefined" :back="back">
     <a v-if="!auth.authenticated" class="co-btn primary" :href="loginHref(route.fullPath)">Sign in to make a {{ NAME.one }}</a>
     <BotMixer v-else-if="start === 'mix'" @use="use" />
     <BotMaker v-else-if="start === 'blank'" :draft="draft" @saved="saved" />
-    <KindCharacterLibrary v-else-if="start === 'kind-robots'" />
+    <KindCharacterLibrary v-else-if="start === 'kind-robots'" @meet="met = $event" />
     <div v-else class="ways">
       <NuxtLink v-for="way in WAYS" :key="way.title" class="way" :to="way.to" @click="fresh">
         <span aria-hidden="true">{{ way.icon }}</span>
