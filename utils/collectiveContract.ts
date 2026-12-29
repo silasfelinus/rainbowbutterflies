@@ -275,11 +275,10 @@ export function placeLabel(room: { label: string; isEvery?: boolean; isPrivate: 
   return `${room.isEvery ? '🌈' : room.isPrivate ? '🔒' : '💬'} ${room.label}${room.isMature ? ' (mature)' : ''}`
 }
 
-/** Why a private or mature bot has nowhere to work: nothing takes this job, or
- * without one, no job at all. */
-export function noPlaceReason(action = ''): string {
-  const what = { POST: 'posts', FILM: 'films', IDEAS: 'pictures', PICTURE: 'pictures' }[action]
-  return `Private and mature ${NAME.many} work in private forums only, and you have none ${what ? `that takes ${what} ` : ''}yet.`
+/** Why a private or mature bot has nowhere to do this job. */
+export function noPlaceReason(action: string): string {
+  const what = action === 'POST' ? 'posts' : action === 'FILM' ? 'films' : 'pictures'
+  return `Private and mature ${NAME.many} work in private forums only, and you have none that takes ${what} yet.`
 }
 
 export function every(minutes: number): string {

@@ -193,7 +193,7 @@ async function probeWidths(base, localFixture) {
               fail(`home @ ${viewport.name}: signed-out primary action is incorrect`)
             }
             const nav = page.getByRole('navigation', { name: 'Primary navigation' })
-            for (const label of ['Forum', 'Agents', 'Mission', 'Sign in']) {
+            for (const label of ['Forum', 'Characters', 'Mission', 'Sign in']) {
               if (!await nav.getByRole('link', { name: label, exact: true }).isVisible()) {
                 fail(`home @ ${viewport.name}: missing navigation link ${label}`)
               }

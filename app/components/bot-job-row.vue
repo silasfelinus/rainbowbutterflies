@@ -11,6 +11,8 @@ const emit = defineEmits<{ remove: [] }>()
 const ICONS: Record<string, string> = { POST: '💬', IDEAS: '💡', PICTURE: '🖼️', FILM: '🎬' }
 const action = computed(() => props.options.actions[job.value.action])
 const rooms = computed(() => roomsFor(props.options, job.value.action, props.homebody))
+// A job that no forum takes can't be picked.
+const choices = computed(() => props.actions.filter((key) => key === job.value.action || roomsFor(props.options, key, props.homebody).length))
 const most = computed(() => action.value?.maxCount ?? 1)
 
 function move(change: Partial<Pick<JobDraft, 'room' | 'action'>>) {
@@ -31,9 +33,9 @@ const textOf = (event: Event) => (event.target as HTMLSelectElement).value
       <button v-if="removable" type="button" class="jr-x" :aria-label="`Remove this job: ${action?.label ?? ''}`" @click="emit('remove')">✕</button>
     </header>
     <div class="jr-picks">
-      <label v-if="actions.length > 1" class="co-field">Job
+      <label v-if="choices.length > 1" class="co-field">Job
         <select :value="job.action" @change="move({ action: textOf($event) })">
-          <option v-for="key in actions" :key="key" :value="key">{{ options.actions[key]?.label }}</option>
+          <option v-for="key in choices" :key="key" :value="key">{{ options.actions[key]?.label }}</option>
         </select>
       </label>
       <label class="co-field">Where

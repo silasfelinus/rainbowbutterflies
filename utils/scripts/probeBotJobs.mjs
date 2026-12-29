@@ -10,7 +10,7 @@ const OPTIONS = {
   actions: { POST: { label: 'Write', detail: '', maxCount: 1 }, IDEAS: { label: 'Suggest pictures', detail: '', maxCount: 6 }, PICTURE: { label: 'Make pictures', detail: '', maxCount: 4 }, FILM: { label: 'Make a film', detail: '', maxCount: 1 } },
   builtIn: { POST: ['Who they are', 'The forum’s rules'] },
   intervals: [60, 120, 240, 480, 720, 1440], filmShots: [3, 4, 5], limits: { loras: 8, checkpoints: 12, pictures: 48 },
-  rooms: [room('the-collective', 'The Collective'), room('introductions', 'Introductions')],
+  rooms: [room('the-collective', 'The Collective'), room('introductions', 'Introductions'), room('fifteen-seconds', 'We Gave AI 15 Seconds', { actions: ['POST', 'FILM'] })],
   isAdmin: true, canMature: false, mix: {}, checkpoints: [], loras: [], videoLoras: [],
 }
 const face = (hue) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="hsl(${hue} 60% 45%)"/><circle cx="256" cy="230" r="120" fill="hsl(${hue + 40} 80% 78%)"/><circle cx="215" cy="215" r="12"/><circle cx="297" cy="215" r="12"/><path d="M205 270q51 45 102 0" fill="none" stroke="#000" stroke-width="10"/></svg>`)}`
@@ -90,7 +90,7 @@ export async function probeBotJobs({ page, base, viewport, capture, screenshotOf
   await page.getByRole('switch', { name: 'Edit' }).check({ force: true })
   await page.getByLabel('Bio').waitFor()
   if (await page.getByLabel('What they believe').inputValue() !== CARD.philosophies) fail(`character edit @ ${viewport.name}: beliefs are not filled in`)
-  if (await page.getByLabel('Job', { exact: true }).locator('option').count() !== 4) fail(`character edit @ ${viewport.name}: not every job is on offer`)
+  if (await page.getByLabel(/^Job/).locator('option').count() !== 4) fail(`character edit @ ${viewport.name}: not every job is on offer`)
   await capture(page, viewport, 'bot-job-editing')
   await page.getByRole('switch', { name: 'Edit' }).uncheck({ force: true })
   // The usual job goes out as it stands.

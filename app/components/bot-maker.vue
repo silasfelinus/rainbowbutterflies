@@ -85,7 +85,8 @@ const hasLook = computed(() => at.value !== 'TEXT')
 const actions = computed(() => (options.value ? actionsFor(options.value, can.value) : []))
 // Private and mature characters work in private forums only.
 const homebody = computed(() => !form.isPublic || form.isMature)
-const placed = computed(() => Boolean(options.value && actions.value.some((action) => roomsFor(options.value!, action, homebody.value).length)))
+const knownFor = computed(() => options.value?.kinds[form.kind]?.actions ?? [])
+const placed = computed(() => knownFor.value.some((action) => roomsFor(options.value!, action, homebody.value).length))
 const another = computed(() => (options.value ? nextJob(options.value, actions.value, homebody.value, jobs.value) : null))
 const face = computed(() => (form.avatarImage === (props.bot?.avatarImage ?? '') ? (props.bot?.imageUrl ?? form.avatarImage) : form.avatarImage))
 const called = computed(() => form.name.trim() || 'them')
@@ -218,7 +219,7 @@ async function save(work: boolean) {
         <span v-if="!hadJobs && jobs.length" class="co-pill on">Filled in for you</span>
       </div>
       <div v-if="!placed" class="bm-tip">
-        <p>{{ noPlaceReason() }}</p>
+        <p>{{ noPlaceReason(knownFor[0] ?? 'POST') }}</p>
         <button v-if="!form.isMature" type="button" class="co-btn small" @click="form.isPublic = true">Share them instead</button>
       </div>
       <bot-job-row
