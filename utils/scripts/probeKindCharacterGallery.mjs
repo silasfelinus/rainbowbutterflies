@@ -11,6 +11,7 @@ const other = { id: 43, username: 'other-fixture' }
 const portraitPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jpZsAAAAASUVORK5CYII=', 'base64')
 let portraitRequests = 0
 let redirectedRequests = 0
+let deniedTenantRequests = 0
 const listed = []
 const imported = []
 const card = (id, name, extra = {}) => ({
@@ -35,6 +36,7 @@ const upstream = createServer(async (req, res) => {
     assert.equal(req.method, 'GET')
     assert.equal(url.search, '')
     if (req.headers.authorization !== 'Bearer fixture-only') {
+      if (req.headers.authorization === 'Bearer fixture-other') deniedTenantRequests++
       res.statusCode = 403
       return res.end('{}')
     }
@@ -114,10 +116,20 @@ try {
   assert.equal(portraitRequests, 0, 'a signed-out request never reaches Kind Robots')
   browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
   const anotherContext = await browser.newContext()
-  const anotherLogin = await anotherContext.request.post(base + '/api/auth/login', { data: { username: other.username, password: 'fixture-only' } })
-  assert.ok(anotherLogin.ok())
-  assert.equal((await anotherContext.request.get(base + '/api/character-library/3/portrait')).status(), 404)
-  assert.equal(portraitRequests, 1, 'a different tenant is denied by the owner check')
+  const anotherPage = await anotherContext.newPage()
+  await anotherPage.goto(base + '/login')
+  const authenticatedDenial = await anotherPage.evaluate(async (username) => {
+    const login = await fetch('/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'fixture-only' }),
+    })
+    const me = await fetch('/api/auth/me').then(response => response.json())
+    const portrait = await fetch('/api/character-library/3/portrait')
+    return { login: login.status, authenticated: me.authenticated, userId: me.user?.id, portrait: portrait.status }
+  }, other.username)
+  assert.deepEqual(authenticatedDenial, { login: 200, authenticated: true, userId: other.id, portrait: 404 })
+  assert.equal(portraitRequests, 1, 'a different tenant reaches the owner check')
+  assert.equal(deniedTenantRequests, 1, 'Kind Robots received and denied the second tenant delegation')
   await anotherContext.close()
   for (const width of [390, 820, 1440]) {
     const beforeImport = imported.length
@@ -139,23 +151,26 @@ try {
     await page.getByRole('heading', { name: 'Second page' }).waitFor()
     assert.equal(new URL(page.url()).origin, base)
     assert.equal(await page.locator('img[src*="unapproved.example"]').count(), 0)
-    const safePage = await context.request.get(base + '/api/character-library')
-    assert.equal((await safePage.json()).items[0].imagePath, null, 'unsafe raw URLs are stripped before reaching the browser')
+    const safePage = await page.evaluate(() => fetch('/api/character-library').then(response => response.json()))
+    assert.equal(safePage.items[0].imagePath, null, 'unsafe raw URLs are stripped before reaching the browser')
     const privatePortrait = page.locator('img[src="/api/character-library/3/portrait"]')
     await privatePortrait.scrollIntoViewIfNeeded()
     await privatePortrait.evaluate((img) => img.decode())
     assert.ok(await privatePortrait.evaluate((img) => img.naturalWidth > 0))
-    const ownerImage = await context.request.get(base + '/api/character-library/3/portrait?url=https://unapproved.example/')
-    assert.equal(ownerImage.status(), 200)
-    assert.equal(ownerImage.headers()['cache-control'], 'private, no-store')
-    assert.equal(ownerImage.headers()['cross-origin-resource-policy'], 'same-origin')
-    assert.equal(ownerImage.headers()['x-content-type-options'], 'nosniff')
-    assert.deepEqual(await ownerImage.body(), portraitPng)
+    const ownerImage = await page.evaluate(async () => {
+      const image = await fetch('/api/character-library/3/portrait?url=https://unapproved.example/')
+      return { status: image.status, headers: Object.fromEntries(image.headers), bytes: Array.from(new Uint8Array(await image.arrayBuffer())) }
+    })
+    assert.equal(ownerImage.status, 200)
+    assert.equal(ownerImage.headers['cache-control'], 'private, no-store')
+    assert.equal(ownerImage.headers['cross-origin-resource-policy'], 'same-origin')
+    assert.equal(ownerImage.headers['x-content-type-options'], 'nosniff')
+    assert.deepEqual(Buffer.from(ownerImage.bytes), portraitPng)
     const beforeInvalid = portraitRequests
-    assert.equal((await context.request.get(base + '/api/character-library/2147483648/portrait')).status(), 404)
+    assert.equal(await page.evaluate(() => fetch('/api/character-library/2147483648/portrait').then(response => response.status)), 404)
     assert.equal(portraitRequests, beforeInvalid)
     for (const id of [90, 91, 92, 93]) {
-      assert.equal((await context.request.get(base + '/api/character-library/' + id + '/portrait')).status(), 502)
+      assert.equal(await page.evaluate((id) => fetch('/api/character-library/' + id + '/portrait').then(response => response.status), id), 502)
     }
     assert.equal(redirectedRequests, 0)
     const portrait = page.locator('img[src="https://kindrobots.org/api/art/images/22533/file"]')
@@ -183,14 +198,20 @@ try {
       await privatePortrait.scrollIntoViewIfNeeded()
       await privatePortrait.evaluate((img) => img.decode())
       await page.evaluate(() => { document.body.dataset.sameDocumentFixture = 'yes' })
-      const swapped = await context.request.post(base + '/api/auth/login', { data: { username: other.username, password: 'fixture-only' } })
-      assert.ok(swapped.ok())
+      const swapped = await page.evaluate(async (username) => {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ username, password: 'fixture-only' }),
+        })
+        return response.status
+      }, other.username)
+      assert.equal(swapped, 200)
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.getByRole('heading', { name: 'Second account only' }).waitFor()
       assert.equal(await page.getByRole('heading', { name: 'Archive match' }).count(), 0)
       assert.equal(await page.locator('img[src*="demo.webp"], img[src="/api/character-library/3/portrait"]').count(), 0)
-      const logout = await context.request.post(base + '/api/auth/logout')
-      assert.ok(logout.ok())
+      const logout = await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }).then(response => response.status))
+      assert.equal(logout, 200)
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.getByRole('link', { name: 'Sign in to make a character' }).waitFor()
       assert.equal(await page.getByRole('heading', { name: 'Second account only' }).count(), 0)
