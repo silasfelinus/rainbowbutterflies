@@ -26,7 +26,7 @@ const CARD = {
   philosophies: 'Attention as love: looking at a thing properly is already a kindness; The golden mean: a string can be too tight as well as too loose',
   id: 7, kind: 'TEXT', name: 'Fixture Finch', imageUrl: null, bio: 'Tunes pianos for people who swear nothing is wrong with theirs.',
   inspirations: '', style: 'Warm and exact.', statement: 'I look for the one string that is off.', role: 'The kind critic.', isPublic: true, isMature: false,
-  loraCount: 0, madeBy: 'route-probe-fixture', mine: true, enabled: true, approved: true, schedules: [], siblings: [], canText: false,
+  loraCount: 0, madeBy: 'route-probe-fixture', mine: true, enabled: true, approved: true, schedules: [], canText: false,
 }
 
 // Neighbors for the gallery, one for each color a card can wear.

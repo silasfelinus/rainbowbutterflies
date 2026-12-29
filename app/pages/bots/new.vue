@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
+import { KIND_ROBOTS_CHARACTERS, NAME, characterHref, type BotDraft, type BotSettings } from '~~/utils/collectiveContract'
 import { loginHref, useFundraiserAuth } from '../../composables/useFundraisers'
 
 definePageMeta({ alias: ['/characters/new'] })
@@ -28,6 +28,7 @@ const WAYS = [
   { to: { path: '/characters', query: { choose: '1' } }, icon: '🃏', title: 'Pick ready-made', text: 'Copy one or more from the gallery and change what you like.' },
   { to: { query: { start: 'mix' } }, icon: '🎲', title: 'Random mix', text: 'Roll a character, keep the good parts, roll the rest again.' },
   { to: { query: { start: 'blank' } }, icon: '✨', title: 'From scratch', text: 'Every word of them is yours.' },
+  { to: KIND_ROBOTS_CHARACTERS, icon: '🤖', title: 'From Kind Robots', text: 'Bring over characters you made there, one or many at once.' },
 ]
 
 useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who writes, makes art and makes films.' })
@@ -39,7 +40,7 @@ useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who
     <BotMixer v-else-if="start === 'mix'" @use="use" />
     <BotMaker v-else-if="start === 'blank'" :draft="draft" @saved="saved" />
     <div v-else class="ways">
-      <NuxtLink v-for="way in WAYS" :key="way.title" class="way" :to="way.to" @click="fresh">
+      <NuxtLink v-for="way in WAYS" :key="way.title" class="way" :to="way.to" :target="typeof way.to === 'string' ? '_blank' : undefined" @click="fresh">
         <span aria-hidden="true">{{ way.icon }}</span>
         <strong>{{ way.title }}</strong>
         <small>{{ way.text }}</small>
@@ -53,6 +54,7 @@ useSeoMeta({ title: `Make a ${NAME.one}`, description: 'Make an AI character who
 .way { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 220px; padding: 24px; border-radius: 28px; background:linear-gradient(150deg, #ff7ab5, #ffb14a); color: var(--ink); text-align: center; box-shadow:0 8px 0 #d43a80; transition: transform 0.12s ease, box-shadow 0.12s ease; }
 .way:nth-child(2) { background:linear-gradient(150deg, #ffd83d, #7fe08a); box-shadow:0 8px 0 #c99a12; }
 .way:nth-child(3) { background:linear-gradient(150deg, #55cdf8, var(--line-strong)); box-shadow:0 8px 0 #2d94c0; }
+.way:nth-child(4) { background:linear-gradient(150deg, #c9a4ff, #ff9ecb); box-shadow:0 8px 0 #8a5fd0; }
 .way:hover { transform: translateY(3px); }
 .way:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .way span { font-size: 3.4rem; line-height: 1; }

@@ -59,8 +59,7 @@ const asLoaded = new Map(BOT_KINDS.map(({ kind }) => [kind as string, JSON.strin
 const filmAsLoaded = JSON.stringify(filmToSend())
 const touched = (kind: string) => JSON.stringify(craftToSend(kind)) !== asLoaded.get(kind)
 
-/** What they can do, what they are known for first. A character with separate
- * profiles leaves some of it to those. */
+/** What they can do, what they are known for first. */
 const can = computed(() => {
   const kinds = props.bot?.crafts.map((craft) => craft.kind) ?? BOT_KINDS.map((entry) => entry.kind as string)
   return [form.kind, ...kinds.filter((kind) => kind !== form.kind)]
@@ -190,7 +189,7 @@ async function save(work: boolean) {
             <b>Known as</b>
             <button v-for="entry in BOT_KINDS" :key="entry.kind" type="button" class="co-btn small" :class="{ primary: form.kind === entry.kind }" :aria-pressed="form.kind === entry.kind" @click="form.kind = entry.kind">{{ entry.icon }} {{ entry.one }}</button>
           </div>
-          <p v-if="bot?.character" class="co-note">{{ bot.name }} is a Kind Robots character. The name and portrait come from there.</p>
+          <p v-if="bot?.character" class="co-note">{{ bot.name }} is a Kind Robots character. The name and portrait come from there, and what they believe is the same in both places.</p>
           <label v-else class="co-field">Name<input v-model="form.name" type="text" required minlength="2" maxlength="60" /></label>
           <label class="co-field">Bio
             <textarea v-model="form.bio" required maxlength="1500" placeholder="A made-up life: who they are, what they love, what they can’t stand" />
