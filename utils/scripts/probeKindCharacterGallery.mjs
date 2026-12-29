@@ -193,7 +193,9 @@ try {
     await page.waitForFunction(() => document.querySelector('img[src="https://kindrobots.org/api/art/images/22533/file"]')?.naturalWidth > 0)
     await page.getByRole('checkbox', { name: 'Select First page' }).check()
     // A card opens the dossier at its own address; the tick stays behind it.
-    const place = await page.getByRole('link', { name: 'Second page' }).evaluate((link) => link.getBoundingClientRect().top)
+    await page.getByRole('link', { name: 'Second page' }).evaluate((link) => {
+      document.addEventListener('click', () => { window.placeAtClick = link.getBoundingClientRect().top }, { capture: true, once: true })
+    })
     await page.getByRole('link', { name: 'First page' }).click()
     await page.getByRole('heading', { name: 'Add First page to Rainbow?' }).waitFor()
     await page.getByRole('heading', { name: 'First page', level: 1 }).waitFor()
@@ -213,7 +215,8 @@ try {
     await page.goBack()
     await page.getByRole('checkbox', { name: 'Select First page' }).waitFor()
     assert.ok(await page.getByRole('checkbox', { name: 'Select First page' }).isChecked(), 'ticks are kept')
-    assert.ok(Math.abs(await page.getByRole('link', { name: 'Second page' }).evaluate((link) => link.getBoundingClientRect().top) - place) < 3, 'the gallery keeps its place')
+    const moved = await page.getByRole('link', { name: 'Second page' }).evaluate((link) => link.getBoundingClientRect().top - window.placeAtClick)
+    assert.ok(Math.abs(moved) < 3, `the gallery keeps its place, moved ${moved}px at ${width}px`)
     const raw = await page.evaluate(() => fetch('/api/character-library/3').then((response) => response.text()))
     assert.ok(!raw.includes('never sent'), 'only what the dossier shows leaves the server')
     assert.equal(await page.evaluate(() => fetch('/api/character-library/2147483648').then((response) => response.status)), 404)

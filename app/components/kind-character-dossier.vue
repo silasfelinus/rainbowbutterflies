@@ -158,8 +158,8 @@ onBeforeUnmount(() => request.abort())
 <style scoped>
 .kd { display: grid; gap: 14px; min-width: 0; outline: none; }
 .kd-top { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 28px; background: linear-gradient(150deg, var(--card-from), var(--card-to)); color: var(--card-ink); }
-.kd-face { display: grid; place-items: center; min-height: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 20px; background: var(--card-chip); font-size: 6rem; }
-.kd-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.kd-face { position: relative; display: grid; place-items: center; min-height: 26rem; overflow: hidden; border-radius: 20px; background: var(--card-chip); font-size: 6rem; }
+.kd-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .kd-words { display: grid; align-content: center; gap: 14px; min-width: 0; padding: clamp(14px, 2.4vw, 26px); border-radius: 20px; background: var(--card-body); }
 .kd-words p, .kd-words h2 { margin: 0; }
 .kd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -179,7 +179,9 @@ blockquote { margin: 0; font-size: clamp(1.02rem, 1.7vw, 1.25rem); font-weight: 
 .kd-stats dd { margin: 0; font-weight: 800; }
 @media (max-width: 720px) {
   .kd-top { grid-template-columns: 1fr; }
-  .kd-face { width: min(100%, 13rem); min-height: 0; aspect-ratio: 1; justify-self: center; font-size: 4.5rem; }
+  .kd-face { width: min(100%, 12rem); min-height: 0; aspect-ratio: 1; justify-self: center; font-size: 4.5rem; }
+  /* The question comes before the reading, so it shows without scrolling. */
+  .kd-ask { order: -1; }
   .kd-ask .co-btn { flex: 1 1 auto; }
 }
 </style>
