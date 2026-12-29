@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { secretVibes } from '../../server/data/secretVibes'
+import { VIBE_CLUE_IDS, secretVibeClues, secretVibeFromClue } from '../../server/utils/secretVibeClues'
 import { publicVibeAliases } from '../../server/data/publicVibeAliases'
 import { buildAliasIndex, matchSuggestion, tokenizeSuggestion } from '../../server/utils/secretVibeMatch'
 import { malariaVibes } from '../../app/data/malariaVibes'
@@ -185,6 +186,32 @@ for (const spec of secretVibes) {
   const match = matchSuggestion(spec.aliases[0]!, index)
   assert.equal(match?.slug, spec.slug, `${spec.slug}: its first alias finds ${match?.slug}`)
 }
+
+
+const seenClueSlugs = new Set<string>()
+for (const clueId of VIBE_CLUE_IDS) {
+  const clue = secretVibeClues(clueId)
+  assert.ok(clue && clue.clues.length, `empty clue ${clueId}`)
+  for (const { phrase, href, hint } of clue.clues) {
+    const url = new URL(href, 'https://rainbowbutterflies.org')
+    const slug = decodeURIComponent(url.pathname.slice('/malaria/'.length))
+    assert.equal(url.origin, 'https://rainbowbutterflies.org')
+    assert.equal(url.searchParams.get('clue'), clueId)
+    assert.ok(hint.trim())
+    assert.ok(!seenClueSlugs.has(slug), `duplicated clue for ${slug}`)
+    seenClueSlugs.add(slug)
+    assert.equal(secretVibeFromClue(slug, clueId)?.slug, slug)
+    const wrongGroup = VIBE_CLUE_IDS.find((other) => clueId !== other)
+    assert.equal(secretVibeFromClue(slug, wrongGroup), null)
+    const screened = screenPitchIdea(phrase)
+    assert.ok(screened.ok && !screened.flagged, `clue '${phrase}' cannot be entered`)
+    expect(screened.text, 'secret', slug)
+  }
+}
+assert.deepEqual([...seenClueSlugs].sort(), [...seenSlugs].sort())
+assert.equal(secretVibeClues('not-a-clue'), null)
+assert.equal(secretVibeClues(['sticky-note']), null)
+assert.equal(secretVibeFromClue('not-built', 'sticky-note'), null)
 
 // Screening happens before matching.
 assert.equal(screenPitchIdea('see http://example.com').ok, false)
