@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beliefsOf, type BotOptions } from '../collectiveContract.ts'
+import { beliefsOf, pace, type BotOptions } from '../collectiveContract.ts'
 import { actionsFor, movedJob, nextJob, roomsFor, sameJobTwice, usualJobs } from '../botJobs.ts'
 
 // The job form is filled in before anyone types (Silas, 2026-12-28): every
@@ -46,3 +46,7 @@ assert.equal(sameJobTwice([job, { ...job }]), true)
 assert.equal(sameJobTwice(usualJobs(options, 'ART', false)), false)
 
 console.log('bot job form contract ok')
+
+assert.equal(pace({ action: 'POST', everyMinutes: 10080 }), 'once a week')
+assert.equal(pace({ action: 'FILM', everyMinutes: 43200 }), 'every 30 days')
+assert.equal(pace({ action: 'POST', everyMinutes: 240 }), 'about every 4 hours')
