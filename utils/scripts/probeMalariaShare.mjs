@@ -6,6 +6,7 @@ import { createServer } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import { malariaVibes } from '../../app/data/malariaVibes.ts'
+import { MALARIA_STAGES } from '../malariaProgressRules.ts'
 
 const reserve = createServer().listen(0, '127.0.0.1')
 await once(reserve, 'listening')
@@ -29,16 +30,26 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   await page.goto(base + '/malaria/sarcastic')
   const hashes = new Set()
-  for (const vibe of malariaVibes) {
+  const cards = [
+    ...malariaVibes,
+    ...MALARIA_STAGES.slice(1).flat().map(slug => ({ slug, later: true })),
+  ]
+  assert.equal(cards.length, 120)
+  for (const vibe of cards) {
     const route = base + '/malaria/' + vibe.slug
     const html = await fetch(route, crawler)
     assert.equal(html.status, 200)
     const body = await html.text()
-    const expectedImage = base + '/share/against-malaria/' + vibe.slug + '.jpg'
+    const expectedImage = base + '/share/against-malaria/' + (vibe.later ? 'v1/' : '') + vibe.slug + '.jpg'
     assert.ok(body.includes('<meta property="og:image" content="' + expectedImage + '">'), vibe.slug)
     assert.match(body, /<meta name="twitter:card" content="summary_large_image">/)
     if (vibe.slug === 'sarcastic') {
       assert.match(body, /<meta property="og:title" content="Against Malaria, but make it sarcastic \u{1f644}">/u)
+    }
+    if (vibe.slug === 'western' || vibe.slug === 'fine-dining') {
+      const title = vibe.slug === 'western' ? 'wild west' : 'fine dining'
+      assert.ok(body.includes('<meta property="og:title" content="Against Malaria, but make it ' + title + ' '), vibe.slug)
+      assert.ok(body.includes('<link rel="canonical" href="' + route + '">'), vibe.slug)
     }
     const image = await fetch(expectedImage, crawler)
     assert.equal(image.status, 200)
@@ -54,7 +65,8 @@ try {
     }, expectedImage)
     assert.deepEqual(dimensions, [1200, 630])
   }
-  assert.equal(hashes.size, malariaVibes.length)
+  assert.equal(hashes.size, cards.length)
+  assert.equal((await fetch(base + "/share/against-malaria/v1/club-invitation.jpg", crawler)).status, 404)
   const unmatched = await fetch(base + '/share/against-malaria/not-a-pitch.jpg', crawler)
   assert.equal(unmatched.status, 404)
   await page.getByTestId('malaria-share').click()

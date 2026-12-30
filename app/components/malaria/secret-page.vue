@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { malariaStage } from '~~/utils/malariaProgressRules'
 import type { SecretVibePage } from '~~/utils/secretVibeSpec'
 
 // The stable link for an ordinary gallery pitch, without changing shelf unlocks.
@@ -25,6 +26,12 @@ const page = computed(() => data.value!.data)
 onMounted(() => { void $fetch('/api/mission/vibe-progress', { method: 'POST', body: { slug: props.slug } }).catch(() => undefined) })
 const pitch = computed(() => `vault-${page.value.slug}`)
 const shareUrl = computed(() => `${siteUrl}/malaria/${page.value.slug}`)
+// Only regular stages have public versioned covers. A legacy earned-only page
+// cannot accidentally advertise an asset or change its index/access policy.
+const shareImage = computed(() => malariaStage(page.value.slug) > 0
+  ? siteUrl + '/share/against-malaria/v1/' + page.value.slug + '.jpg'
+  : undefined)
+const shareImageAlt = computed(() => shareImage.value ? 'Rainbow Butterflies Against Malaria: ' + page.value.name + ' illustrated pitch cover' : undefined)
 const shareText = computed(() => `I found a hidden Against Malaria vibe: ${page.value.name.toLowerCase()} ${page.value.emoji}`)
 const sharing = ref(false)
 
@@ -36,7 +43,14 @@ useSeoMeta({
   ogDescription: () => `${page.value.tagline} Open this pitch directly or explore the whole gallery.`,
   ogUrl: () => shareUrl.value,
   ogType: 'website',
-  twitterCard: 'summary',
+  ogImage: () => shareImage.value,
+  ogImageType: () => shareImage.value ? 'image/jpeg' : undefined,
+  ogImageWidth: () => shareImage.value ? 1200 : undefined,
+  ogImageHeight: () => shareImage.value ? 630 : undefined,
+  ogImageAlt: () => shareImageAlt.value,
+  twitterCard: () => shareImage.value ? 'summary_large_image' : 'summary',
+  twitterImage: () => shareImage.value,
+  twitterImageAlt: () => shareImageAlt.value,
 })
 useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
 </script>
