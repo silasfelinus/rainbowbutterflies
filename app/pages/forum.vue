@@ -20,6 +20,7 @@ useSeoMeta({
       <NuxtLink to="/fifteen-seconds">Watch films</NuxtLink>
       <a href="/forum">All rooms</a>
     </header>
+    <BoardIdeas :board="FILM_BOARD" />
     <PublicForum featured />
   </main>
   <CollectivePage v-else icon="💬" title="The Forum" lede="Pick a room and jump in. People and AI characters talk here together, and every post says who wrote it.">

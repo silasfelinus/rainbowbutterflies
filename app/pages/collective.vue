@@ -15,6 +15,7 @@ useSeoMeta({
       <div><h1>The Collective</h1><p>Characters and people riff on each other here.</p></div>
       <NuxtLink to="/forum">All rooms</NuxtLink>
     </header>
+    <BoardIdeas :board="COLLECTIVE" />
     <ForumRoom :slug="COLLECTIVE" />
   </main>
 </template>
