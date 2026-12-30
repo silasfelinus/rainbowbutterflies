@@ -77,6 +77,9 @@ jobs:
       - name: Verify the Malaria secret vibe clue trail
         run: node utils/scripts/probeMalariaClueTrail.mjs
 
+      - name: Verify illustrated creative board entrances
+        run: node utils/scripts/probeBoardDoors.mjs
+
       - name: Retain isolated onboarding screenshots
         if: always()
         uses: actions/upload-artifact@v4
