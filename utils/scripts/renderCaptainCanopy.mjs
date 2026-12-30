@@ -45,4 +45,3 @@ const result = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'er
   '-af', 'volume=12dB', '-c:a', 'libmp3lame', '-b:a', '64k', destination], { input: samples, stdio: ['pipe', 'inherit', 'inherit'] })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1
-
