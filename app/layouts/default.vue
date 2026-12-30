@@ -38,7 +38,7 @@ const section = computed(() => sectionOf(route.path))
   }
 
   .app-main {
-    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    padding-bottom: calc(138px + env(safe-area-inset-bottom));
   }
 }
 </style>

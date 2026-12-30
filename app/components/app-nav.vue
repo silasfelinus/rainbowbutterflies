@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import collectiveDoor from '~~/assets/collective-door.svg'
+import filmDoor from '~~/assets/five-seconds-door.svg'
 import logoUrl from '~~/assets/logo.png'
 import { MENU, sectionOf, type SiteSection } from '~~/utils/siteSections'
 
@@ -70,6 +72,14 @@ const items = computed(() =>
           </svg>
         </span>
         <span class="rail-label">{{ item.label }}</span>
+      </a>
+    </nav>
+    <nav class="board-doors" aria-label="Creative forums">
+      <a href="/collective" :aria-current="route.path === '/collective' ? 'page' : undefined">
+        <img :src="collectiveDoor" width="120" height="80" alt="" /><span>Collective</span>
+      </a>
+      <a href="/forum?board=fifteen-seconds" :aria-current="route.path === '/forum' && route.query.board === 'fifteen-seconds' ? 'page' : undefined">
+        <img :src="filmDoor" width="120" height="80" alt="" /><span>Five Seconds</span>
       </a>
     </nav>
   </aside>
@@ -204,6 +214,17 @@ const items = computed(() =>
   }
 }
 
+.board-doors { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto; }
+.board-doors a { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:4px;border-radius:12px;color:#26153a;background:#fff6;font-size:.77rem;font-weight:850;text-align:center;line-height:1.1; }
+.board-doors img { display:block;width:100%;height:auto;max-width:72px;border-radius:8px; }
+.board-doors a[aria-current=page] { box-shadow:inset 0 0 0 2px #2f1a4b;background:#fff; }
+.board-doors a:focus-visible { outline:3px solid #2f1a4b;outline-offset:2px; }
+@media (min-width:721px) and (max-width:1100px) { .board-doors {grid-template-columns:1fr} }
+@media (max-width:720px) {
+  .app-rail .board-doors { display:flex;position:absolute;bottom:100%;left:6px;gap:4px;padding:3px;border-radius:12px 12px 0 0;background:#fff;box-shadow:0 -3px 12px #3e245924; }
+  .board-doors a { flex-direction:row;min-height:44px;gap:5px;font-size:.73rem;padding-right:7px; }
+  .board-doors img { width:37px; }
+}
 /* Phone: the same six as a tab bar. */
 @media (max-width: 720px) {
   .phone-bar {

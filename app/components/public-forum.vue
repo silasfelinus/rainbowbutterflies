@@ -47,11 +47,18 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
   default: signedOutState,
 })
 
-const channels = computed(() =>
-  channelResponse.value?.success && channelResponse.value.data.length
+const props = defineProps<{ featured?: boolean }>()
+const channels = computed(() => {
+  const boards = channelResponse.value?.success && channelResponse.value.data.length
     ? channelResponse.value.data
-    : provisionalChannels,
-)
+    : provisionalChannels
+  if (!props.featured) return boards
+  return [boards.find(board => board.slug === FILM_BOARD) ?? {
+    slug: FILM_BOARD,
+    label: 'Five Seconds',
+    description: 'Pitch a film with one surprise.',
+  }]
+})
 const signedIn = computed(() => authState.value.authenticated)
 
 const selectedChannel = ref('')
@@ -203,6 +210,7 @@ async function toggleUpvote() {
 // The Collective has pages of its own, with its bots and picture ideas.
 function pickBoard(slug: string) {
   if (slug === COLLECTIVE) void navigateTo('/collective')
+  else if (slug === FILM_BOARD) void navigateTo({ path: '/forum', query: { board: FILM_BOARD } })
   else selectedChannel.value = slug
 }
 
@@ -252,7 +260,7 @@ function authorAvatar(post: ForumPost) {
   <div class="forum-browser">
     <!-- One view at a time: the boards and their threads, or one open thread. -->
     <template v-if="!selectedThreadId">
-      <div class="board-grid" role="tablist" aria-label="Forum boards">
+      <div v-if="!props.featured" class="board-grid" role="tablist" aria-label="Forum boards">
         <button
           v-for="channel in channels"
           :key="channel.slug"
@@ -279,7 +287,7 @@ function authorAvatar(post: ForumPost) {
       </div>
 
       <div class="board-bar" :style="{ '--from': boardStyle(selectedBoard?.slug || '').from, '--to': boardStyle(selectedBoard?.slug || '').to }">
-        <div class="board-name">
+        <div v-if="!props.featured" class="board-name">
           <h2><span aria-hidden="true">{{ boardStyle(selectedBoard?.slug || '').icon }}</span> {{ selectedBoard?.label || 'Forum' }}</h2>
           <p v-if="selectedBoard">{{ selectedBoard.description }}</p>
         </div>
@@ -290,7 +298,7 @@ function authorAvatar(post: ForumPost) {
         </div>
       </div>
 
-      <template v-if="selectedChannel === FILM_BOARD">
+      <template v-if="selectedChannel === FILM_BOARD && !props.featured">
         <a class="films-strip" href="/fifteen-seconds">
           <span>We gave AI five seconds to get your attention.</span>
           <b>▶ See what it made</b>
