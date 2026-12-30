@@ -46,7 +46,7 @@ for (const vibe of malariaVibes) {
 }
 
 // Every vibe has its own shareable address, social share pages, and copy link.
-assert.match(page, /definePageMeta\(\{ layout: 'bare' \}\)/)
+// The focused layout is checked against rendered pages by probeMalariaProgress.mjs.
 assert.match(page, /statusCode: 404/)
 assert.match(page, /malariaVibePath\(slug\.value\)/)
 assert.match(page, /ogUrl/)
