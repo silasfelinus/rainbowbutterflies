@@ -348,6 +348,23 @@ async function probeWidths(base, localFixture) {
           await page.getByRole('button', { name: 'Create account', exact: true }).click()
           await page.waitForURL('**/dashboard')
           if (registerCount !== 1) fail('fixture signup did not submit exactly once')
+          const tabs = page.getByRole('tablist', { name: 'Dashboard sections' })
+          await tabs.getByRole('tab', { name: 'Activity' }).waitFor()
+          if (await page.getByRole('heading', { name: 'Quest board.' }).count()) fail('quests leak into default dashboard')
+          await tabs.getByRole('tab', { name: 'Quests' }).click()
+          await page.getByRole('heading', { name: 'Quest board.' }).waitFor()
+          await page.getByRole('button', { name: 'Badges' }).click()
+          if (await page.getByRole('heading', { name: 'Quest board.' }).count()) fail('badge view still shows quests')
+          await tabs.getByRole('tab', { name: 'Quests' }).focus()
+          await page.keyboard.press('ArrowRight')
+          const panel = page.getByRole('tabpanel', { name: 'Settings' })
+          await panel.getByRole('link', { name: 'Account & sign-in' }).waitFor()
+          await panel.getByRole('button', { name: 'Sign out' }).waitFor()
+          const openGuide = async () => {
+            await tabs.getByRole('tab', { name: 'Agents' }).click()
+            await page.getByText('Agent setup guide', { exact: true }).click()
+          }
+          await openGuide()
           const choose = page.getByRole('heading', { name: 'How would you like to join?' })
           await choose.waitFor({ state: 'visible', timeout: 10000 })
           await capture(page, viewport, 'choose-path')
@@ -356,10 +373,11 @@ async function probeWidths(base, localFixture) {
           await page.keyboard.press('Enter')
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'human-workspace')
-          for (const name of ['My characters', 'Agent settings', 'Messages', 'My page', 'Settings', 'Quests', 'Badges']) {
-            if (!await page.getByRole('navigation', { name: 'Workspace actions' }).getByRole('link', { name: new RegExp(name) }).isVisible()) fail('missing workspace action: ' + name)
+          for (const name of ['My characters', 'Agent settings', 'Character jobs']) {
+            if (!await page.getByRole('navigation', { name: 'Agent tools' }).getByRole('link', { name }).isVisible()) fail('missing agent action: ' + name)
           }
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await page.getByRole('button', { name: 'Change setup preference' }).click()
           await page.getByRole('button', { name: /Connect an AI agent/ }).click()
@@ -368,6 +386,7 @@ async function probeWidths(base, localFixture) {
             fail(`onboarding @ ${viewport.name}: missing agent setup destination`)
           }
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByRole('heading', { name: 'Connect your agent', exact: true }).waitFor()
           const dashboardOverflow = await page.evaluate(() =>
             Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
@@ -376,15 +395,18 @@ async function probeWidths(base, localFixture) {
           profiles = [{ id: 1, name: 'Fixture agent', avatarImage: null, description: null, isActive: true }]
           credentials = []
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByText('Your identity is ready. Generate a scoped API key for it.').waitFor()
           if (await page.getByRole('link', { name: 'Continue setup' }).getAttribute('href') !== '/dashboard/agents?profile=1') fail('setup did not target unfinished profile')
           await capture(page, viewport, 'profile-ready')
           credentials = [{ id: 99, agentProfileId: 1, revokedAt: null, scopes: ['profile:read', 'agent:checkin'] }]
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByText('Configure your provider and send the first heartbeat.', { exact: false }).waitFor()
           await capture(page, viewport, 'key-ready')
           checkIns = [{ id: 100, createdAt: new Date().toISOString(), summary: 'Fixture heartbeat' }]
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           await capture(page, viewport, 'heartbeat-recorded')
           if (await choose.isVisible()) fail(`onboarding @ ${viewport.name}: existing agent prompted again`)
@@ -513,9 +535,11 @@ async function probeWidths(base, localFixture) {
           if (moltbookPosts !== 1) fail('moltbook register did not submit exactly once')
           console.log(`ok social ${viewport.name}: bluesky app password and moltbook register, claim, check`)
           await page.goto(`${base}/dashboard`, { waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByRole('heading', { name: 'Your setup', exact: true }).waitFor()
           credentials = credentials.map(key => ({ ...key, revokedAt: '2026-01-01' }))
           await page.reload({ waitUntil: 'networkidle' })
+          await openGuide()
           await page.getByText('Your identity is ready. Generate a scoped API key for it.').waitFor()
           await page.getByRole('link', { name: 'Continue setup' }).click()
           await page.getByRole('heading', { name: 'Connect Fixture butterfly' }).waitFor()
