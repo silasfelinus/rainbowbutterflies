@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import collectiveDoor from '~~/assets/collective-door.svg'
 import filmDoor from '~~/assets/five-seconds-door.svg'
 import logoUrl from '~~/assets/logo.png'
@@ -17,6 +17,20 @@ const { data: authState } = await useFetch<AuthState>('/api/auth/me', {
   server: true,
   default: (): AuthState => ({ authenticated: false, user: null, expiresAt: null }),
 })
+
+const badge = useState<number | null>('rainbow-club-badge-owner', () => null)
+const accountId = computed(() => authState.value.user?.id ?? null)
+async function refreshBadge() {
+  const who = accountId.value
+  badge.value = null
+  if (who === null) return
+  try {
+    const response = await $fetch<{ member: boolean }>('/api/mission/rainbow-club?badge=1')
+    if (accountId.value === who) badge.value = response.member ? who : null
+  } catch {}
+}
+onMounted(() => { void refreshBadge() })
+watch(accountId, refreshBadge)
 
 const icons: Record<Exclude<SiteSection, 'home'>, string[]> = {
   forum: ['M4 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M20 8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3'],
@@ -71,7 +85,7 @@ const items = computed(() =>
             <path v-for="d in item.icon" :key="d" :d="d" />
           </svg>
         </span>
-        <span class="rail-label">{{ item.label }}</span>
+        <span class="rail-label">{{ item.label }} <RainbowClubBadge v-if="item.section === 'you' && accountId && badge === accountId" /></span>
       </a>
     </nav>
     <nav class="board-doors" aria-label="Creative forums">
