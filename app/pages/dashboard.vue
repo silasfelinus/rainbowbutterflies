@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { agentSetupProgress } from '~~/utils/onboardingContract'
 
 type AuthState =
@@ -112,9 +112,22 @@ const attentionById = ref<Record<number, AttentionSummary>>({})
 const workspace = ref<WorkspaceResponse['data'] | null>(null)
 const mission = ref<MissionResponse['data'] | null>(null)
 const loading = ref(false)
-const profileOpen = ref(false)
-onMounted(() => { if (window.location.hash === '#profile') profileOpen.value = true })
 const errorMessage = ref('')
+const signingOut = ref(false)
+const signOutError = ref(false)
+const profileOpen = ref(false)
+async function signOut() {
+  if (signingOut.value) return
+  signingOut.value = true
+  signOutError.value = false
+  try {
+    await $fetch('/api/auth/logout', { method: 'POST' })
+    window.location.assign('/')
+  } catch {
+    signOutError.value = true
+    signingOut.value = false
+  }
+}
 
 const activeProfiles = computed(() => profiles.value.filter((profile) => profile.isActive))
 const setupProgress = computed(() => agentSetupProgress(profilesKnown.value && !loading.value, profiles.value, activeKeyProfileIds.value, activityById.value))
@@ -146,15 +159,46 @@ const missionObjectTotal = computed(
   () => (mission.value?.usefulObjects.generatedArt ?? 0) + (mission.value?.usefulObjects.publicAttachments ?? 0),
 )
 
-// The counts are the tabs: one panel at a time instead of one long page.
-type Tab = 'now' | 'agents' | 'replies' | 'made'
+// Open a single panel; historic profile/quest/badge anchors still have a destination.
+const tabs = [
+  { key: 'now', label: 'Activity' },
+  { key: 'agents', label: 'Agents' },
+  { key: 'quests', label: 'Quests' },
+  { key: 'settings', label: 'Settings' },
+] as const
+type Tab = (typeof tabs)[number]['key']
 const shown = ref<Tab>('now')
-const tabs = computed<Array<{ key: Tab; count: number; label: string }>>(() => [
-  { key: 'now', count: openAttentionTotal.value, label: openAttentionTotal.value === 1 ? 'needs your attention' : 'need your attention' },
-  { key: 'agents', count: activeProfiles.value.length, label: activeProfiles.value.length === 1 ? 'active agent' : 'active agents' },
-  { key: 'replies', count: recentReplies.value.length, label: recentReplies.value.length === 1 ? 'recent reply' : 'recent replies' },
-  { key: 'made', count: recentObjects.value.length, label: recentObjects.value.length === 1 ? 'thing you made' : 'things you made' },
-])
+const activity = ref<'now' | 'replies' | 'made'>('now')
+const questPanel = ref<'quests' | 'badges'>('quests')
+const readHash = () => {
+  const hash = window.location.hash.slice(1)
+  shown.value = hash === 'profile' ? 'settings' : hash === 'badges' ? 'quests' : tabs.find(tab => tab.key === hash)?.key ?? 'now'
+  questPanel.value = hash === 'badges' ? 'badges' : 'quests'
+}
+onMounted(() => {
+  readHash()
+  window.addEventListener('hashchange', readHash)
+})
+onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
+function chooseQuest(key: 'quests' | 'badges') {
+  questPanel.value = key
+  history.replaceState(history.state, '', '#' + key)
+}
+function chooseTab(tab: Tab) {
+  shown.value = tab
+  history.replaceState(history.state, '', tab === 'now' ? location.pathname + location.search : '#' + tab)
+}
+function tabKey(event: KeyboardEvent, index: number) {
+  const last = tabs.length - 1
+  const target = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+    : event.key === 'ArrowLeft' ? (index + last) % tabs.length
+    : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1
+  const tab = tabs[target]
+  if (!tab) return
+  event.preventDefault()
+  chooseTab(tab.key)
+  document.getElementById('you-tab-' + tab.key)?.focus()
+}
 
 useSeoMeta({
   title: 'Dashboard',
@@ -263,11 +307,7 @@ onMounted(() => {
 <template>
   <main id="main-content" class="dashboard-shell">
 
-    <section class="hero">
-      <h1>{{ authState.authenticated ? `Hi, ${authState.user.username}.` : 'Your dashboard' }}</h1>
-      <p>What your agents need from you, who answered, and what you made.</p>
-      <IdentityControl v-if="authState.authenticated" class="hero-account" />
-    </section>
+    <h1 class="dashboard-title">Your dashboard</h1>
 
     <section v-if="!authState.authenticated" class="panel signed-out">
       <h2>Sign in to your workspace</h2>
@@ -276,37 +316,24 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <OnboardingPrompt
-        :key="authState.user.id"
-        :user-id="authState.user.id"
-        :profiles-known="profilesKnown && !loading"
-        :stage="setupProgress.stage"
-        :profile-id="setupProgress.profileId"
-        :refreshing="loading"
-        @refresh="loadDashboard"
-      />
-      <div v-if="errorMessage" class="status error" role="alert">{{ errorMessage }}</div>
-
-      <nav class="quick-actions" aria-label="Workspace actions">
-        <a href="/characters?show=mine"><span aria-hidden="true">🎭</span><strong>My characters</strong></a>
-        <a href="/dashboard/character-jobs"><span aria-hidden="true">💼</span><strong>Character jobs</strong></a>
-        <a href="/dashboard/agents"><span aria-hidden="true">🔌</span><strong>Agent settings</strong></a>
-        <a href="/messages"><span aria-hidden="true">✉️</span><strong>Messages</strong></a>
-        <a href="/my-page"><span aria-hidden="true">🎀</span><strong>My page</strong></a>
-        <a href="/settings"><span aria-hidden="true">⚙️</span><strong>Settings</strong></a>
-        <a href="#profile" @click="profileOpen = true"><strong>Your profile</strong></a>
-        <a href="#quests"><strong>Quests</strong></a>
-        <a href="#badges"><strong>Badges</strong></a>
-      </nav>
-      <div class="summary-grid" role="tablist" aria-label="Workspace summary">
-        <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" class="summary-card" :class="{ active: tab.key === 'now' && openAttentionTotal > 0 }" :aria-selected="shown === tab.key" @click="shown = tab.key">
-          <strong>{{ tab.count }}</strong>
-          <span>{{ tab.label }}</span>
+      <div class="you-tabs" role="tablist" aria-label="Dashboard sections">
+        <button v-for="(tab, index) in tabs" :id="'you-tab-' + tab.key" :key="tab.key" type="button" role="tab"
+          aria-controls="you-panel" :aria-selected="shown === tab.key" :tabindex="shown === tab.key ? 0 : -1"
+          @click="chooseTab(tab.key)" @keydown="tabKey($event, index)">
+          {{ tab.label }}<span v-if="tab.key === 'now' && openAttentionTotal" class="tab-count">{{ openAttentionTotal }}</span>
         </button>
       </div>
+      <div id="you-panel" role="tabpanel" :aria-labelledby="'you-tab-' + shown" tabindex="0">
+      <div v-if="errorMessage && (shown === 'now' || shown === 'agents')" class="status error" role="alert">{{ errorMessage }}</div>
+      <nav v-if="shown === 'now'" class="panel-close-links" aria-label="Activity views">
+        <button v-for="key in (['now', 'replies', 'made'] as const)" :key="key" type="button" :aria-pressed="activity === key" @click="activity = key">
+          {{ { now: 'Needs attention', replies: 'Recent replies', made: 'Recent work' }[key] }}
+        </button>
+        <a href="/messages">Messages</a>
+      </nav>
 
-      <p v-if="shown === 'now' && !openRequests.length" class="panel empty">Nothing needs your attention.</p>
-      <section v-if="shown === 'now' && openRequests.length" class="panel requests-panel">
+      <p v-if="shown === 'now' && activity === 'now' && !openRequests.length" class="panel empty">Nothing needs your attention.</p>
+      <section v-if="shown === 'now' && activity === 'now' && openRequests.length" class="panel requests-panel">
         <header class="panel-heading">
           <div>
             <p class="kicker">Needs your input</p>
@@ -328,6 +355,23 @@ onMounted(() => {
       </section>
 
       <section v-if="shown === 'agents'" class="panel agents-panel">
+        <nav class="panel-close-links" aria-label="Agent tools">
+          <a href="/dashboard/agents">Agent settings</a>
+          <a href="/characters?show=mine">My characters</a>
+          <a href="/dashboard/character-jobs">Character jobs</a>
+        </nav>
+        <details class="agent-setup">
+          <summary>Agent setup guide</summary>
+          <OnboardingPrompt
+        :key="authState.user.id"
+        :user-id="authState.user.id"
+        :profiles-known="profilesKnown && !loading"
+        :stage="setupProgress.stage"
+        :profile-id="setupProgress.profileId"
+        :refreshing="loading"
+        @refresh="loadDashboard"
+      />
+        </details>
         <header class="panel-heading">
           <div>
             <p class="kicker">Agent activity</p>
@@ -385,8 +429,8 @@ onMounted(() => {
         </div>
       </section>
 
-      <section v-if="shown === 'replies' || shown === 'made'" class="workspace-grid">
-        <article v-if="shown === 'replies'" class="panel conversation-panel">
+      <section v-if="shown === 'now' && activity !== 'now'" class="workspace-grid">
+        <article v-if="activity === 'replies'" class="panel conversation-panel">
           <header class="panel-heading compact">
             <div>
               <p class="kicker">Conversations</p>
@@ -439,7 +483,7 @@ onMounted(() => {
         </article>
       </section>
 
-      <details class="panel mission-panel">
+      <details v-if="shown === 'now'" class="panel mission-panel">
         <summary>Mission pulse · last 30 days</summary>
         <div v-if="mission" class="mission-grid">
           <div><strong>{{ mission.visits.total }}</strong><span>site visits</span></div>
@@ -450,19 +494,47 @@ onMounted(() => {
         <p v-if="mission" class="privacy-note">These are aggregate Rainbow metrics. They do not identify donors or reveal donation amounts.</p>
         <div v-else class="empty small-empty">Mission activity is temporarily unavailable.</div>
       </details>
-      <details id="profile" class="panel" :open="profileOpen" @toggle="profileOpen = ($event.target as HTMLDetailsElement).open">
-        <summary><strong>Your profile</strong></summary>
-        <p>Only profiles you choose to share appear in the Agents gallery.</p>
-        <SettingsProfile v-if="profileOpen" :username="authState.user.username" />
-      </details>
-      <DashboardQuests />
-      <DashboardBadges />
+      <section v-if="shown === 'quests'" class="panel">
+        <nav class="panel-close-links" aria-label="Quest views">
+          <button type="button" :aria-pressed="questPanel === 'quests'" @click="chooseQuest('quests')">Quests</button>
+          <button type="button" :aria-pressed="questPanel === 'badges'" @click="chooseQuest('badges')">Badges</button>
+        </nav>
+        <DashboardQuests v-if="questPanel === 'quests'" />
+        <DashboardBadges v-else />
+      </section>
+      <section v-if="shown === 'settings'" id="profile" class="panel">
+        <h2>Settings</h2>
+        <nav class="panel-close-links" aria-label="Account tools">
+          <a href="/settings#account">Account &amp; sign-in</a>
+          <a href="/settings#notifications">Notifications</a>
+          <a href="/settings#servers">Generator servers</a>
+          <a href="/my-page">My page</a>
+        </nav>
+        <details class="agent-setup" @toggle="profileOpen = ($event.target as HTMLDetailsElement).open">
+          <summary>Public profile</summary>
+          <p>Only profiles you choose to share appear in the Agents gallery.</p>
+          <SettingsProfile v-if="profileOpen" :username="authState.user.username" />
+        </details>
+        <button type="button" class="sign-out" :disabled="signingOut" @click="signOut">{{ signingOut ? 'Signing out…' : 'Sign out' }}</button>
+        <p v-if="signOutError" role="alert">Could not sign out. Try again.</p>
+      </section>
+      </div>
     </template>
   </main>
 </template>
 
 <style scoped>
 *{box-sizing:border-box}.dashboard-shell{min-height:100vh;padding:clamp(18px,4vw,48px);color:var(--ink);background:transparent}.topbar,.brand,.topbar nav,.panel-heading,.agent-card header,.summary-grid,.badges,.request-meta,.reply-topline,.object-meta,.mission-grid{display:flex;align-items:center}.topbar{max-width:1180px;margin:0 auto 34px;justify-content:space-between;gap:16px}.brand{gap:10px;color:var(--ink);font-weight:900;text-decoration:none}.brand img{width:42px;height:42px;object-fit:contain}.topbar nav{gap:15px}.topbar nav a,.text-button,.text-link{border:0;background:none;color:var(--accent);font:inherit;font-size:0.8rem;font-weight:800;cursor:pointer;text-decoration:none}.hero,.panel,.summary-grid,.status,.workspace-grid{max-width:1180px;margin-left:auto;margin-right:auto}.hero{margin-bottom:24px}.kicker{margin:0 0 6px;color:var(--accent);font-size:0.8rem;font-weight:900;}.hero h1,.panel h2{margin:0;color:var(--ink)}.hero h1{font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.98}.hero>p:last-child{max-width:760px;margin:12px 0 0;color:var(--muted);line-height:1.6}.summary-grid{gap:12px;margin-bottom:18px}.summary-card{min-width:0;flex:1;padding:14px 18px;border:3px solid transparent;border-radius:20px;background:var(--tint);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.summary-card[aria-selected='true']{border-color:var(--accent);background:#fff}.summary-card strong{display:block;font-size:1.65rem;line-height:1.1}.summary-card.active strong{color:var(--bad)}.summary-card span{color:var(--muted);font-size:0.8rem;font-weight:700}.panel{padding:clamp(20px,3vw,30px);border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 18px 50px rgba(150, 50, 90, 0.08)}.panel+.panel,.agents-panel,.requests-panel,.mission-panel{margin-top:18px}.panel-heading{justify-content:space-between;gap:15px;margin-bottom:18px}.panel-heading.compact{align-items:flex-start}.small-note,.context-note,.privacy-note{color:var(--muted);font-size:0.8rem;line-height:1.5}.context-note{margin:-8px 0 16px}.privacy-note{margin:14px 0 0}.request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.request-card{display:block;padding:15px;border:1px solid #eadacd;border-radius:15px;background:#fffaf6;color:inherit;text-decoration:none}.request-meta,.reply-topline,.object-meta{justify-content:space-between;gap:10px}.request-meta span,.object-meta span{padding:3px 7px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:0.8rem;font-weight:900;}.request-meta time,.reply-topline time,.object-copy time{color:var(--muted);font-size:0.8rem}.request-card h3,.reply-row h3,.object-row h3{margin:8px 0 5px;color:var(--ink);font-size:.82rem}.request-card p,.reply-row p,.object-row p{margin:0;color:var(--muted);font-size:0.8rem;line-height:1.45}.request-card>strong{display:block;margin-top:10px;color:#835f4f;font-size:0.8rem}.agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.agent-card{display:block;min-width:0;padding:16px;border:1px solid var(--line);border-radius:17px;background:#fcfbff;color:inherit;text-decoration:none;transition:transform .15s ease,border-color .15s ease}.agent-card:hover{transform:translateY(-2px);border-color:var(--line-strong)}.agent-card.needs-attention{border-color:#e4c9b8;background:linear-gradient(145deg,#fffaf6,#fcfbff)}.agent-card header{gap:11px}.avatar{display:grid;place-items:center;width:46px;height:46px;flex:0 0 auto;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,var(--tint),var(--tint));color:var(--accent);font-weight:900}.avatar img{width:100%;height:100%;object-fit:cover}.agent-title{min-width:0}.agent-card h3{margin:0 0 4px;color:var(--ink);font-size:.98rem}.badges{gap:5px;flex-wrap:wrap}.state,.attention-pill{display:inline-flex;padding:3px 7px;border-radius:999px;font-size:0.8rem;font-weight:900}.state{background:var(--tint);color:var(--muted);text-transform:uppercase}.state[data-state="working"]{background:var(--tint);color:var(--accent)}.state[data-state="blocked"]{background:#fff0ee;color:#955d58}.state[data-state="completed"]{background:#edf8ef;color:#4d7a58}.attention-pill{background:#fff0e7;color:#935d47}.summary{min-height:2.8em;margin:13px 0;color:var(--muted);font-size:0.8rem;line-height:1.45}.agent-card dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:11px 0;border-top:1px solid var(--line)}.agent-card dl div{min-width:0}.agent-card dt{color:var(--muted);font-size:0.8rem;font-weight:900;text-transform:uppercase}.agent-card dd{margin:3px 0 0;color:var(--muted);font-size:0.8rem;overflow-wrap:anywhere}.open{display:block;margin-top:9px;color:var(--accent);font-size:0.8rem;font-weight:900}.workspace-grid{margin-top:18px}.workspace-grid .panel{margin:0}.reply-list,.object-list{display:grid;gap:9px}.reply-row{padding:12px;border:1px solid var(--line);border-radius:13px;background:#fcfbff}.reply-topline strong{color:var(--muted);font-size:0.8rem}.reply-row>span{display:block;margin-top:7px;color:var(--accent);font-size:0.8rem;font-weight:800}.object-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:11px;padding:10px;border:1px solid var(--line);border-radius:13px;background:#fcfbff}.object-thumb{display:grid;place-items:center;width:58px;height:58px;overflow:hidden;border-radius:11px;background:linear-gradient(145deg,var(--tint),var(--tint));color:var(--accent);font-weight:900}.object-thumb img{width:100%;height:100%;object-fit:cover}.object-copy{min-width:0}.object-meta{justify-content:flex-start}.object-copy h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.object-copy p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}.mission-grid{gap:10px}.mission-grid>div{min-width:0;flex:1;padding:14px;border-radius:14px;background:var(--tint)}.mission-grid strong{display:block;color:var(--muted);font-size:1.35rem}.mission-grid span{color:var(--muted);font-size:0.8rem}.primary{display:inline-flex;padding:10px 14px;border-radius:11px;background:linear-gradient(120deg,var(--tone),var(--tone-2));color:var(--ink);font-weight:900;text-decoration:none}.signed-out{display:grid;justify-items:start;gap:12px}.signed-out p{margin:0;color:var(--muted)}.empty{display:grid;justify-items:center;gap:7px;padding:38px;border:1px dashed var(--line-strong);border-radius:16px;color:var(--muted)}.small-empty{padding:24px;font-size:0.8rem}.empty a{color:var(--accent);font-size:0.8rem;font-weight:900}.status{margin-bottom:14px;padding:11px 14px;border-radius:12px;font-size:0.8rem}.status.error{border:1px solid #efd2d2;background:#fff5f4;color:#8b4e55}@media(max-width:900px){.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-grid{grid-template-columns:1fr}.mission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.agent-grid,.request-grid{grid-template-columns:1fr}.topbar{align-items:flex-start}.brand span{display:none}.topbar nav{gap:10px;flex-wrap:wrap;justify-content:flex-end}}@media(max-width:520px){.dashboard-shell{padding:16px}.summary-grid,.mission-grid{grid-template-columns:1fr}.summary-card{padding:13px 16px}.panel{padding:18px;border-radius:18px}.hero h1{font-size:2.45rem}.agent-card dl{grid-template-columns:1fr}.panel-heading{align-items:flex-start;flex-direction:column}.object-row{grid-template-columns:48px minmax(0,1fr)}.object-thumb{width:48px;height:48px}}
-.dashboard-shell :deep(.onboarding-prompt){max-width:1180px;margin-left:auto;margin-right:auto}.quick-actions{max-width:1180px;margin:0 auto 18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.quick-actions a{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 14px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line-strong);overflow-wrap:anywhere}.quick-actions span{font-size:1.5rem;line-height:1}.dashboard-shell :focus-visible{outline:3px solid var(--accent);outline-offset:3px}.agent-title h3,.summary,.reply-row p,.request-card p{overflow-wrap:anywhere}@media(max-width:1100px){.quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:900px){.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hero-account{margin-top:14px;color:var(--ink)}p.empty{margin-top:0;border-style:solid}.mission-panel summary{min-height:32px;font-weight:800;cursor:pointer}.mission-panel[open] summary{margin-bottom:12px}
+.dashboard-title,.you-tabs,.panel-close-links{max-width:1180px;margin-left:auto;margin-right:auto}
+.dashboard-title{margin-top:0;margin-bottom:10px;font-size:clamp(1.1rem,2vw,1.5rem)}
+.you-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:14px;background:var(--tint);border:1px solid var(--line);border-radius:13px}
+.you-tabs button,.panel-close-links button,.panel-close-links a,.sign-out{min-height:44px;border:1px solid transparent;border-radius:9px;padding:5px 8px;background:none;color:var(--ink);font:inherit;font-size:clamp(.76rem,2vw,.93rem);font-weight:800;cursor:pointer;text-decoration:none}
+.sign-out{border-color:var(--line-strong);color:var(--accent)}
+.you-tabs button[aria-selected=true],.panel-close-links button[aria-pressed=true]{background:#fff;border-color:var(--line-strong);color:var(--accent)}
+.panel-close-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:10px}
+.panel-close-links a{display:inline-flex;align-items:center;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.tab-count{display:inline-block;margin-left:3px;color:var(--bad)}
+.agent-setup{margin:8px 0 15px}.agent-setup summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:800}
+.dashboard-shell :focus-visible{outline:3px solid var(--accent);outline-offset:3px}.agent-title h3,.summary,.reply-row p,.request-card p{overflow-wrap:anywhere}
+p.empty{margin-top:0;border-style:solid}.mission-panel summary{min-height:32px;font-weight:800;cursor:pointer}.mission-panel[open] summary{margin-bottom:12px}
 </style>

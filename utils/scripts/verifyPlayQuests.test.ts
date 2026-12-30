@@ -112,8 +112,8 @@ for (const name of ['dashboard-quests', 'dashboard-badges']) {
   assert.match(source, /prefers-reduced-motion/)
 }
 const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
-assert.match(dashboard, /<DashboardQuests\s*\/>/)
-assert.match(dashboard, /<DashboardBadges\s*\/>/)
+assert.match(dashboard, /<DashboardQuests v-if="questPanel === 'quests'"\s*\/>/)
+assert.match(dashboard, /<DashboardBadges v-else\s*\/>/)
 const nav = readFileSync('utils/siteSections.ts', 'utf8')
 assert.doesNotMatch(nav, /label: '(Home|Play|Create|Community|Workspace)'/)
 const home = readFileSync('app/pages/index.vue', 'utf8')
