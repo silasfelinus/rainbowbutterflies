@@ -83,6 +83,7 @@ useSeoMeta({
       <p v-if="gallery && !gallery.signedIn"><NuxtLink to="/login?returnTo=%2Fmalaria">Sign in to save your visits</NuxtLink> or explore Stage 1 without an account.</p>
       <p v-if="error" role="status">Saved progress is unavailable. <button type="button" @click="loadProgress">Try again</button></p>
       <p v-if="gallery?.completed" role="status">You visited every pitch in all three stages.</p>
+      <MalariaClubPostIt v-if="gallery?.signedIn && gallery.completed" />
       <h3>Stage 1 <span v-if="gallery">{{ gallery.stages[0]?.pitches.filter(pitch => pitch.visited).length }} / {{ malariaVibes.length }} visited</span></h3>
     </section>
     <nav class="vibe-grid" aria-label="Stage 1 pitches">

@@ -7,6 +7,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import { MALARIA_STAGES, malariaStage, malariaUnlockedStage } from '../malariaProgressRules.ts'
 
+const memberships = new Map()
 const visits = new Map([['first', MALARIA_STAGES[0].slice(0, -1)], ['second', []]])
 const stageOneFinal = MALARIA_STAGES[0].at(-1)
 const stageTwoFirst = MALARIA_STAGES[1][0]
@@ -23,6 +24,20 @@ const upstream = createServer(async (req, res) => {
   }
   if (req.url === '/api/v1/mission/pitch-unlocks') return reply({ unlocks: [{ slug: legacy, unlockedOn: '2026-01-01', suggestionCount: 1 }] })
   const account = req.headers.authorization?.replace('Bearer ', '')
+  if (req.url.startsWith('/api/v1/mission/rainbow-club') && visits.has(account)) {
+    const invitation = { title: 'Super Secret Rainbow Club', pitch: 'This is your invitation.' }
+    const deny = () => { res.statusCode = 404; return res.end('{}') }
+    let state = memberships.get(account)
+    if (req.url.endsWith('?badge=1') && req.method === 'GET') return reply({ member: state === 'joined' })
+    if (visits.get(account).length !== MALARIA_STAGES.flat().length) return deny()
+    if (req.method === 'GET') return reply(state ? { state, ...invitation } : { state: 'clue', clue: 'The bird that takes the night shift.' })
+    const entry = await body()
+    if (entry.join && state === 'invited') state = 'joined'
+    else if (typeof entry.name === 'string' && entry.name.trim().toLowerCase() === 'night heron') state = 'invited'
+    else return deny()
+    memberships.set(account, state)
+    return reply({ state, ...invitation })
+  }
   if (req.url !== '/api/v1/mission/vibe-progress' || !visits.has(account)) {
     res.statusCode = 403
     return res.end('{}')
@@ -60,6 +75,7 @@ try {
   assert.equal((await fetch(base + '/api/mission/secret-vibes/clues/sticky-note')).status, 410)
   assert.equal((await fetch(base + '/api/mission/secret-vibes/' + stageTwoFirst + '?clue=sticky-note')).status, 403)
   assert.equal((await fetch(base + '/api/mission/secret-vibes/' + legacy)).status, 200)
+  assert.equal((await fetch(base + '/api/mission/rainbow-club')).status, 404)
   browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
   for (const [width, account] of [[390, 'first'], [820, 'second']]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: true })
@@ -71,6 +87,7 @@ try {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password: 'fixture' }),
     })).status, account)
     assert.equal(auth, 200)
+    assert.equal(await page.evaluate(() => fetch('/api/mission/rainbow-club').then(r => r.status)), 404)
     await gallery()
     await page.getByRole('heading', { name: 'Stage 2 Locked' }).waitFor()
     assert.equal(await page.locator(`a[href="${path(stageTwoFirst)}"]`).count(), 0)
@@ -105,10 +122,26 @@ try {
       visits.get(account).push(...MALARIA_STAGES[2].slice(1))
       await visit(stageThreeFirst)
       assert.equal((await inspect()).completed, true)
+      await gallery()
+      await page.getByText('One last Post-it').click()
+      await page.getByText('The bird that takes the night shift.').waitFor()
+      await page.getByRole('textbox', { name: 'The name' }).fill('Wrong bird')
+      await page.getByRole('button', { name: 'Try the name' }).click()
+      await page.getByText('That didn’t open anything.').waitFor()
+      await page.getByRole('textbox', { name: 'The name' }).fill(' Night Heron ')
+      await page.getByRole('button', { name: 'Try the name' }).click()
+      await page.getByRole('heading', { name: 'Super Secret Rainbow Club' }).waitFor()
+      assert.equal(await page.getByRole('img', { name: 'Rainbow Club member' }).count(), 0)
+      await page.getByRole('button', { name: 'Join the club' }).click()
+      await page.getByText('You joined.', { exact: false }).waitFor()
+      await page.reload()
+      await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('img', { name: 'Rainbow Club member' }).waitFor()
     } else {
       const state = await inspect()
       assert.ok(state.stages.every(stage => stage.pitches.every(p => !p.visited)))
       assert.equal(state.completed, false)
+      assert.equal(await page.getByText('One last Post-it').count(), 0)
+      assert.equal(await page.getByRole('img', { name: 'Rainbow Club member' }).count(), 0)
       assert.equal(state.stages[2].pitches.find(p => p.slug === legacy).accessible, true)
     }
     await page.close()

@@ -114,6 +114,7 @@ const mission = ref<MissionResponse['data'] | null>(null)
 const loading = ref(false)
 const errorMessage = ref('')
 const signingOut = ref(false)
+const clubBadge = useState<number | null>('rainbow-club-badge-owner', () => null)
 const signOutError = ref(false)
 const profileOpen = ref(false)
 async function signOut() {
@@ -504,6 +505,7 @@ onMounted(() => {
       </section>
       <section v-if="shown === 'settings'" id="profile" class="panel">
         <h2>Settings</h2>
+        <p>{{ authState.user.username }} <RainbowClubBadge v-if="clubBadge === authState.user.id" /></p>
         <nav class="panel-close-links" aria-label="Account tools">
           <a href="/settings#account">Account &amp; sign-in</a>
           <a href="/settings#notifications">Notifications</a>
