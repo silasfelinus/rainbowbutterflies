@@ -23,14 +23,18 @@ export default defineEventHandler(async event => {
     else throw closed()
   } else if (method !== 'GET') throw closed()
   try {
-    const response = await kindRobotsAs<{ success: boolean; data?: { state?: string; clue?: string; member?: boolean } }>({
+    const response = await kindRobotsAs<{ success: boolean; data?: { state?: string; clue?: string; title?: string; pitch?: string; member?: boolean } }>({
       path: '/api/v1/mission/rainbow-club',
       token: session.delegationToken, method, body, ...(badge ? { query: { badge: '1' } } : {}),
     })
     const data = response.data
     if (!response.success || !data) throw closed()
     if (badge) return { member: data.member === true }
-    if (data.state === 'joined' || data.state === 'invited') return { state: data.state }
+    if ((data.state === 'joined' || data.state === 'invited') &&
+        typeof data.title === 'string' && data.title.length <= 100 &&
+        typeof data.pitch === 'string' && data.pitch.length <= 500) {
+      return { state: data.state, title: data.title, pitch: data.pitch }
+    }
     if (method === 'GET' && data.state === 'clue' && typeof data.clue === 'string' && data.clue.length <= 300) {
       return { state: 'clue', clue: data.clue }
     }

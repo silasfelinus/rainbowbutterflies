@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useFundraiserAuth } from "../../composables/useFundraisers"
 const auth = await useFundraiserAuth()
-type ClubState = { state: 'clue'; clue: string } | { state: 'invited' | 'joined' }
+type ClubState = { state: 'clue'; clue: string } | { state: 'invited' | 'joined'; title: string; pitch: string }
 const status = ref<ClubState | null>(null)
 const name = ref('')
 const busy = ref(false)
@@ -47,10 +47,10 @@ async function send(join: boolean) {
       </form>
     </div>
     <div v-else>
-      <h2>Super Secret Rainbow Club</h2>
+      <h2>{{ status.title }}</h2>
       <p v-if="status.state === 'joined'"><RainbowClubBadge /> You joined. Your club mark is on your account.</p>
       <template v-else>
-        <p>You’ve seen every way we tell the story. This club is for people curious enough to look at it from every angle. Will you join us?</p>
+        <p>{{ status.pitch }}</p>
         <button type="button" :disabled="busy" @click="send(true)">Join the club</button>
       </template>
     </div>

@@ -25,17 +25,18 @@ const upstream = createServer(async (req, res) => {
   if (req.url === '/api/v1/mission/pitch-unlocks') return reply({ unlocks: [{ slug: legacy, unlockedOn: '2026-01-01', suggestionCount: 1 }] })
   const account = req.headers.authorization?.replace('Bearer ', '')
   if (req.url.startsWith('/api/v1/mission/rainbow-club') && visits.has(account)) {
+    const invitation = { title: 'Super Secret Rainbow Club', pitch: 'This is your invitation.' }
     const deny = () => { res.statusCode = 404; return res.end('{}') }
     let state = memberships.get(account)
     if (req.url.endsWith('?badge=1') && req.method === 'GET') return reply({ member: state === 'joined' })
     if (visits.get(account).length !== MALARIA_STAGES.flat().length) return deny()
-    if (req.method === 'GET') return reply(state ? { state } : { state: 'clue', clue: 'The bird that takes the night shift.' })
+    if (req.method === 'GET') return reply(state ? { state, ...invitation } : { state: 'clue', clue: 'The bird that takes the night shift.' })
     const entry = await body()
     if (entry.join && state === 'invited') state = 'joined'
     else if (typeof entry.name === 'string' && entry.name.trim().toLowerCase() === 'night heron') state = 'invited'
     else return deny()
     memberships.set(account, state)
-    return reply({ state })
+    return reply({ state, ...invitation })
   }
   if (req.url !== '/api/v1/mission/vibe-progress' || !visits.has(account)) {
     res.statusCode = 403
