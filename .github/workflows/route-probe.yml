@@ -80,6 +80,9 @@ jobs:
       - name: Verify illustrated creative board entrances
         run: node utils/scripts/probeBoardDoors.mjs
 
+      - name: Verify community ideas, guest intake, and God Mode controls
+        run: node utils/scripts/probeBoardIdeas.mjs
+
       - name: Retain isolated onboarding screenshots
         if: always()
         uses: actions/upload-artifact@v4
