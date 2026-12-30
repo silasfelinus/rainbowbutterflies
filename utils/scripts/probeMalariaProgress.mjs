@@ -81,6 +81,11 @@ try {
       const post = page.waitForResponse(response => response.url().endsWith('/api/mission/vibe-progress') && response.request().method() === 'POST')
       await page.goto(base + path(slug))
       assert.ok((await post).ok())
+      // Vibe routes use the focused layout, without the ordinary app frame.
+      if (slug === stageOneFinal) {
+        await page.locator('main').first().waitFor({ state: 'visible' })
+        assert.equal(await page.locator('.app-frame').count(), 0, 'Public vibe routes omit the ordinary navigation frame')
+      }
     }
     if (account === 'first') {
       await visit(stageOneFinal)
