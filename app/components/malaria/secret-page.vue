@@ -2,8 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import type { SecretVibePage } from '~~/utils/secretVibeSpec'
 
-// The page for a hidden vibe that someone has found. Loaded by slug from the
-// server, which answers 404 for anything not found yet.
+// The stable link for an ordinary gallery pitch, without changing shelf unlocks.
 const props = defineProps<{ slug: string }>()
 const config = useRuntimeConfig()
 const fundraiserUrl = config.public.fundraiserUrl as string
@@ -14,10 +13,10 @@ const { data, error } = await useFetch<{ success: boolean; data: SecretVibePage 
   { key: `secret-vibe-${props.slug}` },
 )
 if (error.value || !data.value?.data) {
-  const status = error.value?.statusCode === 403 ? 403 : error.value?.statusCode === 503 ? 503 : 404
+  const status = error.value?.statusCode === 503 ? 503 : 404
   throw createError({
     statusCode: status,
-    statusMessage: status === 403 ? 'Open the gallery and visit the earlier stages first.' : status === 503 ? 'That vibe is taking a nap. Try again soon.' : 'That vibe is not on the menu (yet).',
+    statusMessage: status === 503 ? 'That vibe is taking a nap. Try again soon.' : 'That vibe is not on the menu (yet).',
     fatal: true,
   })
 }
@@ -32,9 +31,9 @@ const sharing = ref(false)
 useSeoMeta({
   title: () => `Against Malaria, the ${page.value.name} way`,
   robots: 'noindex, follow',
-  description: () => `${page.value.tagline} A hidden vibe, found by a visitor. Every net costs about US$2.`,
+  description: () => `${page.value.tagline} One way to meet the Against Malaria fundraiser. Every net costs about US$2.`,
   ogTitle: () => `Against Malaria, but make it ${page.value.name.toLowerCase()} ${page.value.emoji}`,
-  ogDescription: () => `${page.value.tagline} A hidden vibe someone found. Can you find another?`,
+  ogDescription: () => `${page.value.tagline} Open this pitch directly or explore the whole gallery.`,
   ogUrl: () => shareUrl.value,
   ogType: 'website',
   twitterCard: 'summary',

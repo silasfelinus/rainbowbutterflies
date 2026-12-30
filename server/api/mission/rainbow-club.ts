@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, getHeader, getMethod, getQuery, readBody, setResponseHeaders } from 'h3'
-import { getRainbowSiteOrigin } from '../../utils/authSession'
+import { issueClubView } from '../../utils/clubView'
+import { configuredRainbowSessionSecret, getRainbowSiteOrigin } from '../../utils/authSession'
 import { getOptionalRainbowBff } from '../../utils/rainbowBff'
 import { kindRobotsAs } from '../../utils/kindRobots'
 
@@ -33,7 +34,9 @@ export default defineEventHandler(async event => {
     if ((data.state === 'joined' || data.state === 'invited') &&
         typeof data.title === 'string' && data.title.length <= 100 &&
         typeof data.pitch === 'string' && data.pitch.length <= 500) {
-      return { state: data.state, title: data.title, pitch: data.pitch }
+      const offer = issueClubView(data.state, configuredRainbowSessionSecret())
+      return { state: data.state, title: data.title, pitch: data.pitch,
+        ...(offer ? { shareUrl: getRainbowSiteOrigin() + '/malaria/club-invitation?offer=' + offer } : {}) }
     }
     if (method === 'GET' && data.state === 'clue' && typeof data.clue === 'string' && data.clue.length <= 300) {
       return { state: 'clue', clue: data.clue }

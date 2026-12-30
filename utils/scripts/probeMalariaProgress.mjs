@@ -73,10 +73,36 @@ try {
     await wait(150)
   }
   assert.equal((await fetch(base + '/api/mission/secret-vibes/clues/sticky-note')).status, 410)
-  assert.equal((await fetch(base + '/api/mission/secret-vibes/' + stageTwoFirst + '?clue=sticky-note')).status, 403)
+  assert.equal((await fetch(base + '/api/mission/secret-vibes/' + stageTwoFirst + '?clue=sticky-note')).status, 200)
   assert.equal((await fetch(base + '/api/mission/secret-vibes/' + legacy)).status, 200)
   assert.equal((await fetch(base + '/api/mission/rainbow-club')).status, 404)
+  let signedClub
+  for (const slug of MALARIA_STAGES.slice(1).flat()) {
+    const response = await fetch(base + '/api/mission/secret-vibes/' + slug)
+    assert.equal(response.status, 200, slug)
+    assert.equal((await response.json()).data.slug, slug)
+  }
+  const bot = await fetch(base + path(stageThreeFirst), { headers: { 'user-agent': 'facebookexternalhit/1.1' } })
+  assert.equal(bot.status, 200)
+  const html = await bot.text()
+  assert.match(html, /property="og:title"[^>]+content="[^"]*Against Malaria/)
+  assert.match(html, /rel="canonical"[^>]+href="[^"]+malaria\/roaring-twenties/)
+  assert.equal(visits.get('first').length, MALARIA_STAGES[0].length - 1)
+  assert.equal(visits.get('second').length, 0)
   browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
+  const guest = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  for (const slug of [stageTwoFirst, stageThreeFirst]) {
+    assert.equal((await guest.goto(base + path(slug))).status(), 200)
+    await guest.locator(`[data-vibe="vault-${slug}"]`).waitFor()
+    await guest.getByRole('button', { name: 'Share' }).click()
+    const shared = new URL(await guest.getByRole('textbox', { name: 'Link to this vibe' }).inputValue())
+    assert.equal(shared.origin + shared.pathname, base + path(slug))
+  }
+  await guest.goto(base + '/malaria')
+  await guest.getByRole('link', { name: 'Sign in to save your visits' }).waitFor()
+  assert.equal(await guest.locator(`a[href="${path(stageTwoFirst)}"]`).count(), 0)
+  await guest.close()
+
   for (const [width, account] of [[390, 'first'], [820, 'second']]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: true })
     const gallery = () => page.goto(base + '/malaria')
@@ -132,11 +158,17 @@ try {
       await page.getByRole('button', { name: 'Try the name' }).click()
       await page.getByRole('heading', { name: 'Super Secret Rainbow Club' }).waitFor()
       assert.equal(await page.getByRole('img', { name: 'Rainbow Club member' }).count(), 0)
+      await page.getByText('Share a view-only link').click()
+      signedClub = await page.locator('#club-view-link').inputValue()
+      assert.equal(memberships.get('first'), 'invited')
       await page.getByRole('button', { name: 'Join the club' }).click()
       await page.getByText('You joined.', { exact: false }).waitFor()
       await page.reload()
       await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('img', { name: 'Rainbow Club member' }).waitFor()
     } else {
+      await page.goto(base + path(stageThreeFirst))
+      await page.locator(`[data-vibe="vault-${stageThreeFirst}"]`).waitFor()
+      assert.equal(visits.get(account).length, 0)
       const state = await inspect()
       assert.ok(state.stages.every(stage => stage.pitches.every(p => !p.visited)))
       assert.equal(state.completed, false)
@@ -146,7 +178,24 @@ try {
     }
     await page.close()
   }
-  console.log('Malaria progress: sequential stages, repeat visits, earned access, completion, and account isolation.')
+  assert.ok(signedClub)
+  const invitation = new URL(signedClub)
+  const token = invitation.searchParams.get('offer')
+  assert.ok(token && !token.includes('first') && invitation.origin === base)
+  const viewer = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  assert.equal((await viewer.goto(signedClub)).status(), 200)
+  await viewer.getByRole('heading', { name: 'Super Secret Rainbow Club' }).waitFor()
+  assert.equal(await viewer.getByRole('button', { name: 'Join the club' }).count(), 0)
+  assert.equal(await viewer.getByText('The bird that takes the night shift.').count(), 0)
+  assert.equal(await viewer.evaluate(() => fetch('/api/mission/rainbow-club?badge=1').then(r => r.json()).then(v => v.member)), false)
+  await viewer.close()
+  for (const url of [base + '/malaria/club-invitation', signedClub + 'tamper']) {
+    const unavailable = await fetch(url)
+    assert.equal(unavailable.status, 404)
+    assert.doesNotMatch(await unavailable.text(), /Super Secret Rainbow Club|night shift/)
+  }
+  assert.equal(memberships.get('second'), undefined)
+  console.log('Malaria: 94 public direct ordinary links, crawler SSR, guest mobile, staged accounts, read-only Club and denied forged URLs.')
 } finally {
   await browser?.close()
   app.kill()

@@ -27,13 +27,16 @@ const SESSION_PREFERENCE_COOKIE = 'rainbow-session-preference'
 
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(48).toString('base64url')
 
-function getSessionSecret(): string {
+export function configuredRainbowSessionSecret(): string {
   const config = useRuntimeConfig()
   // The production container is built before Unraid supplies its runtime env.
   // Accept the documented legacy name there as well as the Nuxt runtime key.
-  const configured = String(config.rainbowSessionSecret || '').trim() ||
+  return String(config.rainbowSessionSecret || '').trim() ||
     (process.env.RAINBOW_SESSION_SECRET ?? '').trim()
+}
 
+function getSessionSecret(): string {
+  const configured = configuredRainbowSessionSecret()
   if (configured && configured.length < 32) {
     throw new Error('RAINBOW_SESSION_SECRET must be at least 32 characters when configured.')
   }
