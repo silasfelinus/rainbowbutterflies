@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import type { SecretVibeTile } from '~~/utils/secretVibeSpec'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { malariaFacts, malariaVibePath, malariaVibes, randomMalariaVibe } from '~/data/malariaVibes'
 
 const config = useRuntimeConfig()
@@ -8,26 +7,43 @@ const fundraiserUrl = config.public.fundraiserUrl as string
 const siteUrl = (config.public.siteUrl as string).replace(/\/$/, '')
 const pickerUrl = `${siteUrl}/malaria`
 const sharing = ref(false)
-const ideaBox = ref<{ tryPhrase: (phrase: string) => void } | null>(null)
-const openedSpots = ref<string[]>([])
-function openSpot(spot: string) {
-  if (!openedSpots.value.includes(spot)) openedSpots.value.push(spot)
+type Gallery = {
+  signedIn: boolean
+  completed: boolean
+  stages: { unlocked: boolean; pitches: { slug: string; name: string; emoji: string; visited: boolean; accessible: boolean }[] }[]
 }
-function tryClue(phrase: string) {
-  ideaBox.value?.tryPhrase(phrase)
-}
-
-// Hidden vibes visitors have found. Loaded in the browser so the picker never
-// waits on it; if Kind Robots is away the shelf just stays empty.
-const found = ref<SecretVibeTile[]>([])
-onMounted(async () => {
+const gallery = ref<Gallery | null>(null)
+const error = ref(false)
+let refresh = 0
+async function loadProgress() {
+  const ticket = ++refresh
+  gallery.value = null
+  error.value = false
   try {
-    const response = await $fetch<{ success: boolean; data: { tiles: SecretVibeTile[] } | null }>('/api/mission/secret-vibes')
-    if (response.success && response.data) found.value = response.data.tiles
-  } catch {}
-})
-function addFound(tile: SecretVibeTile) {
-  if (!found.value.some((item) => item.slug === tile.slug)) found.value = [...found.value, tile]
+    const result = await $fetch<Gallery>('/api/mission/vibe-progress')
+    if (ticket === refresh) gallery.value = result
+  } catch {
+    if (ticket === refresh) error.value = true
+  }
+}
+useEventListenerSafe()
+function useEventListenerSafe() {
+  onMounted(() => {
+    void loadProgress()
+    window.addEventListener('focus', loadProgress)
+    window.addEventListener('pageshow', onShow)
+  })
+  onBeforeUnmount(() => {
+    refresh++
+    window.removeEventListener('focus', loadProgress)
+    window.removeEventListener('pageshow', onShow)
+  })
+}
+function onShow(event: PageTransitionEvent) {
+  if (event.persisted) void loadProgress()
+}
+function visited(slug: string) {
+  return Boolean(gallery.value?.stages[0]?.pitches.find(pitch => pitch.slug === slug)?.visited)
 }
 
 function surprise() {
@@ -59,11 +75,17 @@ useSeoMeta({
         <button type="button" class="share" @click="sharing = true">📣 Share the picker</button>
         <a class="give" :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Skip the show, just donate ↗</a>
       </div>
-      <MalariaClueSpot spot="sticky-note" @opened="openSpot" @try="tryClue" />
-      <p id="clue-hunt" class="clue-progress" aria-live="polite">{{ openedSpots.length }} of 4 clue spots opened</p>
     </header>
 
-    <nav class="vibe-grid" aria-label="Vibes">
+    <section class="gallery-intro" aria-labelledby="heat-map">
+      <h2 id="heat-map">Your pitch heat map</h2>
+      <p>Visit every pitch in a stage to open the next. Visited pitches are marked with a tick.</p>
+      <p v-if="gallery && !gallery.signedIn"><NuxtLink to="/login?returnTo=%2Fmalaria">Sign in to save your visits</NuxtLink> or explore Stage 1 without an account.</p>
+      <p v-if="error" role="status">Saved progress is unavailable. <button type="button" @click="loadProgress">Try again</button></p>
+      <p v-if="gallery?.completed" role="status">You visited every pitch in all three stages.</p>
+      <h3>Stage 1 <span v-if="gallery">{{ gallery.stages[0]?.pitches.filter(pitch => pitch.visited).length }} / {{ malariaVibes.length }} visited</span></h3>
+    </section>
+    <nav class="vibe-grid" aria-label="Stage 1 pitches">
       <a
         v-for="(vibe, index) in malariaVibes"
         :key="vibe.slug"
@@ -73,16 +95,23 @@ useSeoMeta({
       >
         <span class="tile-emoji" aria-hidden="true">{{ vibe.emoji }}</span>
         <strong>{{ vibe.name }}</strong>
+        <span v-if="visited(vibe.slug)" class="visited">✓ Visited</span>
         <small>{{ vibe.tagline }}</small>
       </a>
     </nav>
 
-    <MalariaClueSpot spot="wing" @opened="openSpot" @try="tryClue" />
-    <MalariaSecretShelf :tiles="found" />
-    <MalariaClueSpot spot="lantern" @opened="openSpot" @try="tryClue" />
-
-    <MalariaIdeaBox ref="ideaBox" @found="addFound" />
-    <MalariaClueSpot spot="envelope" @opened="openSpot" @try="tryClue" />
+    <section v-for="(stage, index) in gallery?.stages.slice(1)" :key="index" class="later-stage" :aria-labelledby="`stage-${index + 2}`">
+      <h3 :id="`stage-${index + 2}`">Stage {{ index + 2 }} <span>{{ stage.unlocked ? stage.pitches.filter(pitch => pitch.visited).length + ' / ' + stage.pitches.length + ' visited' : 'Locked' }}</span></h3>
+      <p v-if="!stage.unlocked">Visit all pitches in Stage {{ index + 1 }} to unlock.</p>
+      <ul class="heat-grid">
+        <li v-for="pitch in stage.pitches" :key="pitch.slug">
+          <a v-if="pitch.accessible" :href="malariaVibePath(pitch.slug)" :class="{ visited: pitch.visited }">
+            <span aria-hidden="true">{{ pitch.emoji }}</span> {{ pitch.name }} <small v-if="pitch.visited">✓ Visited</small>
+          </a>
+          <span v-else class="heat-locked"><span aria-hidden="true">🔒</span> {{ pitch.name }} <small>Locked</small></span>
+        </li>
+      </ul>
+    </section>
 
     <p class="footnote">
       Every vibe links to the same place: the {{ malariaFacts.fundraiserName }} fundraiser at the Against Malaria Foundation.
@@ -112,7 +141,7 @@ h1{margin:0;font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:.92;letter-spacing:
 .vibe-tile strong{font-size:1.05rem;font-weight:900}
 .vibe-tile small{font-size:.82rem;line-height:1.4;opacity:.9}
 .clue-progress{scroll-margin-top:80px;margin:10px 0 0;font-size:.875rem;font-weight:750}
-.footnote{margin:22px 0 0;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
+.gallery-intro,.later-stage{margin-top:26px}.gallery-intro h2{margin-bottom:6px}.later-stage h3 span,.gallery-intro h3 span{font-size:.8rem;font-weight:650;margin-left:6px}.heat-grid{padding:0;margin:8px 0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:7px}.heat-grid a,.heat-locked{display:block;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--tint)}.heat-grid small{display:block}.heat-locked{background:#f5f3f7}.heat-grid a.visited,.visited{background:#d7f5e2;color:#164832;font-weight:800}.vibe-tile .visited{align-self:flex-start;border-radius:999px;padding:3px 8px;font-size:.8rem}.footnote{margin:22px 0 0;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
 @keyframes tile-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.vibe-tile{animation:none;transition:none}.vibe-tile:hover,.vibe-tile:focus-visible{transform:none}.vibe-tile:hover .tile-emoji{transform:none}}
 @media(max-width:520px){.vibe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vibe-tile{min-height:132px;padding:13px}.tile-emoji{font-size:1.8rem}}
