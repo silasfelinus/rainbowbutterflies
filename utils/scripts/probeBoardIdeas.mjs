@@ -8,6 +8,8 @@ import { chromium } from 'playwright'
 
 const rows = new Map()
 let seq = 0
+let enabled = false
+let writes = 0
 const roles = { moderator: { id: 42, username: 'moderator' }, neighbor: { id: 43, username: 'neighbor' } }
 const result = (res, data, status = 200) => {
   res.statusCode = status
@@ -28,6 +30,8 @@ const upstream = createServer(async (req, res) => {
   const match = /^\/api\/(v1|admin)\/forum\/community-ideas\/([^/]+)(?:\/(\d+)(?:\/vote)?)?$/.exec(url.pathname)
   if (match) {
     const [, lane, board, rawId] = match
+    if (!enabled) return result(res, null, 404)
+    if (req.method !== 'GET') writes++
     const list = rows.get(board) ?? []
     if (req.method === 'GET') return result(res, {
       ideas: list.filter(i => i.published).map(i => ({ ...i, viewerHasVoted: Boolean(actor && i.voter === actor.id) })),
@@ -105,6 +109,7 @@ try {
   async function enter(page, path) {
     await page.goto(base + path, { waitUntil: 'networkidle' })
     const box = page.locator('.bo-ideas')
+    await box.locator('summary').waitFor()
     await box.locator('summary').focus()
     await page.keyboard.press('Enter')
     await box.getByRole('button', { name: 'Submit idea' }).waitFor()
@@ -112,6 +117,19 @@ try {
     return box
   }
   const guest = await browser.newPage({ viewport: { width: 390, height: 850 }, hasTouch: true })
+  for (const [route, board, heading] of [
+    [filmPath, 'fifteen-seconds', 'Five Seconds'],
+    ['/collective', 'the-collective', 'The Collective'],
+  ]) {
+    const denied = guest.waitForResponse(r => r.url().endsWith('/api/board-ideas/' + board))
+    await guest.goto(base + route)
+    await guest.getByRole('heading', { name: heading, exact: true }).waitFor()
+    assert.equal((await denied).status(), 503)
+    assert.equal(await guest.locator('.bo-ideas').count(), 0)
+    assert.equal(await guest.getByRole('button', { name: 'Submit idea' }).count(), 0)
+  }
+  assert.equal(writes, 0)
+  enabled = true
   let box = await enter(guest, filmPath)
   assert.match(await box.textContent(), /Posting as Guest/)
   await box.getByLabel('Title').fill('A museum-sized robot')

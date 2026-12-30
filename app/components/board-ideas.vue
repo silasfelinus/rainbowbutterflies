@@ -27,17 +27,21 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    page.value = await $fetch<BoardIdeaPage>(endpoint.value)
+    const result = await $fetch<BoardIdeaPage>(endpoint.value)
+    // An old or gated backend must not expose a composer that cannot submit.
+    page.value = Array.isArray(result?.ideas) && typeof result.canModerate === 'boolean' ? result : null
   } catch {
-    error.value = 'Could not load ideas. Discussion is still open.'
+    page.value = null
+    open.value = false
   } finally {
     loading.value = false
   }
 }
 
+onMounted(() => { void load() })
+
 function toggled(event: Event) {
   open.value = (event.currentTarget as HTMLDetailsElement).open
-  if (open.value && !page.value && !loading.value) void load()
 }
 
 async function change(work: () => Promise<void>) {
@@ -89,13 +93,11 @@ function moderate(idea: CommunityIdea, update: { official: boolean } | { publish
 </script>
 
 <template>
-  <details class="bo-ideas" @toggle="toggled">
+  <details v-if="page" class="bo-ideas" @toggle="toggled">
     <summary>{{ isFilm ? 'Pitch an idea' : 'Share an idea' }}</summary>
     <div v-if="open" class="bo-body">
-      <p v-if="loading && !page" role="status">Loading ideas…</p>
       <div v-if="error" class="bo-error">
         <p role="alert">{{ error }}</p>
-        <button v-if="!page" type="button" class="co-btn" :disabled="loading" @click="load">Retry</button>
       </div>
       <template v-if="page">
         <p class="bo-hint">{{ isFilm && page.godModeAvailable ? 'Suggestions are open to remix. A God Mode pitch is a brief for a future scheduled director, in their own style.' : 'Suggestions are open to remix. Votes surface community favorites.' }}</p>
