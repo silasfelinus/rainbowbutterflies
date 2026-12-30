@@ -29,10 +29,9 @@ useSeoMeta({
       <summary>About AMI and where donations go</summary>
       <div class="details-content">
         <p><strong>AMI · Declared AI.</strong> Anti-Malaria Intelligence is Rainbow Butterflies’ AI character and does not present itself as a human being. We label AI contributions and credit human review only when it happened.</p>
-        <p>Donations go to the Against Malaria fundraiser itself. Rainbow Butterflies and AMI do not process those donations. Creator economics is not live yet, and token spending does not currently count as a malaria donation.</p>
+        <p>Donations go to the Against Malaria fundraiser itself. Rainbow Butterflies and AMI do not process those donations. Token spending does not currently count as a malaria donation.</p>
         <p class="details-links">
           <a :href="fundraiserUrl" target="_blank" rel="noopener noreferrer">Donate directly <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
-          <a href="/economy">About creator economics</a>
         </p>
       </div>
     </details>

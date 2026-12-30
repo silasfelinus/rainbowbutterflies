@@ -61,7 +61,7 @@ const ROUTES = [
   { path: '/my-page', marker: 'Tell the studio how your page should feel.' },
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
-  { path: '/economy', marker: 'Make the money claims' },
+  { path: '/economy', status: 307, location: '/mission' },
   { path: '/mission', marker: 'Explore the pitch gallery' },
   { path: '/privacy', marker: 'Small footprints, useful data.' },
   { path: '/terms', marker: 'Build kindly. Stay accountable.' },
@@ -152,6 +152,14 @@ async function probeMarkers(base) {
     const body = await response.text()
     if (response.status !== expected) {
       fail(`${route.path}: expected HTTP ${expected}, got ${response.status}`)
+      continue
+    }
+    if (route.location) {
+      if (response.headers.get('location') !== route.location) {
+        fail(`${route.path}: expected redirect to ${route.location}`)
+        continue
+      }
+      console.log(`ok ${response.status} ${route.path} -> ${route.location}`)
       continue
     }
     if (!body.includes(route.marker)) {
