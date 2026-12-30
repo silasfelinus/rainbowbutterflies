@@ -10,6 +10,7 @@ on:
     paths:
       - 'app/**'
       - 'assets/**'
+      - 'public/share/against-malaria/**'
       - 'server/**'
       - 'utils/**'
       - 'nuxt.config.ts'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'app/**'
       - 'assets/**'
+      - 'public/share/against-malaria/**'
       - 'server/**'
       - 'utils/**'
       - 'nuxt.config.ts'
@@ -76,6 +78,9 @@ jobs:
 
       - name: Verify the Malaria gallery stages
         run: node utils/scripts/probeMalariaProgress.mjs
+
+      - name: Verify public Malaria social covers and mobile sharing
+        run: node utils/scripts/probeMalariaShare.mjs
 
       - name: Verify illustrated creative board entrances
         run: node utils/scripts/probeBoardDoors.mjs
