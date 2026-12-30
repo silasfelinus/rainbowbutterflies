@@ -3,12 +3,24 @@ import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { malariaVibes } from '../../app/data/malariaVibes.ts'
 
-const out = new URL('../../public/share/against-malaria/', import.meta.url)
+const later = process.argv.includes('--later-public')
+let cards = malariaVibes
+if (later) {
+  const { MALARIA_STAGES } = await import('../malariaProgressRules.ts')
+  const { findSecretVibe } = await import('../../server/data/secretVibes/index.ts')
+  cards = MALARIA_STAGES.slice(1).flat().map(slug => {
+    const spec = findSecretVibe(slug)
+    if (!spec) throw new Error('Missing regular pitch spec: ' + slug)
+    const { name, emoji, tagline, palette: { from, to } } = spec
+    return { slug, name, emoji, tagline, from, to }
+  })
+}
+const out = new URL('../../public/share/against-malaria/' + (later ? 'v1/' : ''), import.meta.url)
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.PROBE_CHROMIUM || undefined })
 try {
   const page = await browser.newPage()
-  for (const vibe of malariaVibes) {
+  for (const vibe of cards) {
     const path = new URL(vibe.slug + '.jpg', out)
     if (await stat(path).catch(() => null)) continue
     const base64 = await page.evaluate(({ slug, name, from, to, tagline, emoji }) => {
