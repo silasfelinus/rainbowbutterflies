@@ -9,6 +9,7 @@ export default defineNuxtConfig({
   css: ['~~/assets/css/main.css', '~~/assets/css/mobile-v2.css', '~~/assets/css/collective.css', '~~/assets/css/pages.css'],
   // Short addresses people can type or say out loud.
   routeRules: {
+    '/economy': { redirect: '/mission' },
     '/arcade': { redirect: '/dashboard' },
     '/play/arcade': { redirect: '/dashboard' },
     '/play': { redirect: '/dashboard' },

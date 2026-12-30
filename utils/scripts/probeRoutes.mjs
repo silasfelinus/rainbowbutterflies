@@ -61,7 +61,7 @@ const ROUTES = [
   { path: '/my-page', marker: 'Tell the studio how your page should feel.' },
   { path: '/generate', marker: 'Make something useful, strange, or beautiful.' },
   { path: '/build', marker: 'One backend.' },
-  { path: '/economy', marker: 'Make the money claims' },
+  { path: '/economy', marker: 'Explore the pitch gallery' },
   { path: '/mission', marker: 'Explore the pitch gallery' },
   { path: '/privacy', marker: 'Small footprints, useful data.' },
   { path: '/terms', marker: 'Build kindly. Stay accountable.' },

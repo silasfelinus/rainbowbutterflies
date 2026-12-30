@@ -31,7 +31,6 @@ const PAGES: ReadonlyArray<readonly [prefix: string, section: SiteSection]> = [
   ['/mission', 'mission'],
   ['/malaria', 'mission'],
   ['/fundraisers', 'mission'],
-  ['/economy', 'mission'],
   ['/dashboard', 'you'],
   ['/settings', 'you'],
   ['/messages', 'you'],

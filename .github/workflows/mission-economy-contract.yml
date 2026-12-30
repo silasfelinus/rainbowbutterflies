@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'app/pages/mission.vue'
-      - 'app/pages/economy.vue'
+      - 'nuxt.config.ts'
       - 'app/pages/index.vue'
       - 'utils/scripts/verifyMissionEconomy.test.ts'
       - '.github/workflows/mission-economy-contract.yml'
