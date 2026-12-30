@@ -6,10 +6,18 @@ const mission = readFileSync('app/pages/mission.vue', 'utf8')
 const economy = readFileSync('app/pages/economy.vue', 'utf8')
 const home = readFileSync('app/pages/index.vue', 'utf8')
 
-// Mission has its own place in the menu, and everything about it starts there.
-// Home does not repeat the menu (Silas, 2026-12-28).
+// The pitch showcase stays first. AMI and giving share one collapsed disclosure.
 assert.ok(MENU.some((item) => item.href === '/mission'))
-for (const path of ['/economy', '/malaria', '/fundraisers']) assert.ok(mission.includes(`href="${path}"`), `${path} starts on the mission page`)
+assert.match(mission, /<header class="pitch-hero">[\s\S]*?href="\/malaria"/)
+assert.doesNotMatch(mission, /href="\/fundraisers"|class="mission-note"|>The mission</i)
+const disclosures = [...mission.matchAll(/<details([^>]*)>([\s\S]*?)<\/details>/g)]
+assert.equal(disclosures.length, 1)
+const [, attributes, disclosure] = disclosures[0]!
+assert.doesNotMatch(attributes, /\bopen\b/)
+assert.match(disclosure!, /<summary>About AMI and where donations go<\/summary>/)
+assert.match(disclosure!, /AMI · Declared AI[\s\S]*?Donations go to the Against Malaria fundraiser itself/)
+assert.match(disclosure!, /:href="fundraiserUrl"/)
+assert.match(disclosure!, /href="\/economy"/)
 assert.doesNotMatch(home, /href="\/economy"/)
 
 // AMI's declared-AI identity and direct-donation boundary are non-negotiable product truth.
