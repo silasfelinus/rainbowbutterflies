@@ -53,6 +53,8 @@ const views: Record<string, () => Promise<Component>> = {
 const view = computed(() => (vibe.value ? defineAsyncComponent(views[vibe.value.slug]!) : null))
 const shareUrl = computed(() => `${siteUrl}${malariaVibePath(slug.value)}`)
 const shareText = computed(() => `Against Malaria, but make it ${vibe.value?.name.toLowerCase()} ${vibe.value?.emoji}`)
+const shareImage = computed(() => vibe.value ? `${siteUrl}/share/against-malaria/${vibe.value.slug}.jpg` : undefined)
+const shareImageAlt = computed(() => `Rainbow Butterflies Against Malaria: ${vibe.value?.name} illustrated pitch cover`)
 const next = computed(() => nextMalariaVibe(slug.value))
 
 const sharing = ref(false)
@@ -72,7 +74,14 @@ if (vibe.value) useSeoMeta({
   ogDescription: () => `${vibe.value?.tagline} Pick a vibe, then help buy bed nets.`,
   ogUrl: () => shareUrl.value,
   ogType: 'website',
-  twitterCard: 'summary',
+  ogImage: () => shareImage.value,
+  ogImageType: 'image/jpeg',
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: () => shareImageAlt.value,
+  twitterCard: 'summary_large_image',
+  twitterImage: () => shareImage.value,
+  twitterImageAlt: () => shareImageAlt.value,
 })
 if (vibe.value) useHead({ link: [{ rel: 'canonical', href: () => shareUrl.value }] })
 </script>
