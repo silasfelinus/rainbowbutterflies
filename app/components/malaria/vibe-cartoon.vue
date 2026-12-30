@@ -1,85 +1,130 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { EIGHTH, SCENE_SECONDS, SONG } from '../../../utils/captainCanopyTheme'
 
 // Saturday morning cartoon: Captain Canopy (a heroic bed net with a cape)
 // versus Count Bitesworth (a mosquito in a very high collar). The centerpiece
 // is the theme song: eight scenes, a chiptune melody and karaoke lyrics.
 const { fundraiserUrl, fundraiserLabel, facts, reducedMotion } = useMalariaPitch()
-const { tone, stop } = useTinySynth()
-
-type Word = { w: string; m: number; d: number }
-type Line = { title: string; icon: string; chords: [number, number]; words: Word[] }
-// Each word: text/midi note/length in eighth notes. Every line is two bars.
-function parse(spec: string): Word[] {
-  return spec.split(' ').map(chunk => {
-    const [w = '', m = '72', d = '1'] = chunk.split('/')
-    return { w, m: Number(m), d: Number(d) }
-  })
-}
-const SONG: Line[] = [
-  { title: 'Sundown', icon: '🌇', chords: [48, 45], words: parse('When/67/1 the/72/1 sun/76/2 goes/76/1 down/79/2 and/76/1 the/74/1 bitey/72/2 ones/74/1 fly,/76/4') },
-  { title: 'The Count', icon: '🦟', chords: [45, 43], words: parse("Count/69/2 Bitesworth's/72/2 scheming/76/2 with/74/1 a/72/1 glint/71/2 in/69/1 his/71/1 eye!/67/4") },
-  { title: 'Swoop', icon: '💨', chords: [41, 48], words: parse('Then/67/1 a/69/1 hero/72/2 swoops/76/2 in/74/1 with/72/1 a/74/1 mesh-woven/76/3 cape!/79/4') },
-  { title: 'Hero!', icon: '⭐', chords: [41, 48], words: parse('Captain/79/2 CANOPY!/84/4 Tucked/81/1 in/79/1 tight/76/2 till/74/2 dawn!/72/4') },
-  { title: 'Two bucks', icon: '💲', chords: [48, 45], words: parse("Just/67/1 two/72/1 bucks*/76/2 a/76/1 net,/79/2 that's/76/1 the/74/1 Night/72/2 Shift/74/1 deal,/76/4") },
-  { title: 'Snug', icon: '😴', chords: [41, 43], words: parse('Snuggled/69/2 up/72/1 safe,/76/2 nearly/74/2 two/72/1 to/71/1 a/72/1 net!*/74/6') },
-  { title: 'The crew', icon: '🚚', chords: [41, 48], words: parse('Every/67/2 dollar/69/2 goes/72/1 to/72/1 the/74/1 Against/76/2 Malaria/79/3 crew,/76/4') },
-  { title: 'Join!', icon: '🎉', chords: [41, 48], words: parse('Join/76/1 the/76/1 Night/79/1 Shift!/79/1 Captain/79/2 Canopy/84/4 needs/83/2 YOU!/84/4') },
-]
-const EIGHTH = 60 / 150 / 2
+const TRACK = '/audio/captain-canopy-v1.mp3'
+const audio = ref<HTMLAudioElement>()
 const scene = ref(0)
 const wordAt = ref(-1)
 const playing = ref(false)
+const loading = ref(false)
 const finished = ref(false)
-const timers: ReturnType<typeof setTimeout>[] = []
+const trouble = ref(false)
+let frame = 0
+let attempt = 0
+let startTime = 0
+let timeout: ReturnType<typeof setTimeout> | undefined
 const current = computed(() => SONG[scene.value] ?? SONG[0]!)
 
-const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
-function clear() {
-  timers.forEach(clearTimeout)
-  timers.length = 0
-}
-function playLine(n: number) {
-  const line = SONG[n]
-  if (!line) {
-    playing.value = false
-    finished.value = true
-    wordAt.value = -1
-    return
-  }
-  scene.value = n
-  wordAt.value = -1
-  let t = 0
-  line.words.forEach((word, i) => {
-    tone(hz(word.m), word.d * EIGHTH * 0.9, 'square', 0.05, t)
-    timers.push(setTimeout(() => (wordAt.value = i), t * 1000))
-    t += word.d * EIGHTH
-  })
-  for (let q = 0; q < 8; q++) {
-    const root = line.chords[q < 4 ? 0 : 1]
-    tone(hz(root + (q % 2 ? 12 : 0)), EIGHTH * 1.7, 'triangle', 0.1, q * 2 * EIGHTH)
-    tone(hz(103), 0.025, 'square', 0.012, (q * 2 + 1) * EIGHTH)
-  }
-  timers.push(setTimeout(() => playLine(n + 1), 16 * EIGHTH * 1000))
-}
-function play(from = 0) {
-  clear()
-  stop()
-  playing.value = true
-  finished.value = false
-  playLine(from)
+function cancelClock() {
+  cancelAnimationFrame(frame)
+  frame = 0
+  clearTimeout(timeout)
 }
 function halt() {
-  clear()
-  stop()
+  ++attempt
+  cancelClock()
+  audio.value?.pause()
   playing.value = false
+  loading.value = false
   wordAt.value = -1
 }
-function jump(n: number) {
-  if (playing.value) play(n)
-  else scene.value = n
+function failed() {
+  halt()
+  trouble.value = true
 }
-onBeforeUnmount(clear)
+function armTimeout() {
+  clearTimeout(timeout)
+  const requested = attempt
+  timeout = setTimeout(() => {
+    if (requested === attempt && loading.value) failed()
+  }, 8_000)
+}
+function tick() {
+  frame = 0
+  const media = audio.value
+  if (!media || media.paused || (!loading.value && !playing.value)) return
+  if (!media.seeking && media.readyState >= 2 && media.currentTime > startTime + .025) {
+    playing.value = true
+    loading.value = false
+    clearTimeout(timeout)
+    const at = media.currentTime
+    scene.value = Math.min(SONG.length - 1, Math.floor(at / SCENE_SECONDS))
+    const within = at - scene.value * SCENE_SECONDS
+    let cue = 0
+    wordAt.value = -1
+    for (const [i, word] of current.value.words.entries()) {
+      if (cue > within) break
+      wordAt.value = i
+      cue += word.d * EIGHTH
+    }
+  }
+  frame = requestAnimationFrame(tick)
+}
+function trackClock() {
+  if (!frame && (playing.value || loading.value)) frame = requestAnimationFrame(tick)
+}
+function waitForMedia() {
+  if (!playing.value && !loading.value) return
+  playing.value = false
+  loading.value = true
+  wordAt.value = -1
+  startTime = audio.value?.currentTime ?? startTime
+  armTimeout()
+}
+function play(from: number) {
+  const media = audio.value
+  if (!media) return
+  const requested = ++attempt
+  cancelClock()
+  trouble.value = false
+  finished.value = false
+  playing.value = false
+  loading.value = true
+  wordAt.value = -1
+  scene.value = from
+  startTime = from * SCENE_SECONDS
+  armTimeout()
+  try {
+    // Stay in this user gesture. Waiting for metadata/network before invoking
+    // play() can lose WebKit's transient activation in an embedded browser.
+    media.currentTime = startTime
+    void media.play().then(() => {
+      if (requested === attempt) trackClock()
+    }, () => {
+      if (requested === attempt) failed()
+    })
+  } catch {
+    if (requested === attempt) failed()
+  }
+}
+function pauseFromBrowser() {
+  if (audio.value?.paused && (playing.value || loading.value)) halt()
+}
+function ended() {
+  halt()
+  finished.value = true
+}
+function jump(n: number) {
+  if (playing.value || loading.value) play(n)
+  else {
+    finished.value = false
+    scene.value = n
+  }
+}
+function pageHidden() {
+  if (document.hidden && (playing.value || loading.value)) halt()
+}
+onMounted(() => document.addEventListener('visibilitychange', pageHidden))
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', pageHidden)
+  halt()
+})
+
 </script>
 
 <template>
@@ -116,7 +161,12 @@ onBeforeUnmount(clear)
     <section class="tv" aria-labelledby="cc-mv">
       <h2 id="cc-mv" class="sr">Theme song music video</h2>
       <div class="antenna" aria-hidden="true" />
-      <div class="screen" :class="{ board: reducedMotion }">
+      <audio
+        ref="audio" :src="TRACK" preload="metadata" @playing="trackClock"
+        @waiting="waitForMedia" @seeking="waitForMedia" @seeked="trackClock"
+        @pause="pauseFromBrowser" @ended="ended" @error="failed"
+      />
+      <div class="screen" :class="{ board: reducedMotion, rolling: playing }">
         <figure v-for="(s, n) in SONG" v-show="reducedMotion || n === scene" :key="n" class="panel" :class="[`sc${n}`, { now: n === scene }]">
           <svg v-if="reducedMotion || n === scene" viewBox="0 0 320 180" role="img" :aria-label="`Scene ${n + 1}: ${s.title}`">
             <template v-if="n === 0">
@@ -172,15 +222,16 @@ onBeforeUnmount(clear)
         </figure>
       </div>
       <p class="lyrics" aria-live="off">
-        <span v-for="(w, i) in current.words" :key="`${scene}-${i}`" :class="{ sung: playing && i <= wordAt, hit: playing && i === wordAt }">{{ w.w }} </span>
+        <span v-for="(w, i) in current.words" :key="`${scene}-${i}`" :class="{ sung: playing && i <= wordAt, hit: playing && i === wordAt }">{{ w.w + ' ' }}</span>
       </p>
       <div class="controls">
-        <button v-if="!playing" type="button" class="play" @click="play(finished ? 0 : scene)">▶ {{ finished ? 'Play it again!' : 'Play the theme song' }}</button>
+        <button v-if="!playing" type="button" class="play" :disabled="loading" @click="play(finished ? 0 : scene)">▶ {{ loading ? 'Loading theme…' : finished ? 'Play it again!' : trouble ? 'Retry theme song' : 'Play the theme song' }}</button>
         <button v-else type="button" class="play stop" @click="halt">■ Stop</button>
         <div class="thumbs" role="group" aria-label="Jump to a scene">
           <button v-for="(s, n) in SONG" :key="n" type="button" :class="{ on: n === scene }" :aria-label="`Scene ${n + 1}: ${s.title}`" :aria-current="n === scene" @click="jump(n)">{{ s.icon }}</button>
         </div>
       </div>
+      <p v-if="trouble" class="audio-help" role="status">The theme could not start. Retry or <a :href="TRACK">open the instrumental track</a> in your browser.</p>
     </section>
 
     <section class="story">
@@ -219,18 +270,21 @@ h1 span{display:inline-block}
 .screen{border:5px solid #1b1b3a;border-radius:22px;overflow:hidden;background:#000}
 .screen.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:6px;background:#fff8e1}
 .panel{margin:0}
+.screen:not(.rolling) svg *{animation-play-state:paused}
 .panel svg{display:block;width:100%;height:auto;font-family:'Arial Black',sans-serif}
 .board .panel{border:3px solid #1b1b3a;border-radius:8px;overflow:hidden;background:#fff}
 .board .panel.now{outline:4px solid #e8262d}
 .panel figcaption{padding:4px 6px;font-size:.72rem;font-weight:700}
-.lyrics{min-height:3.2em;margin:12px 0 0;padding:10px 12px;border:4px solid #1b1b3a;border-radius:14px;background:#fff;font-family:'Arial Black',sans-serif;font-size:clamp(1rem,4.4vw,1.4rem);line-height:1.3;text-align:center}
-.lyrics span{color:#9aa0b8;transition:color .1s}
+.lyrics{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:0 .25em;min-height:3.2em;margin:12px 0 0;padding:10px 12px;border:4px solid #1b1b3a;border-radius:14px;background:#fff;font-family:'Arial Black',sans-serif;font-size:clamp(1rem,4.4vw,1.4rem);line-height:1.3;text-align:center}
+.lyrics span{color:#575f77;transition:color .1s}
 .lyrics .sung{color:#e8262d}
 .lyrics .hit{display:inline-block;animation:pop .25s ease-out}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .play{padding:12px 20px;border:4px solid #1b1b3a;border-radius:16px;background:#3fd17f;font:inherit;font-weight:900;font-size:1.1rem;cursor:pointer;box-shadow:4px 4px 0 #1b1b3a}
 .play.stop{background:#ff5fa2;color:#fff}
 .play:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #1b1b3a}
+.audio-help{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:#fff}
+.audio-help a{text-decoration:underline}
 .thumbs{display:flex;flex-wrap:wrap;gap:6px}
 .thumbs button{width:40px;height:40px;border:3px solid #1b1b3a;border-radius:10px;background:#fff;font-size:1.15rem;cursor:pointer}
 .thumbs button.on{background:#ffcf3f;transform:translateY(-3px);box-shadow:0 3px 0 #1b1b3a}

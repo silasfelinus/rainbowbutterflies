@@ -82,6 +82,9 @@ jobs:
       - name: Verify public Malaria social covers and mobile sharing
         run: node utils/scripts/probeMalariaShare.mjs
 
+      - name: Verify Cartoon theme playback and retry
+        run: node utils/scripts/probeCartoonTheme.mjs
+
       - name: Verify illustrated creative board entrances
         run: node utils/scripts/probeBoardDoors.mjs
 
