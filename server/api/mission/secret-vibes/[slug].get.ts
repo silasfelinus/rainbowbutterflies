@@ -2,20 +2,21 @@ import { createError, defineEventHandler, getRouterParam, setResponseHeaders } f
 import { listFoundSecretVibes } from '../../../utils/secretVibeUnlocks'
 import { findSecretVibe, secretVibePage } from '../../../data/secretVibes'
 import { normalizePitchSlug } from '../../../../utils/missionPitchIdeaContract'
-import { malariaStage, malariaUnlockedStage } from '../../../../utils/malariaProgressRules'
-import { loadMalariaProgress } from '../../../utils/malariaProgress'
+import { malariaStage } from '../../../../utils/malariaProgressRules'
 
 export default defineEventHandler(async (event) => {
   setResponseHeaders(event, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' })
   const slug = normalizePitchSlug(getRouterParam(event, 'slug'))
   const spec = slug ? findSecretVibe(slug) : null
-  if (!spec) throw createError({ statusCode: 404, message: 'That vibe is not on the menu (yet).' })
+  const missing = () => createError({ statusCode: 404, message: 'That vibe is not on the menu (yet).' })
+  if (!spec) throw missing()
+
+  // A direct ordinary URL opens just this pitch. The gallery still filters its
+  // stages by real account visits; a GET never records progress or a discovery.
+  if (malariaStage(spec.slug) > 0) return { success: true, data: secretVibePage(spec, '') }
+
+  // Preserve older earned access only for discovered pitches outside the roster.
   const earned = (await listFoundSecretVibes().catch(() => [])).find(row => row.slug === spec.slug)
   if (earned) return { success: true, data: secretVibePage(spec, earned.unlockedOn) }
-  const { signedIn, visited } = await loadMalariaProgress(event)
-  const stage = malariaStage(spec.slug)
-  if (!signedIn || stage < 1 || stage > malariaUnlockedStage(visited)) {
-    throw createError({ statusCode: 403, message: 'Visit the previous stages to open this pitch.' })
-  }
-  return { success: true, data: secretVibePage(spec, '') }
+  throw missing()
 })

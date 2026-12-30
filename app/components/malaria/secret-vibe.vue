@@ -69,7 +69,7 @@ const style = computed(() => ({
     :data-secret-vibe="page.slug"
   >
     <div class="sv-wrap">
-      <p class="sv-found">🗝️ Hidden vibe, found by a visitor<template v-if="foundOn"> on {{ foundOn }}</template></p>
+      <p class="sv-found"><template v-if="foundOn">Hidden vibe, found by a visitor on {{ foundOn }}</template><template v-else>Discoverable pitch</template></p>
       <header class="sv-hero">
         <p class="sv-eyebrow">{{ fill(page.eyebrow) }}</p>
         <h1><span aria-hidden="true">{{ page.emoji }}</span> {{ fill(page.title) }}</h1>

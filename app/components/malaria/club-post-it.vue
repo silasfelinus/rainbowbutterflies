@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useFundraiserAuth } from "../../composables/useFundraisers"
 const auth = await useFundraiserAuth()
-type ClubState = { state: 'clue'; clue: string } | { state: 'invited' | 'joined'; title: string; pitch: string }
+type ClubState = { state: 'clue'; clue: string } | { state: 'invited' | 'joined'; title: string; pitch: string; shareUrl?: string }
 const status = ref<ClubState | null>(null)
 const name = ref('')
 const busy = ref(false)
 const failed = ref(false)
+const shareLink = ref<HTMLInputElement | null>(null)
+const copied = ref(false)
 const badge = useState<number | null>('rainbow-club-badge-owner', () => null)
 
 onMounted(async () => {
@@ -15,6 +17,18 @@ onMounted(async () => {
     status.value = null
   }
 })
+async function copyViewLink() {
+  const field = shareLink.value
+  if (!field) return
+  copied.value = false
+  try {
+    await navigator.clipboard.writeText(field.value)
+    copied.value = true
+  } catch {
+    field.focus()
+    field.select()
+  }
+}
 async function send(join: boolean) {
   if (busy.value) return
   const owner = auth.value.user?.id
@@ -53,6 +67,12 @@ async function send(join: boolean) {
         <p>{{ status.pitch }}</p>
         <button type="button" :disabled="busy" @click="send(true)">Join the club</button>
       </template>
+      <details v-if="status.shareUrl">
+        <summary>Share a view-only link</summary>
+        <label for="club-view-link">Anyone with the link can view this pitch for 24 hours. It does not invite them to join.</label>
+        <input id="club-view-link" ref="shareLink" :value="status.shareUrl" readonly @focus="($event.target as HTMLInputElement).select()">
+        <button type="button" @click="copyViewLink">{{ copied ? 'Copied!' : 'Copy view-only link' }}</button>
+      </details>
     </div>
     <p v-if="failed" role="status">That didn’t open anything.</p>
   </details>
