@@ -89,7 +89,11 @@ export function readFilm(value: unknown): Film | null {
     ideaUrl: forumPath(row.ideaUrl),
     threadUrl: forumPath(row.threadUrl),
     shots: (Array.isArray(row.shots) ? row.shots : [])
-      .map((shot) => text((shot as Record<string, unknown> | null)?.picture, 600))
+      // A film of one shot tells how it opens and how it ends.
+      .flatMap((shot) => {
+        const told = (shot ?? {}) as Record<string, unknown>
+        return [text(told.picture, 600), text(told.ending, 600)]
+      })
       .filter(Boolean)
       .slice(0, 6),
   }
